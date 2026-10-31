@@ -1,6 +1,6 @@
 use soroban_sdk::{contracttype, Env, Vec};
 
-use crate::{rules, Error, SlotTerms};
+use crate::{calendar::RoundDates, rules, Error, SlotTerms};
 
 /// One scheduled contribution period, before any late/default charges.
 /// The period identifies when payment is due; the member's slot identifies
@@ -13,6 +13,14 @@ pub struct Installment {
     pub fee_amount: i128,
     pub reward_amount: i128,
     pub member_amount: i128,
+}
+
+/// A stored circle's installment terms paired with its explicit round dates.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DatedInstallment {
+    pub installment: Installment,
+    pub dates: RoundDates,
 }
 
 /// Allocate a nonnegative atomic-unit total across one-based periods.
@@ -64,7 +72,7 @@ pub fn schedule(
     Ok(installments)
 }
 
-fn installment_from_terms(terms: &SlotTerms, period: u32) -> Result<Installment, Error> {
+pub(crate) fn installment_from_terms(terms: &SlotTerms, period: u32) -> Result<Installment, Error> {
     let base_amount = allocate(terms.base_total, terms.duration_months, period)?;
     let fee_amount = allocate(terms.fee_total, terms.duration_months, period)?;
     let reward_amount = allocate(terms.reward_total, terms.duration_months, period)?;

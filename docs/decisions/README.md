@@ -21,3 +21,5 @@ Record implementation decisions, not secrets or an invented history of user appr
 - [0002: Slot 1 after two fully paid circles](0002-slot-1-experience.md)
 - [0003: Phase 02 installment allocation and accounting](0003-phase-02-accounting.md)
 - [0004: Refund credit from actual member payments only](0004-actual-payment-refund-credit.md)
+- [0005: UTC calendar and cohort-relative opening](0005-phase-03-calendar.md)
+- [0006: Immutable circle records and authorized creation](0006-phase-03-circle-records.md)

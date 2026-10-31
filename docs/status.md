@@ -55,10 +55,47 @@ Records: [allocation/accounting decision](decisions/0003-phase-02-accounting.md)
 [actual-payment refund decision](decisions/0004-actual-payment-refund-credit.md),
 [files and actual validation evidence](evidence/0002-phase-02-accounting.md).
 
+## Phase 03 — calendar and immutable circle records implemented
+
+- Confirmed named dates at 00:00 UTC (03:00 Nairobi), with joining strictly
+  before cutoff. The 1st cohort uses the 30th even in 31-day months; nominal
+  February pays March 1. Deadlines are exactly 48 hours earlier: February 27
+  ordinarily and February 28 in leap years. Later rounds advance nominal months.
+- Confirmed the user's revised opening rule: one calendar month before each
+  cohort, preserving its day. November 1 opens October 1; November 15 opens
+  October 15. With existing cutoffs those November windows are 45 and 47 days;
+  the user confirmed a common calendar rule rather than equal day counts.
+- Added the pure `calendar` preview and explicit per-round timestamps. Every
+  derived date must fit the implementation's Gregorian range 1970–9999.
+- Added a [2027 planning calendar](calendar/2027.md) for all 24 possible cohorts,
+  with CSV exports covering first-round milestones and all 72 duration schedules
+  (672 rounds). This illustrates the rules without invoking or testing contracts.
+- Added constructor-fixed operator authorization and immutable persistent circle
+  creation/read APIs. Each record snapshots all slot terms and round dates.
+  An identical ID/request retry returns the original record even after cutoff;
+  conflicting reuse fails. Different IDs may share terms and cohort.
+- New creation is allowed before cutoff, including after scheduled opening.
+  Records retain actual creation time and cannot be edited or deleted. Typed
+  events support discovery; bounded permissionless TTL maintenance preserves
+  one existing record and the instance/code, without changing economics.
+- Added stored-circle slot terms and dated installment views. Circle records
+  have no enrolled members, asset-backed balances, or payout state. The nine
+  launch circles have not been seeded.
+- Built both workspace WASM contracts successfully with `bash scripts/build.sh`
+  after the opening-rule correction. Formatting and Git whitespace checks passed.
+  Source review found no actionable issues; no runtime correctness is claimed.
+  No tests were added or run, and no transaction was broadcast.
+
+Records: [calendar decision](decisions/0005-phase-03-calendar.md),
+[circle record decision](decisions/0006-phase-03-circle-records.md),
+[files and actual validation evidence](evidence/0003-phase-03-calendar-circles.md).
+The [2027 calendar evidence](evidence/0004-calendar-2027.md) records the later
+documentation-only example and its scope separately.
+
 ## Next implementation scope
 
-Implement stored immutable circle terms and explicit dated schedules, then roles,
-attestations, enrollment, and authorized token/accounting transitions. Resolve
+Implement wider roles, attestations, enrollment, verified asset configuration,
+and authorized token/accounting transitions. Resolve
 each affected rule interactively before coding that behavior. Stored lifecycle
 entry points must enforce actual token transfers, authorization, installment
 identity, and idempotency; the pure kernel does not supply those controls.
@@ -70,7 +107,6 @@ Testnet lifecycle work is a later milestone.
 
 | Area | Unresolved rule or parameter |
 | --- | --- |
-| Calendar | Exact UTC times, cutoff equality, whether "30th/month-end" means the 30th in 31-day months, and one-month opening convention. March 1 minus two days is February 28 in leap years; the plan's February 27 example must be clarified before scheduling. |
 | Atomic units | Installment/component/distributed-charge remainders are resolved: earliest periods. Interest accrual rounding still needs a rule. |
 | Deadline processing | Penalty recurrence on successive deadlines, partial-payment allocation, cure/suspension ordering, and handling payments arriving exactly at a deadline. |
 | Default and loans | Exact day-90 anchor, partial-month simple-interest convention, and allocation of repayments to covered installments and charges without double counting. |
@@ -83,10 +119,10 @@ Testnet lifecycle work is a later milestone.
 
 No deployment, signature, transfer, invocation, simulation, or live network-state
 inspection was performed. Testnet/Mainnet asset issuers, SAC contracts, RPCs,
-passphrases, and role identities remain unset in the draft inventories. The nine
-templates are not created or scheduled circles. Successful compilation does not
+passphrases, and role identities remain unset in the draft inventories. No live
+circle records or launch circles have been created. Successful compilation does not
 establish runtime correctness, security, or release readiness.
 
-Git status is readable in Phase 02 and the working tree was clean before these
-changes. The Phase 01 Git limitation is historical. No repository initialization,
+Git status is readable in Phases 02 and 03 and the working tree was clean before
+each phase's changes. The Phase 01 Git limitation is historical. No repository initialization,
 staging, or commit was performed. The evidence record lists this session's files.

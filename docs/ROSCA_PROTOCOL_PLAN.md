@@ -56,14 +56,24 @@ The earlier proposed two-month staggering is superseded by the clarified start c
 
 ### 2.4 Start cohorts, join cutoffs, and payouts
 
-A circle opens one month before its first payout month. The 1st and 15th refer to **circle start cohorts**; recurring payouts are on the 30th/month-end or 15th, respectively.
+A circle opens **one calendar month before its cohort date, on the same day of the month**: the November 1 cohort opens October 1, and the November 15 cohort opens October 15. The user explicitly corrected the 15th-cohort opening on 2026-10-31. The 1st and 15th refer to **circle start cohorts**; recurring payouts are on the 30th or 15th, respectively. The nominal payout month stays attached to the round even when February's actual payout moves into March. See [decision 0005](decisions/0005-phase-03-calendar.md).
 
 | Start cohort | Join cutoff | First payout | First contribution deadline |
 |---|---|---|---|
-| Starts on the 1st | 15th of the start month | 30th of the start month | 2 days before payout (e.g. Nov 28 for Nov 30) |
-| Starts on the 15th | 1st of the following month | 15th of the following month | 2 days before payout (e.g. Dec 13 for Dec 15) |
+| Starts on the 1st | 15th of the start month | 30th of the start month; March 1 for nominal February | Exactly 48 hours before payout (e.g. Nov 28 for Nov 30) |
+| Starts on the 15th | 1st of the following month | 15th of the following month | Exactly 48 hours before payout (e.g. Dec 13 for Dec 15) |
 
-Thereafter, the 1st cohort pays on the 30th/month-end and the 15th cohort pays on the 15th each month. When the 30th-style payout falls in February, schedule it on **March 1**; its contribution deadline is two days earlier, February 27. Store each actual payout and deadline as an explicit timestamp/date rather than relying on an implicit calendar recurrence. Define calendar/time-zone conventions consistently in the client and contract; use UTC timestamps for stored deadlines and document the intended local display time.
+All named dates occur at **00:00 UTC** (03:00 Africa/Nairobi). The enrollment time window is `opens_at <= now < join_cutoff`: joining stops at the start of the named cutoff date. A payout is eligible from its stored payout timestamp, subject to funding and all other lifecycle checks. Payment acceptance and processing order exactly at a contribution deadline remain a separate unresolved lifecycle rule.
+
+Thereafter, the 1st cohort pays on the **30th even in 31-day months**, and the 15th cohort pays on the 15th each month. When a nominal February round would use the 30th, schedule its actual payout on **March 1** and subtract exactly **172,800 seconds** for its contribution deadline: **February 27 in ordinary years and February 28 in leap years**. This corrects the earlier fixed February 27 example. Continue later rounds by nominal month: February's March 1 payout is followed by March's March 30 payout. Store every actual deadline and payout as an explicit Unix-second timestamp; the chain does not run scheduled jobs itself.
+
+| Example cohort | Scheduled opening | Join cutoff | First contribution deadline | First payout |
+|---|---|---|---|---|
+| November 1, 2026 | October 1, 2026 | November 15, 2026 | November 28, 2026 | November 30, 2026 |
+| November 15, 2026 | October 15, 2026 | December 1, 2026 | December 13, 2026 | December 15, 2026 |
+| February 1, 2028 | January 1, 2028 | February 15, 2028 | February 28, 2028 | March 1, 2028 |
+
+From scheduled opening to cutoff, the 1st cohort has 42–45 days for enrollment and the 15th cohort has 45–48 days. For the November examples above those windows are 45 and 47 days. Both cohorts follow the same calendar-month opening rule; month lengths and cutoff dates mean the day counts differ. The cutoff is 14–15 days before first payout. An operator-created circle recorded after its scheduled opening has only the remaining time before cutoff; the record must retain its actual creation time separately. Phase 03 allows creation before cutoff and fixes terms at creation, with no edit or cancellation entry point; see [decision 0006](decisions/0006-phase-03-circle-records.md).
 
 ### 2.5 Enrollment and first-time members
 
@@ -259,7 +269,7 @@ The implementation must preserve these invariants:
 
 These are implementation parameters, not reasons to delay setup:
 
-- exact UTC timestamp convention and calendar interpretation for the month-end/February payout schedule;
+- calendar rules are resolved in section 2.4; contribution-payment equality and deadline processing order remain unresolved;
 - exact day-90 anchor and partial-month method for 4% simple monthly interest;
 - interest accrual rounding (installment, fee, reward, and distributed-charge allocation now use earliest-period atomic remainders as confirmed in section 2.6);
 - whether the 3% arrears penalty is assessed once per missed deadline or can recur each deadline while arrears remain (current interpretation: each applicable late deadline, on then-total unpaid installment principal, without fee-on-fee compounding);
