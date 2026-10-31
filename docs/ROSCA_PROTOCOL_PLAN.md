@@ -78,7 +78,7 @@ Thereafter, the 1st cohort pays on the 30th/month-end and the 15th cohort pays o
 
 Use Circle's native USDC asset on Stellar only for the first release. Token address/issuer configuration must be network-specific and verified at deployment. Future local stablecoins should be added through explicit supported-asset configuration, not by accepting arbitrary tokens.
 
-Use integer arithmetic in USDC's smallest units (Stellar USDC has 7 decimal places). No cent-level rounding is applied. Since a fraction smaller than one atomic unit cannot be transferred, define deterministic remainder allocation for per-period fee/reward schedules and interest accrual (for example, distribute atomic-unit remainders to earliest periods and make the final period reconcile exactly to the scheduled total). Avoid floating-point arithmetic.
+Use integer arithmetic in USDC's smallest units (Stellar USDC has 7 decimal places). No cent-level rounding is applied. For a nonnegative total allocated across periods, use the integer quotient in every period and add one atomic unit to each of the earliest periods until the remainder is exhausted. Allocate base contribution, fee, and reward independently, then calculate each member installment as base plus fee minus reward. This allocation rule was confirmed on 2026-10-31. It preserves each component total exactly; the current payout grid and fixed rates already divide evenly across the supported durations. Apply the same allocation rule to an already-determined charge total distributed across remaining installments. Interest accrual and its day-count/rounding convention remain separate unresolved parameters. Avoid floating-point arithmetic.
 
 Users pay RoSCA service fees and obligations in USDC. Network transaction fees are a separate concern: integrate a relayer/fee-forwarder flow that can sponsor XLM network costs and collect an authorized, bounded USDC transaction fee if enabled. Clearly disclose that charge. Sponsored network fees do not remove the need for an account/wallet, valid authorization, or any required USDC trustline/token authorization.
 
@@ -114,7 +114,7 @@ Use explicit accounting buckets/ledgers for:
 
 1. member contributions held for circle payouts;
 2. service fees credited to the contingency pool;
-3. earned member discounts/rewards payable from the contingency pool;
+3. discount/reward subsidies from the contingency pool toward payout funding (reducing member pay-in, with no separate reward payment);
 4. pool advances made for missed member contributions;
 5. penalties and daily fees owed;
 6. member refunds/credits;
@@ -136,7 +136,7 @@ Soroban contracts do not wake themselves at a deadline. A member, keeper, or ope
 
 ### 5.2 First miss and cure window
 
-- When an installment is missed, the contingency pool may advance that installment so the circle can stay current.
+- When an installment is missed, the contingency pool may advance that installment so the circle can stay current. The member still owes the full slot-adjusted installment, including its service fee (confirmed on 2026-10-31). Separate the payout-funding advance receivable from the unpaid service-fee receivable; recognize collected fee cash only on actual receipt. For a $180 six-month slot-1 installment, $30 moves from pool cash to payout funds and $4.20 remains an unpaid fee; the member owes $34.20 before late charges. For a discounted slot, the pool also funds the scheduled reward subsidy; that subsidy is not extra member debt. Pool coverage neither collects a fee nor funds the payout twice.
 - A 3% late penalty is applied to **total arrears** at the relevant missed-payment deadline, not only to the newly late installment. Specify in code that the 3% base is unpaid installment principal and does not compound prior fees or penalties unless the policy is changed later.
 - At the next contribution deadline, the member is expected to clear two successive installments (the missed installment plus the current one), together with applicable charges.
 - If the member cures before suspension/default conversion, distribute the applicable penalties and daily fee across the member's remaining installments. Calculate the adjusted installments in atomic units and reconcile the exact total; do not create an interest-bearing loan for a cured case.
@@ -161,7 +161,7 @@ The exact 90-day anchor and the partial-month convention should be fixed in the 
 
 - The pool replaces the member's contribution obligation through circle end so other members are paid as scheduled.
 - Redirect the defaulting member's future slot payout to the contingency pool, which now carries the slot's funding risk.
-- Determine the member's account credit from actual contributions plus earned discounts/rewards, less only applicable fees, penalties, and daily fees. Refund any positive balance to the member from the pool; do not take the entire credit merely because the pool assumes the slot.
+- Determine the member's account credit from actual member-paid USDC contributions, less only applicable fees, penalties, and daily fees. Exclude pool-funded discounts/rewards and advances from member credit; a discount only reduces the installment the member pays. Refund any positive balance to the member from the pool; do not take the entire credit merely because the pool assumes the slot. This actual-payment-only rule was confirmed on 2026-10-31 and supersedes the earlier inclusion of earned pool-funded discounts (see [decision 0004](decisions/0004-actual-payment-refund-credit.md)).
 - Track the replaced slot, pool-funded installments, and redirected payout separately to avoid counting the payout as both a member asset and a pool recovery.
 
 **Member defaults after receiving their payout:**
@@ -172,7 +172,7 @@ The exact 90-day anchor and the partial-month convention should be fixed in the 
 
 ### 5.6 Discounts, rewards, and arrears examples
 
-For negative slot percentages, the contingency pool covers the difference between the base contribution and the discounted pay-in. Record the discount earned for each period separately from the actual USDC paid by the member. When calculating a pre-payout default refund, include earned discounts/rewards in the member's credit before subtracting applicable charges. Do not pay a discount twice (once as a reduced installment and again as a separate reward transfer).
+For negative slot percentages, the contingency pool covers the difference between the base contribution and the discounted pay-in. Record the pool-funded discount for each period separately from the actual USDC paid by the member. The member pays only the discounted installment and receives no separate reward payment. For a pre-payout default refund, credit only actual member-paid USDC contributions before subtracting applicable charges; do not include the pool-funded subsidy. For example, after one fully paid $28.80 installment in slot 6 of a $180 six-month circle, the refund credit starts at $28.80 before applicable charges, not $30. Pool coverage of an unpaid installment creates no member-paid refund credit.
 
 Example for a $180 six-month circle: base installment is $30. Slot 5 has a 2% total discount ($3.60 over six periods), so its installment is $29.40 and the pool funds $0.60 per period. Slot 6's 4% discount gives a $28.80 installment, with $1.20 per period from the pool. Any indivisible atomic-unit remainder follows the deterministic schedule rule in section 2.6.
 
@@ -252,7 +252,7 @@ The implementation must preserve these invariants:
 6. A revised credit attestation cannot rewrite an existing circle's terms.
 7. The daily fee base is frozen at arrears at second missed deadline, is simple, starts after the missed payout date, stops on payment, and never exceeds 30 days.
 8. The 90-day conversion includes each covered installment and applicable charge once; the 4% monthly interest is simple and never compounds.
-9. Pre-payout default refunds positive member credit after charges; post-payout default is recorded as debt and has no pre-payout refund.
+9. Pre-payout default refunds positive actual-member-payment credit after charges, excluding pool-funded discounts and advances; post-payout default is recorded as debt and has no pre-payout refund.
 10. Protected payout, reward, refund, and debt-recovery liabilities cannot be withdrawn as protocol surplus.
 
 ## 11. Decisions to finalize before implementation
@@ -261,7 +261,7 @@ These are implementation parameters, not reasons to delay setup:
 
 - exact UTC timestamp convention and calendar interpretation for the month-end/February payout schedule;
 - exact day-90 anchor and partial-month method for 4% simple monthly interest;
-- exact atomic-unit remainder allocation for installments, fees, discounts, and interest;
+- interest accrual rounding (installment, fee, reward, and distributed-charge allocation now use earliest-period atomic remainders as confirmed in section 2.6);
 - whether the 3% arrears penalty is assessed once per missed deadline or can recur each deadline while arrears remain (current interpretation: each applicable late deadline, on then-total unpaid installment principal, without fee-on-fee compounding);
 - exact cure/suspension transition ordering when payment arrives on the deadline;
 - contingency reserve withdrawal floor and protocol-surplus distribution rules;

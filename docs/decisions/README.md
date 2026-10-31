@@ -19,3 +19,5 @@ Record implementation decisions, not secrets or an invented history of user appr
 
 - [0001: Phase 01 contract and build foundation](0001-phase-01-foundation.md)
 - [0002: Slot 1 after two fully paid circles](0002-slot-1-experience.md)
+- [0003: Phase 02 installment allocation and accounting](0003-phase-02-accounting.md)
+- [0004: Refund credit from actual member payments only](0004-actual-payment-refund-credit.md)

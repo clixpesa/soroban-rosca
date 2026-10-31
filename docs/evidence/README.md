@@ -5,3 +5,4 @@ Keep capability and acceptance evidence separate from sensitive operational logs
 ## Records
 
 - [0001: Phase 01 files, sources, and build evidence](0001-phase-01-foundation.md)
+- [0002: Phase 02 schedules, accounting, and validation](0002-phase-02-accounting.md)
