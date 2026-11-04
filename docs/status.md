@@ -1,6 +1,6 @@
 # Implementation status
 
-Updated: 2026-10-31 (Africa/Nairobi)
+Updated: 2026-11-04 (Africa/Nairobi)
 
 ## Phase 01 — foundation complete
 
@@ -92,10 +92,178 @@ Records: [calendar decision](decisions/0005-phase-03-calendar.md),
 The [2027 calendar evidence](evidence/0004-calendar-2027.md) records the later
 documentation-only example and its scope separately.
 
+## Phase 04 — Testnet USDC binding and reserve custody implemented
+
+- Selected a bounded next step from the previous scope: verified asset
+  configuration and authorized reserve deposits. Attestation, enrollment,
+  and wider governance decisions remain open; this does not activate members.
+- Changed the fresh-deployment constructor to `__constructor(operator, usdc)`.
+  The compiled public Testnet allowlist fixes Circle's reviewed issuer and the
+  network passphrase. Initialization checks the actual network, deterministic
+  SAC identity, and seven-decimal precision. Mainnet/other networks are rejected.
+  No token, network inventory, or deployed contract was created or configured.
+- Added stored accounting through the existing checked kernel and operator-funded
+  `top_up` with actual USDC transfer, exact received-balance checks, and persistent
+  receipts. Identical authenticated retries return the original receipt without
+  repeating transfers/events; conflicting request-ID reuse fails.
+- Deposits credit only controlled cash and pool cash. There is no outgoing
+  transfer or withdrawal path. Custody views expose actual backing, unallocated
+  tokens, and a backing shortfall separately. Excess tokens are not automatically
+  reserve or revenue; new top-ups fail if existing recorded cash lacks backing.
+  Ordinary credited top-ups cannot repair an earlier backing deficit.
+- Added typed configuration/deposit events and bounded receipt TTL maintenance.
+  Missing accounting cannot silently reset; archived receipts require restoration.
+  The constructor change requires fresh deployment; migration is not implemented.
+- Built both workspace WASM contracts successfully with `bash scripts/build.sh`.
+  Formatting and Git whitespace checks passed. Read-only source inspection
+  found no actionable issue; runtime correctness is not established. No tests
+  were added or run, and no transaction was broadcast.
+
+Records: [reserve custody decision](decisions/0007-phase-04-reserve-custody.md),
+[files and actual validation evidence](evidence/0005-phase-04-reserve-custody.md).
+
+## Roles, attestations, and enrollment — policy decisions in progress
+
+On 2026-11-04 the user accepted the three recommended choices:
+
+- Administrator authority appoints/removes operational role holders; changes
+  are auditable and administrator handover needs incoming acceptance. The initial
+  separate administrator/operator account direction was subsequently revised
+  by decision 0015 below.
+- Assessors submit authorized onchain transactions containing minimal claims;
+  the first release does not use portable certificates submitted by members.
+- Members may join several circles when their combined scheduled contribution
+  obligations fit assessed capacity; independent per-circle checks are insufficient.
+
+Recorded in [decision 0008](decisions/0008-roles-attestations-capacity.md) and the
+protocol plan, with [policy-record evidence](evidence/0006-roles-attestations-policy.md).
+
+The user then confirmed:
+
+- Guardian authority to both pause and resume new enrollment; administrator
+  approval is not required to resume. Contributions, repayments, and reserve
+  top-ups remain available under this enrollment pause. Outgoing-payment
+  emergency controls remain a separate decision.
+- Assessment review every 90 days, permitting new joins for at most 90 days
+  from issuance. Expiry blocks new joins, preserves existing commitments, and
+  requires a new authorized assessment to renew eligibility.
+- Combined contribution capacity grouped by scheduled nominal calendar month.
+  Nominal February remains February even when its payout occurs March 1;
+  capacity does not use a rolling 30-day window.
+
+Recorded in [decision 0009](decisions/0009-guardian-review-capacity-months.md)
+and [follow-up policy evidence](evidence/0007-guardian-review-capacity-policy.md).
+The user also selected [decision 0010](decisions/0010-assessor-removal-derived-payouts.md):
+
+- Removing an assessor stops further issuance but preserves existing assessments
+  for new joins until expiry unless individually revoked, subject to other claim
+  checks. Joins must retain authorization-at-issuance provenance rather than
+  require the issuer to remain in the assessor role.
+- Attestations specify sustainable monthly contribution capacity. Derive payout
+  eligibility from capacity remaining after existing commitments, circle duration,
+  and scheduled slot fees/discounts; do not introduce separate per-duration caps.
+- The user subsequently chose A for early-payment capacity treatment, recorded
+  separately in [decision 0011](decisions/0011-scheduled-capacity-reservations.md).
+  Reserve the full schedule on joining. Paid installments still consume capacity
+  in their original scheduled months, including future months paid in advance.
+  Payment/completion does not replenish the month's assessed capacity, and every
+  affected month must fit when evaluating another join.
+
+See [the latest policy evidence](evidence/0008-assessor-removal-derived-payouts.md).
+The user then confirmed the directions in
+[decision 0012](decisions/0012-enrollment-exits-pool-vacancies-refunds.md):
+
+- Members may leave through 48 hours before cutoff, inclusive, as subsequently
+  confirmed in [decision 0014](decisions/0014-enrollment-timing-boundaries.md).
+- Up to two vacancies may be funded by the contingency pool, with their payouts
+  returned to the pool under the pool-replacement model. No fictional borrower
+  debt or collected fee income may be created for an empty slot. Remaining
+  members' amounts, dates, and installments stay unchanged.
+- The user subsequently confirmed that three or more empty slots **at cutoff
+  require cancellation**, with no operator override; see
+  [decision 0013](decisions/0013-mandatory-underfilled-cancellation.md). An enrolled
+  member or operator finalizes cancellation, releases capacity reservations,
+  and preserves history. Delayed processing cannot allow activation, additional
+  contributions, vacancy funding, or payouts for the failed circle; protected
+  refunds remain payable. Later member defaults remain a separate lifecycle.
+- Contributions may start at the cohort timestamp inclusive while enrollment
+  proceeds, as subsequently confirmed in decision 0014. Joins remain strictly
+  before cutoff; joins strictly after the exit deadline are binding, with that
+  condition disclosed. At the exit deadline itself, leaving remains allowed.
+- Allowed enrollment exits and circle cancellation refund actual member-paid
+  USDC collected before cutoff, including collected installment fees, excluding
+  pool-funded amounts. Those refund liabilities must remain separately backed;
+  refundable fees are not available reserve cash. Default refund rules remain
+  separate.
+
+See [enrollment policy evidence](evidence/0010-enrollment-exits-pool-refunds.md).
+The mandatory-cancellation clarification is recorded in
+[its policy evidence](evidence/0011-mandatory-underfilled-cancellation.md).
+The confirmed start/exit/join boundaries are recorded in
+[timing policy evidence](evidence/0012-enrollment-timing-boundaries.md).
+
+The user approved the initial three-account arrangement in
+[decision 0015](decisions/0015-three-account-role-arrangement.md):
+
+- One account holds administrator and operator roles.
+- A second, distinct account holds the assessor role.
+- A third account, distinct from both others, holds the guardian role.
+- Four logical roles retain their scoped permissions. Administrator handover
+  still needs incoming acceptance; no withdrawal or upgrade powers were added.
+
+This supersedes the earlier separate administrator/operator identity choice.
+Individual assessment revocation authority and replacement rules were subsequently
+confirmed in [decision 0016](decisions/0016-assessment-revocation-replacement.md).
+See [role-arrangement evidence](evidence/0013-three-account-role-arrangement.md).
+
+The policy-record steps above were documentation-only. The implementation
+continuation below now adds initial roles and assessments; enrollment and member
+financial operations remain unimplemented. Vacancy reserve/activation controls,
+arrears, lower reassessed capacity, and role rotation/handover still need follow-up
+decisions before affected behavior is coded. See
+[capacity-policy evidence](evidence/0009-scheduled-capacity-policy.md).
+
+## Phase 04 continuation — initial roles and assessments implemented
+
+- The user confirmed revocation by the administrator or the still-authorized
+  issuer of that assessment, plus one current assessment per member with no
+  fallback after a replacement expires or is revoked.
+- Added constructor-fixed initial role configuration: the operator also holds
+  administrator authority, with distinct assessor and guardian accounts. The
+  fresh-deployment constructor is now
+  `__constructor(operator, assessor, guardian, usdc)`. No role rotation, removal,
+  administrator handover, live role assignment, or migration was performed.
+- Added guardian-authorized enrollment pause/resume with idempotent events and
+  a future join guard. No join API exists yet. Existing circle creation, reserve
+  top-ups, and assessment updates remain available while the flag is paused.
+- Added assessor-authorized minimal assessments, 90-day maximum validity from
+  issuance, exact retries, sequential per-member versions, and permanent
+  replacement. A submission retry returns recorded revocation/expiry state
+  rather than reviving a claim. Native authorization binds the invocation args.
+- Added exact-version individual revocation, preserving the original revoker
+  and timestamp on retries. Eligibility views check the current record, without
+  requiring its issuer to retain the assessor role. Actual removal/rotation
+  APIs remain pending; the initial configuration is fixed.
+- Persistent current records retain replay/version identity through archival;
+  event hashes preserve audit references, and permissionless TTL maintenance
+  touches one record plus the instance/code. No raw financial documents or
+  detailed assessment reasons are accepted.
+- Claim validity does not establish circle affordability, monthly reservations,
+  completion history, or enrollment. Existing schedules, circle records, cash
+  accounting, and reserve-transfer logic are unchanged by this continuation.
+- Built both workspace WASM contracts with `bash scripts/build.sh`; formatting
+  and whitespace results are listed in the evidence record. Read-only source
+  inspection found no actionable issue. No tests were added or run; no runtime
+  correctness, security audit, or live deployment is claimed.
+
+Records: [claim lifecycle and implementation decision](decisions/0016-assessment-revocation-replacement.md),
+[files, source references, and actual validation](evidence/0014-initial-roles-assessments.md).
+
 ## Next implementation scope
 
-Implement wider roles, attestations, enrollment, verified asset configuration,
-and authorized token/accounting transitions. Resolve
+Implement role rotation/handover, stored member enrollment, and member-specific
+authorized token/accounting transitions. Initial roles and assessment records,
+the verified Testnet asset, and reserve deposits now exist. Resolve
 each affected rule interactively before coding that behavior. Stored lifecycle
 entry points must enforce actual token transfers, authorization, installment
 identity, and idempotency; the pure kernel does not supply those controls.
@@ -110,19 +278,22 @@ Testnet lifecycle work is a later milestone.
 | Atomic units | Installment/component/distributed-charge remainders are resolved: earliest periods. Interest accrual rounding still needs a rule. |
 | Deadline processing | Penalty recurrence on successive deadlines, partial-payment allocation, cure/suspension ordering, and handling payments arriving exactly at a deadline. |
 | Default and loans | Exact day-90 anchor, partial-month simple-interest convention, and allocation of repayments to covered installments and charges without double counting. |
-| Pool and refunds | Withdrawal floor, protocol-surplus policy, applicable-charge treatment at default, and refund settlement when the reserve is insufficient. Refund credit is now actual member payments only; pool subsidies/advances are excluded. |
-| Attestations | Signature format/domain, replay protection, issuer rotation/revocation, validity duration, and stored vs derived duration-specific limits. |
-| Operations | Permissionless vs restricted deadline/payout calls, keeper incentives, bounded deadline batches, pause semantics, and role governance. |
+| Pool and refunds | Up to two vacant slots use pool funding/payout recovery; timely enrollment exits/circle cancellation refund actual pre-cutoff member payments including fees. Refundable collections must remain backed. Vacancy reserve gates, withdrawal floor, surplus policy, default-charge treatment, and insufficient-reserve default refunds remain open. |
+| Attestations | Initial fixed-role submission, maximum 90-day validity, sequential one-current-version/no fallback, and administrator/authorized-issuer revocation are implemented. Future role transitions must preserve issuance provenance. Enrollment and capacity/history checks remain separate work. |
+| Enrollment capacity | Full-schedule monthly reservation/no early-payment release and exact start/exit/join boundaries are confirmed. Exits include cutoff minus 48 hours; later joins before cutoff are binding. Three or more empty slots at cutoff requires cancellation, with reservations released through finalization. Eligible-vacancy reserve gates, arrears, lower reassessed capacity, and objective completion tracking remain open. |
+| Operations | Initial three-account arrangement is confirmed: combined administrator/operator, distinct assessor, distinct guardian. Incoming-admin acceptance and guardian enrollment pause/resume are confirmed. Rotation/handover details, any multisignature requirement, outgoing-payment emergency controls, deadline/payout permissions, keeper incentives, and bounded batches remain open. |
 | Fee sponsorship | Relayer selection/version, user authorization, fee caps, and disclosure independent of circle fees. |
 
 ## Deployment and evidence limits
 
 No deployment, signature, transfer, invocation, simulation, or live network-state
 inspection was performed. Testnet/Mainnet asset issuers, SAC contracts, RPCs,
-passphrases, and role identities remain unset in the draft inventories. No live
+passphrases, and role identities remain unset in the draft TOML inventories.
+Phase 04 separately compiles a reviewed public Testnet asset allowlist; this
+does not populate those inventories or enable Mainnet. No live
 circle records or launch circles have been created. Successful compilation does not
 establish runtime correctness, security, or release readiness.
 
-Git status is readable in Phases 02 and 03 and the working tree was clean before
+Git status is readable in Phases 02–04 and the working tree was clean before
 each phase's changes. The Phase 01 Git limitation is historical. No repository initialization,
 staging, or commit was performed. The evidence record lists this session's files.

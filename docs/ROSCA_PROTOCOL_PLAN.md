@@ -9,7 +9,7 @@
 
 Build a Soroban protocol for rotating savings and credit circles (ROSCA). Each circle has a fixed payout amount, duration, participant count, start cohort, payout schedule, and slot-based contribution schedule. Members contribute USDC on schedule; one member receives the circle payout in each round. Early payout slots pay higher fees, while later slots receive discounts funded from the contingency pool.
 
-The contract coordinates funds and records verifiable participation. Bank and mobile-money statement review stays offchain. An authorized assessor issues a signed credit attestation that lets the contract enforce a member's current eligibility and payout limits without publishing their statements or detailed score.
+The contract coordinates funds and records verifiable participation. Bank and mobile-money statement review stays offchain. An authorized assessor submits a minimal attestation of eligibility and sustainable monthly contribution capacity. The contract derives affordable payout eligibility from that capacity, existing commitments, duration, and slot pricing without publishing statements or a detailed score.
 
 ## 2. Product rules
 
@@ -20,6 +20,14 @@ The contract coordinates funds and records verifiable participation. Bank and mo
 | 6 months | 6 | 6 |
 | 10 months | 10 | 10 |
 | 12 months | 12 | 12 |
+
+These participant counts define the full slot capacity and round count. On
+2026-11-04 the user permitted continuation with up to two vacant slots funded
+by the contingency pool, without reducing payout amounts, rounds, or the
+remaining members' terms. Three or more empty slots at cutoff require
+cancellation, with no operator override; see section 2.5.1,
+[decision 0012](decisions/0012-enrollment-exits-pool-vacancies-refunds.md), and
+[decision 0013](decisions/0013-mandatory-underfilled-cancellation.md).
 
 The payout amount must be divisible by 6, 10, and 12. Their least common multiple is 60, so valid amounts are multiples of **$60** from **$180 through $24,000**, inclusive: **398 payout amount choices**. The first three are $180, $240, and $300.
 
@@ -77,12 +85,79 @@ From scheduled opening to cutoff, the 1st cohort has 42–45 days for enrollment
 
 ### 2.5 Enrollment and first-time members
 
-- A member selects an open slot in an existing circle and must satisfy the current credit attestation and circle-specific contribution capacity.
+- A member selects an open slot in an existing circle and must satisfy the current credit attestation, payout limit, and contribution capacity across overlapping circles.
+- Multiple simultaneous circles are allowed only when their combined scheduled contributions fit the member's assessed capacity. Capacity is not checked independently for each circle: a $60 monthly limit cannot support overlapping scheduled obligations of $40 plus $30. This policy was confirmed on 2026-11-04; see [decision 0008](decisions/0008-roles-attestations-capacity.md).
+- Group combined contributions by their scheduled calendar month, using each stored round's nominal year/month. The user selected this monthly rule on 2026-11-04; see [decision 0009](decisions/0009-guardian-review-capacity-months.md). A nominal February contribution counts in February even when its payout occurs March 1; the March round counts separately in March. This is not a rolling 30-day window.
+- Reserve the member's full scheduled contribution calendar when accepting enrollment. Early payment settles the installment but leaves its original amount counted in its scheduled month when evaluating further joins, including future scheduled months paid in advance. Paying early does not replenish monthly capacity or move the contribution into its actual payment month. Check every affected month of the proposed join. Completion/payment status and monthly capacity reservations are separate. The user selected this rule on 2026-11-04; see [decision 0011](decisions/0011-scheduled-capacity-reservations.md). Enrollment cancellation is addressed in section 2.5.1; arrears and reduced reassessed capacity still need explicit treatment.
+- The assessor supplies monthly contribution capacity, not independent payout caps for each duration. For a requested join, derive payout eligibility by checking the circle's actual scheduled member installments, including its slot fee/discount, against capacity remaining after other circle commitments in each affected month. Preserve the global payout grid and other eligibility rules. The user confirmed this choice on 2026-11-04; see [decision 0010](decisions/0010-assessor-removal-derived-payouts.md).
 - Slot 1 is unavailable to a first-time member until the member has completed at least two circles.
 - Slot 2 has no completed-circle restriction; all other eligibility and capacity checks still apply. This rule was confirmed on 2026-10-31; see [decision 0002](decisions/0002-slot-1-experience.md).
 - A circle counts as completed for this purpose when the member has fully paid their obligations. Timely payment is not required for completion, but late payment can reduce the member's future payout limit.
 - The contract must enforce unique membership, slot availability, cutoff, eligibility, payout limit, and any suspension before accepting enrollment.
 - The join cutoff and first contribution schedule above are confirmed.
+
+### 2.5.1 Enrollment exits, pool-funded vacancies, and early collections
+
+The user confirmed these policy directions on 2026-11-04; see
+[decision 0012](decisions/0012-enrollment-exits-pool-vacancies-refunds.md):
+
+- A member may leave through `join_cutoff - 172,800 seconds`, inclusive:
+  voluntary exit requires `now <= exit_deadline`. The user confirmed equality
+  in [decision 0014](decisions/0014-enrollment-timing-boundaries.md). Joining
+  remains allowed strictly before cutoff; the join cutoff itself does not move.
+- A circle may continue with up to two vacant slots. The contingency pool
+  funds those slots using the pool-replacement model and receives their slot
+  payouts. Keep the original slot count, round dates, payout amount, and
+  enrolled members' installments. This is not permission for an underfunded
+  payout or a promise of unlimited reserve liquidity.
+- Vacant slots have no defaulting borrower: record them as pool-owned positions,
+  with pool cash funding and payout recovery separately accounted for. Do not
+  create member debt, penalties, loans, refund credit, or fictitious collected
+  service fees for nonexistent members. Do not count both a pool-owned payout
+  recovery and a member payout for the same slot.
+- Three or more empty slots at cutoff **require cancellation**, with no
+  operator override, as confirmed in
+  [decision 0013](decisions/0013-mandatory-underfilled-cancellation.md). Determine
+  the count from actual member enrollment at cutoff before assigning any pool
+  positions. At least 4, 8, or 10 members are needed for 6-, 10-, or 12-month
+  circles, respectively, for eligibility to continue.
+- Any enrolled member or operator may finalize that required cancellation at
+  or after cutoff, release cancelled-circle capacity reservations, and preserve
+  the historical circle record and dates. There is no autonomous cancellation
+  job. Pending finalization does not allow such a circle to activate, accept
+  further contributions, fund vacant payout slots, or pay out. Refund settlement
+  remains allowed and the full pre-cutoff refund liabilities stay protected.
+- This threshold concerns vacancies **at enrollment cutoff**. Later member
+  defaults follow the existing default model; they do not retroactively cancel
+  a circle or impose a two-position cap on subsequent default coverage.
+- Member contributions may be collected from the circle's cohort timestamp,
+  inclusive: `now >= starts_at`, while enrollment remains open. The start is
+  the 1st or 15th cohort date at 00:00 UTC, not its earlier opening date, as
+  confirmed in [decision 0014](decisions/0014-enrollment-timing-boundaries.md).
+  Do not require final enrollment closure/full enrollment merely to accept
+  those permitted early collections. Other authorization and lifecycle checks
+  still apply; the contribution-deadline equality rule remains separate.
+- For an allowed enrollment exit or cancellation of the circle, refund actual
+  member-paid USDC collected before cutoff, including any installment service
+  fee collected. Exclude pool-funded discounts, advances, and pool-owned slot
+  funding. No cancellation deduction was selected. This enrollment refund is
+  separate from the existing pre-payout **default** refund, which deducts its
+  applicable charges under section 5.5.
+- Early collections that remain refundable must stay fully backed and separately
+  accounted for, including the refundable fee portion. They cannot be spent as
+  available contingency reserve or surplus while those refund liabilities remain.
+
+Joins accepted when `exit_deadline < now < join_cutoff` are binding immediately
+because voluntary exit has closed. Disclose that condition when accepting such
+joins. At exactly `exit_deadline`, the inclusive exit rule still applies. The
+guardian's pause of new enrollment does not remove an existing member's allowed
+exit/refund rights. The confirmed November 1 example uses November 1 00:00 UTC
+for collections, November 13 00:00 UTC as the last permitted exit timestamp,
+and November 15 00:00 UTC as the excluded joining cutoff. All are 03:00 Nairobi.
+
+Pool reservation/liquidity gates for eligible vacancy funding still need
+specification. The three-vacancy cancellation outcome is mandatory; original
+circle records and dates are retained.
 
 ### 2.6 USDC precision and payment of network fees
 
@@ -98,19 +173,47 @@ Users pay RoSCA service fees and obligations in USDC. Network transaction fees a
 
 The assessor reviews bank and/or mobile-money statements offchain, estimates the contribution amount the person can sustain consistently, and signs a compact attestation. Do not store statements, transaction history, identity documents, or detailed reasons onchain.
 
+The confirmed issuance route is an assessor-authorized onchain transaction containing only the minimal claims below. The assessor authenticates that submission through the network's account authorization; the member does not need to carry a separately signed portable certificate for this release. The user selected this route on 2026-11-04; see [decision 0008](decisions/0008-roles-attestations-capacity.md).
+
+Assessments must be reviewed every 90 days. As selected from the new-join validity options on 2026-11-04, an issued assessment may permit new joins for at most 90 days from issuance, subject to its recorded expiry and other eligibility checks; see [decision 0009](decisions/0009-guardian-review-capacity-months.md). Renewal requires a new assessor-authorized review/submission; expiry does not renew the claim automatically. Expiry blocks new joins but does not cancel existing circle commitments or require renewal merely to continue an existing circle.
+
+Removing an assessor prevents further issuance by that assessor but does not automatically invalidate assessments issued while authorized. Those assessments may still permit new joins until their recorded expiry unless individually revoked, subject to the other claim-validity and eligibility checks. Preserve the assessor's authorization-at-issuance provenance; do not require the issuer to retain the assessor role throughout a valid assessment's lifetime. The user selected this behavior on 2026-11-04; see [decision 0010](decisions/0010-assessor-removal-derived-payouts.md). Role removal does not renew, extend, or restore an individually revoked assessment.
+
+The user subsequently confirmed both lifecycle choices in
+[decision 0016](decisions/0016-assessment-revocation-replacement.md):
+
+- The administrator may revoke an individual assessment. Its issuing assessor
+  may also revoke it while that issuer still holds assessor authority. Another
+  assessor has no issuer-based revocation authority over that claim.
+- Each member has one current assessment. A new authorized assessment replaces
+  the previous one; expiration or revocation of the newer assessment never
+  restores an older assessment. These transitions govern future joins without
+  rewriting existing circle commitments.
+
+The initial implementation retains a persistent current record/version for each
+member. Versions start at 1 and advance by one. An identical current-version
+submission returns the original record, including any later revocation, without
+renewing validity or publishing another submission event. An expired or revoked
+assessment remains recorded; it is not deleted to reset version history. Typed
+events retain prior audit hashes. Issuance rejects future issued-at timestamps,
+expired claims, negative capacity, zero policy versions, and intervals exceeding
+90 days; current validity ends at the expiry timestamp. This layer records
+claims and validates their status/time only. Circle affordability, enrollment,
+completion tracking, and member financial settlement remain unimplemented.
+
 An attestation should contain:
 
 - member Stellar account (or an appropriately privacy-preserving account reference);
 - eligibility status: eligible, ineligible, or suspended;
-- maximum sustainable contribution per payment period;
-- maximum payout by duration, or enough limits for the contract to derive the maximum from contribution capacity and the chosen slot's scheduled fee/discount;
+- maximum sustainable total monthly contribution capacity across overlapping circles, in USDC atomic units;
+- no independent assessor-set payout caps by duration: derive payout eligibility from monthly capacity remaining after existing commitments and the requested circle's duration and scheduled slot fee/discount;
 - evidence categories reviewed (bank statement, mobile-money statement, or both), not the underlying records;
 - assessment-policy version and optional opaque audit reference;
 - issued-at and expiry timestamps;
 - issuer identity/role and verifiable signature;
 - version/nonce and revocation or replacement mechanism.
 
-The contract validates the signer against an assessor role, expiry, nonce/version, and status before a join or payout-limit-sensitive action. Keep previous attestations or their hashes/event references for auditability. A new attestation applies to future joins; it must not silently rewrite existing circle terms.
+The contract authorizes the assessor when an assessment is issued. Before a join, validate that issuance provenance, expiry, nonce/version, revocation, and status, without invalidating the claim merely because the assessor was later removed. Derive affordable payout eligibility from the member's monthly capacity and requested circle terms. Keep previous attestations or their hashes/event references for auditability. A new attestation applies to future joins; it must not silently rewrite existing circle terms.
 
 ### 3.2 Participation history and limit review
 
@@ -132,6 +235,11 @@ Use explicit accounting buckets/ledgers for:
 8. any protocol amount eligible for withdrawal under a separately defined policy.
 
 Do not treat the contract's token balance as a single unallocated pot. Maintain liabilities and reserve availability per token and reconcile every transfer against ledger changes. Collected circle fees flow to the contingency pool first. The pool can start with zero reserve; fees accumulate there and an operator may top it up. Define a governance-controlled withdrawal policy that cannot withdraw funds backing member payouts, rewards, refunds, or outstanding advances.
+
+Fees collected during refundable enrollment remain encumbered by the full
+enrollment refund liability in section 2.5.1; recording a fee does not make its
+cash available for other spending. Pool-owned vacant slots also need their own
+cash/recovery ledger, rather than fictional borrower receivables or fee income.
 
 ## 5. Contribution, payout, and late/default lifecycle
 
@@ -201,6 +309,55 @@ These can begin as one contract if that materially reduces cross-contract risk a
 
 Use role-based permissions for operator, assessor, guardian/pauser, treasury, and upgrade authority. Apply OpenZeppelin Stellar utilities where appropriate, such as access control, pausing, and fee abstraction. Pin exact crate versions and review the library's maturity/security status at implementation time. Prefer immutable deployment for core financial rules; if upgrades are required, use a documented migration process, timelock/multisig governance, user-visible upgrade events, and tests against old storage versions.
 
+### 6.1 Confirmed role-management policy
+
+The administrator appoints and removes operational role holders, with auditable
+changes. Administrator handover requires the incoming administrator's acceptance;
+proposing a successor alone does not transfer control. These responsibilities
+were confirmed in [decision 0008](decisions/0008-roles-attestations-capacity.md).
+
+The user subsequently approved four logical roles held by three distinct
+accounts for the initial arrangement; see
+[decision 0015](decisions/0015-three-account-role-arrangement.md):
+
+| Account | Roles | Responsibilities |
+| --- | --- | --- |
+| Combined authority | Administrator and operator | Role management plus circle creation/successors, reserve top-ups, and authorized cancellation finalization. |
+| Assessor | Assessor | Offchain assessment and authorized submission of monthly contribution-capacity claims. |
+| Guardian | Guardian | Pause and resume new enrollment under section 6.2. |
+
+The combined administrator/operator, assessor, and guardian accounts are distinct
+from one another, with one holder for each role in this initial arrangement.
+Sharing the administrator/operator account replaces the earlier separate-account
+direction in decision 0008. The assessor and guardian retain their separate
+permissions; the administrator retains the power to appoint/remove their holders.
+
+Role assignment does not authorize changes to existing circle economics,
+withdrawal of protected funds, payout redirection, or a contract upgrade.
+Assessment revocation/replacement is now confirmed under section 3.1. Rotation,
+administrator handover cancellation/expiry, and any multisignature requirement
+remain separate follow-up work.
+
+The current initial role/assessment layer uses
+`__constructor(operator, assessor, guardian, usdc)` for a fresh deployment. It
+fixes the combined administrator/operator and separate assessor/guardian accounts
+at construction, enforces the three distinct identities, and exposes no role
+rotation, role removal, or administrator handover entry point yet. Those future
+governance rules remain part of the plan, with incoming acceptance required.
+No live role addresses have been selected or assigned. No migration is provided.
+
+### 6.2 Confirmed enrollment pause policy
+
+The guardian may both pause and resume new enrollment, as confirmed on 2026-11-04; see [decision 0009](decisions/0009-guardian-review-capacity-months.md). Resuming enrollment does not require a separate administrator approval. The administrator retains the confirmed power to appoint/remove guardians.
+
+This enrollment pause leaves contributions, repayments, and reserve top-ups available. It does not change existing installment amounts, schedules, or commitments. Emergency controls over outgoing payments are a separate unresolved policy; this decision does not authorize a guardian to freeze or redirect existing payouts.
+
+The current contract stores a guardian-controlled enrollment pause flag with
+authenticated pause/resume and idempotent repeats. Circle creation, reserve
+deposits, and assessment updates are not blocked by it. No join API exists yet;
+future enrollment must call the guard without adding it to existing payment or
+allowed exit/refund paths.
+
 ## 7. Contract operations and events
 
 Expose clear entry points for:
@@ -257,7 +414,7 @@ The implementation must preserve these invariants:
 1. A circle cannot pay out more than its funded balance plus an explicitly authorized contingency advance.
 2. Each slot has exactly one member or a clearly recorded pool replacement; each payout is executed at most once.
 3. Member payments, discounts, fees, penalties, pool advances, refunds, and loan balances reconcile in atomic USDC units.
-4. A member cannot join beyond the current signed payout/contribution limit, occupy multiple slots in one circle, or join after cutoff.
+4. A member's proposed installment schedule must fit assessed monthly capacity after combined obligations across overlapping circles; payout eligibility is derived rather than separately attested. A member cannot occupy multiple slots in one circle or join after cutoff. Reserve the full schedule by nominal calendar month; installments still count in their scheduled months after early payment. Cancellation/arrears handling remains to be finalized. Assessments permit new joins for at most 90 days from issuance; expiry does not cancel existing commitments.
 5. A member cannot claim slot 1 until two circles have been fully paid. Slot 2 has no completed-circle restriction; all other enrollment checks still apply.
 6. A revised credit attestation cannot rewrite an existing circle's terms.
 7. The daily fee base is frozen at arrears at second missed deadline, is simple, starts after the missed payout date, stops on payment, and never exceeds 30 days.
@@ -275,7 +432,9 @@ These are implementation parameters, not reasons to delay setup:
 - whether the 3% arrears penalty is assessed once per missed deadline or can recur each deadline while arrears remain (current interpretation: each applicable late deadline, on then-total unpaid installment principal, without fee-on-fee compounding);
 - exact cure/suspension transition ordering when payment arrives on the deadline;
 - contingency reserve withdrawal floor and protocol-surplus distribution rules;
-- attestation signature format, issuer key rotation/revocation, expiry duration, and whether payout limits are stored directly by duration or derived from contribution capacity;
+- attestation submission, validity, one-current-version replacement/no fallback, and administrator or still-authorized-issuer revocation rules are confirmed and implemented for the initial fixed roles. Future role removal/rotation must preserve issuance provenance and old-claim validity under the agreed policy. Claim validity alone does not establish member enrollment or affordable payout eligibility;
+- multiple concurrent circles reserve their full schedules by nominal calendar month, and early payment does not release that scheduled month's capacity. Exits are allowed through cutoff minus 48 hours inclusive; collections begin at the cohort timestamp inclusive, and joins after the exit deadline but before cutoff are binding. Three or more empty slots at cutoff requires cancellation, with reservations released through finalization. Eligible-vacancy reserve gates, outstanding arrears, and lower reassessed capacity still need rules;
+- the initial role arrangement uses one combined administrator/operator account, one separate assessor account, and one separate guardian account, with acceptance-based administrator handover. The guardian may pause and resume new enrollment while existing payment paths remain available. Rotation/handover lifecycle, any multisignature requirement, and emergency controls for outgoing payments remain unresolved;
 - permissionless vs keeper/operator deadline and payout calls, and any keeper incentive;
 - exact relayer/fee-forwarder configuration, transaction-fee cap, and how users authorize USDC network fees.
 

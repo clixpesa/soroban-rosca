@@ -1,24 +1,36 @@
 #![no_std]
 
-//! RoSCA terms, explicit calendars, immutable stored circles, funding/refund
-//! quotes, and a pure accounting core. Enrollment and transfers remain pending.
+//! RoSCA terms, immutable circles, USDC-backed reserves, initial role controls,
+//! and versioned assessments. Member enrollment and financial settlement remain
+//! pending; assessment validity alone does not establish circle affordability.
 
+pub mod access;
 pub mod accounting;
+pub mod asset;
+pub mod attestation;
 pub mod calendar;
 pub mod circle;
 pub mod error;
 pub mod funding;
 pub mod refund;
+pub mod reserve;
 pub mod rules;
 pub mod schedule;
 
 use soroban_sdk::{contract, contractimpl, Address, BytesN, Env, Vec};
 
+pub use access::RoleConfig;
+pub use accounting::AccountingSnapshot;
+pub use asset::AssetConfig;
+pub use attestation::{
+    AssessmentRecord, AssessmentRequest, AssessmentRevocation, EligibilityStatus, EvidenceCategory,
+};
 pub use calendar::{CalendarDate, CircleCalendar, RoundDates};
 pub use circle::{Circle, CircleRequest};
 pub use error::Error;
 pub use funding::{CoverageFunding, FundingQuote, PaymentFunding};
 pub use refund::RefundQuote;
+pub use reserve::{CustodyStatus, ReserveTopUp};
 pub use rules::{CircleTemplate, SlotTerms};
 pub use schedule::{DatedInstallment, Installment};
 
@@ -27,15 +39,107 @@ pub struct RoscaContract;
 
 #[contractimpl]
 impl RoscaContract {
-    /// Set the fixed circle-creation operator at deployment.
-    /// This confers no token-transfer, treasury, assessor, or upgrade authority.
-    pub fn __constructor(env: Env, operator: Address) -> Result<(), Error> {
-        circle::initialize(&env, operator)
+    /// Fix the three role accounts and Testnet USDC SAC for a fresh deployment.
+    /// The operator also holds administrator authority; assessor/guardian are distinct.
+    /// Role rotation and administrator handover are not exposed in this initial layer.
+    pub fn __constructor(
+        env: Env,
+        operator: Address,
+        assessor: Address,
+        guardian: Address,
+        usdc: Address,
+    ) -> Result<(), Error> {
+        circle::initialize(&env, operator)?;
+        access::initialize(&env, assessor, guardian)?;
+        asset::initialize(&env, usdc)?;
+        reserve::initialize(&env)
     }
 
-    /// Return the fixed operator authorized to create circle records.
+    /// Return the fixed circle-creation and reserve-funding operator.
     pub fn operator(env: Env) -> Result<Address, Error> {
         circle::operator(&env)
+    }
+
+    /// Read the fixed initial administrator/operator, assessor, and guardian accounts.
+    pub fn roles(env: Env) -> Result<RoleConfig, Error> {
+        access::get(&env)
+    }
+
+    /// Read the guardian's new-enrollment pause flag.
+    /// Existing circle creation, reserve deposits, and assessment updates stay available.
+    pub fn enrollment_paused(env: Env) -> Result<bool, Error> {
+        access::paused(&env)
+    }
+
+    pub fn pause_enrollment(env: Env) -> Result<(), Error> {
+        access::set_paused(&env, true)
+    }
+
+    pub fn resume_enrollment(env: Env) -> Result<(), Error> {
+        access::set_paused(&env, false)
+    }
+
+    /// Record the authorized assessor's next member version, or return an exact retry.
+    pub fn submit_assessment(
+        env: Env,
+        request: AssessmentRequest,
+    ) -> Result<AssessmentRecord, Error> {
+        attestation::submit(&env, request)
+    }
+
+    /// Read the current record even when expired, revoked, or ineligible.
+    pub fn assessment(env: Env, member: Address) -> Result<AssessmentRecord, Error> {
+        attestation::get(&env, member)
+    }
+
+    /// Validate current claim status and time, without checking any proposed circle.
+    /// Future enrollment must separately validate capacity, history, dates, and uniqueness.
+    pub fn eligible_assessment(env: Env, member: Address) -> Result<AssessmentRecord, Error> {
+        attestation::eligible(&env, member)
+    }
+
+    /// Revoke the current member version as administrator or still-authorized issuer.
+    pub fn revoke_assessment(
+        env: Env,
+        member: Address,
+        version: u64,
+        by: Address,
+    ) -> Result<AssessmentRecord, Error> {
+        attestation::revoke(&env, member, version, by)
+    }
+
+    /// Anyone may maintain one current assessment/version identity and instance/code TTL.
+    pub fn extend_assessment(env: Env, member: Address) -> Result<(), Error> {
+        attestation::maintain(&env, member)
+    }
+
+    /// Read the immutable network-specific asset binding.
+    pub fn asset(env: Env) -> Result<AssetConfig, Error> {
+        asset::get(&env)
+    }
+
+    /// Read the stored ledger, without assuming that token backing is intact.
+    pub fn accounting(env: Env) -> Result<AccountingSnapshot, Error> {
+        reserve::accounting(&env)
+    }
+
+    /// Compare actual USDC with recorded cash, including excess or shortfall.
+    pub fn custody(env: Env) -> Result<CustodyStatus, Error> {
+        reserve::custody(&env)
+    }
+
+    /// Deposit the operator's USDC once per ID; an exact retry returns its receipt.
+    pub fn top_up(env: Env, id: BytesN<32>, amount: i128) -> Result<ReserveTopUp, Error> {
+        reserve::top_up(&env, id, amount)
+    }
+
+    pub fn top_up_receipt(env: Env, id: BytesN<32>) -> Result<ReserveTopUp, Error> {
+        reserve::get_top_up(&env, id)
+    }
+
+    /// Anyone may maintain one existing receipt and the instance/code TTL.
+    pub fn extend_top_up(env: Env, id: BytesN<32>) -> Result<(), Error> {
+        reserve::maintain_top_up(&env, id)
     }
 
     /// Preview explicit dates without creating or enrolling a circle.

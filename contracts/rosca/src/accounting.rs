@@ -6,6 +6,8 @@
 //! installment records, and perform the corresponding token transfers atomically.
 //! No method in this module is an exported contract mutator.
 
+use soroban_sdk::contracttype;
+
 use crate::{Error, Installment};
 
 /// Detached accounting readout, in seven-decimal USDC atomic units.
@@ -15,6 +17,7 @@ use crate::{Error, Installment};
 /// are cumulative audit counters, rather than additional cash balances.
 /// Pool-funded discounts are excluded from actual-member-payment refund credit.
 /// Reserved reward cash earmarks discount funding, not a separate member payment.
+#[contracttype]
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct AccountingSnapshot {
     pub controlled_cash: i128,
@@ -39,6 +42,14 @@ pub struct Ledger {
 }
 
 impl Ledger {
+    /// Restore only contract-owned bookkeeping and check it before use.
+    /// No exported entry point accepts a caller-supplied snapshot.
+    pub(crate) fn from_snapshot(balances: AccountingSnapshot) -> Result<Self, Error> {
+        let ledger = Self { balances };
+        ledger.reconcile()?;
+        Ok(ledger)
+    }
+
     /// Return a detached readout. Editing it cannot change this ledger.
     pub fn snapshot(&self) -> AccountingSnapshot {
         self.balances.clone()
