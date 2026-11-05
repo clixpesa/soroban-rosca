@@ -5,8 +5,11 @@
 **Initial asset:** Circle-issued native USDC on Stellar  
 **Networks:** Stellar Testnet first; Mainnet only after review and staged rollout
 
-**Latest policy confirmation:** 2026-11-05 — [decision 0021](decisions/0021-payment-allocation-charge-boundaries.md),
-following [decision 0020](decisions/0020-deadline-funding-default-policy.md).
+**Latest policy confirmation:** 2026-11-05 — [decision 0024](decisions/0024-standalone-refund-only-funding-groups.md),
+following [decision 0023](decisions/0023-charge-loan-repayment-allocation.md),
+[decision 0022](decisions/0022-foregone-service-fees-after-default.md),
+[decision 0021](decisions/0021-payment-allocation-charge-boundaries.md), and
+[decision 0020](decisions/0020-deadline-funding-default-policy.md).
 The financial lifecycle policies below are confirmed directions for subsequent
 implementation; the current contract capability boundary remains the Phase 05
 scope recorded in [status](status.md).
@@ -301,8 +304,43 @@ administrator can retry processing once the group is sufficiently funded. Keep
 the original nominal payout dates and record actual settlement times; timely
 payout remains the operating target, not permission to transfer nonexistent
 cash. Do not reduce payouts, rewrite schedules, or spend protected refund cash.
-A standalone settlement path for queued refunds when no future group exists
-still needs specification.
+When no subsequent normal payout group is available, use the standalone
+refund-only funding route in section 4.1 rather than requiring a new circle.
+
+### 4.1 Standalone refund-only funding groups
+
+On 2026-11-05 the user confirmed
+[decision 0024](decisions/0024-standalone-refund-only-funding-groups.md).
+If no subsequent normal payout group is available, form a standalone group from
+all currently eligible, unassigned, matured default-refund claims in a
+deterministic fixed snapshot. Each refund retains its amount fixed at day 90;
+group creation and delayed funding do not recalculate it or create a new fee.
+Freeze membership before outgoing settlement. Later eligible claims belong to a
+later group rather than continually enlarging one already funded or processing.
+
+Calculate the group's total cash requirement and emit its aggregate shortfall
+immediately. Count only cash genuinely available for this group; exclude
+protected enrollment exit/cancellation refund cash, other payout liabilities,
+and funds committed to existing groups. Preserve group backing before and
+through bounded settlement. All refunds in the group wait until the whole group
+is funded; no caller may select a preferred recipient while another included
+claim remains unfunded.
+
+Once fully funded, the external keeper or administrator may trigger settlement
+under the same eligibility, recipient, backing, and retry guards used by the
+normal lifecycle. No new circle, scheduled payout date, or additional 48-hour
+waiting period is required: these refunds are already owed. If funding remains
+insufficient, retain the liabilities and outstanding shortfall alert; manual
+intervention cannot authorize an underfunded settlement. Ordinary circle payout
+timestamps and their 48-hour funding window remain unchanged.
+
+A refund already assigned to an earlier blocked payout group stays with that
+group and its full-funding condition; do not extract or reassign it into a
+refund-only group to bypass equal treatment. Maintain one current group
+assignment and settle each refund once, with auditable membership, funding, and
+settlement identities. This route is for queued default refunds only. It does
+not merge already-backed enrollment refunds into a reserve-dependent queue,
+change borrower loan repayments, or grant extra callers/discretionary powers.
 
 ## 5. Contribution, payout, and late/default lifecycle
 
@@ -315,7 +353,8 @@ still needs specification.
 
 The user accepted the following next-lifecycle payment policy on 2026-11-05 in
 [decision 0020](decisions/0020-deadline-funding-default-policy.md), refined by
-[decision 0021](decisions/0021-payment-allocation-charge-boundaries.md):
+[decision 0021](decisions/0021-payment-allocation-charge-boundaries.md) and
+[decision 0023](decisions/0023-charge-loan-repayment-allocation.md):
 
 - Allow partial as well as full member-authorized payments through the exact
   contribution deadline, inclusive. A missed deadline exists only strictly
@@ -323,13 +362,17 @@ The user accepted the following next-lifecycle payment policy on 2026-11-05 in
 - Accept later payments to clear arrears and applicable charges. A late payment
   must first account for the scheduled missed deadlines it crosses; delaying
   processing cannot erase penalties or reset the default clock.
-- Apply repayments to the oldest overdue installment balances before charges.
+- Before loan conversion, apply repayments to the oldest overdue installment
+  balances before charges.
   Allocate a partial installment proportionally between its scheduled
   contribution and service-fee components: half of a $34.20 installment with
   $30 contribution and $4.20 fee pays $15 contribution and $2.10 fee. Preserve
   cumulative component totals in atomic units without creating a new member
-  obligation through rounding. Ordering among charge categories remains to be
-  specified.
+  obligation through rounding. After overdue installments, pay assessed
+  penalties and accrued daily fees in oldest-due order across both categories.
+  Full cure still requires all overdue installments and applicable charges.
+  After conversion use section 5.4's principal-first order instead of applying
+  the pre-conversion proportional installment split to a loan repayment.
 - Repayment of a pool-covered installment recovers the recorded advance and
   unpaid fee receivable; it does not fund that installment's payout a second
   time. Partial payments reduce actual outstanding member obligations and the
@@ -418,8 +461,9 @@ For post-payout default, recognize the whole remaining member contribution
 principal under section 5.5, including its future scheduled portion. Keep unpaid
 fees and charges separately accounted for under the loan policy. Reconcile
 covered installments with those obligations rather than adding the same
-installment and its coverage again. Retain applicable unpaid fees, late
-penalties, and daily fees as separate receivables once, without capitalizing
+installment and its coverage again. Retain unpaid service fees already due by
+the day-90 cutoff, late penalties, and daily fees as separate receivables once,
+without capitalizing
 them into the selected contribution principal. Excess default-refund deductions create debt
 under this loan policy, rather than silently disappearing or charging interest
 before the conversion timestamp.
@@ -435,15 +479,44 @@ first-period charge. Delayed processing does not move the scheduled periods.
 Use the cumulative integer rounding/carry rule in section 2.6 and keep the
 30-day daily-fee cap separate from loan interest.
 
+**Confirmed repayment allocation:** under
+[decision 0023](decisions/0023-charge-loan-repayment-allocation.md), apply a
+post-conversion repayment to the target loan's remaining contribution principal
+first, crediting its original scheduled contribution obligations oldest first.
+Only after that principal is cleared, settle retained unpaid service fees,
+penalties, daily fees, and incurred loan interest in oldest-due order across
+all those charge categories. The list of categories is not a fixed category
+priority. Where a converted debt has no contribution-principal component, do
+not create one merely to allocate a payment; apply the charge order to its
+remaining recorded obligations without duplicating a converted balance.
+
+Use each charge's economic due timestamp, not the date a delayed transaction
+happened to record it. Stable same-time ordering is an implementation detail
+and grants no administrator discretion to choose which liability is reduced.
+Waived future service fees are excluded. Unpaid charges and interest stay
+separate; prioritizing principal neither forgives them nor capitalizes them
+into contribution principal. Clearing principal alone does not establish full
+repayment, completion, or restored eligibility while required balances remain.
+
+For example, $150 contribution principal plus $6 incurred current-period
+interest and $14 retained other charges totals $170. A $50 repayment leaves
+$100 principal and $20 charges, still $120 owed. Retain the already-incurred
+$6 interest; if principal stays $100 until the next period, that period's
+interest is $4. This policy does not reduce the charge for the period already
+started or change the agreed noncompounding interest rule.
+
 Later pool cash transfers are not automatically new loan principal. Under the
 confirmed post-payout model, the whole remaining contribution principal is
 already recognized at day 90. Later coverage of those same installments funds
 already-counted obligations and cannot add principal or a second interest clock.
 For example, if $150 remaining contribution principal is recorded at day 90,
 paying $30 of its scheduled circle funding on day 105 does not raise that loan
-to $180. Any genuinely new obligation not represented in the day-90 balance
-needs a separately defined recognition/interest rule; it cannot be backdated
-or inferred merely from a later pool cash transfer.
+to $180. Under section 5.5.1, future unpaid service fees are foregone at formal
+default rather than becoming new fee debt after conversion. Later pool funding
+creates neither additional member contribution principal nor fictitious fee
+income. The current lifecycle therefore needs no separate interest clock for
+later scheduled service fees. Any new fee/product outside these confirmed terms
+requires its own future policy, not inference from a later pool cash transfer.
 
 ### 5.5 Default before or after payout
 
@@ -468,7 +541,9 @@ liability and include its unfunded amount once in the next aggregate funding
 group. It ranks equally with that group's payouts, and all group settlements
 wait for full funding. The refund amount is not recalculated merely because
 settlement is delayed. Do not borrow already-backed enrollment refund cash.
-Settlement when no subsequent payout group exists remains to be specified.
+When no subsequent payout group is available, use section 4.1's standalone
+refund-only group. An existing group assignment still prevents duplicate
+assignment or bypass of that group's full-funding requirement.
 
 Cure may restore the original member's payout entitlement only while that slot's
 payout is unexecuted. Circle incompleteness alone is insufficient: a pool-owned
@@ -504,9 +579,46 @@ replacement funding into a new whole-circle borrower loan.
 
 Principal repayments credit the corresponding original scheduled contribution
 obligations, oldest first, so ordinary collection cannot charge that contribution
-again. Recognition or repayment of loan principal does not release nominal-month
-capacity reservations, erase scheduled fee obligations, or create completion
-credit before all applicable member obligations are paid.
+again. Cash repaying an actual pool advance recovers that advance; cash for an
+original contribution obligation not yet pool-funded must preserve its circle's
+payout backing. Do not treat one payment as both free pool recovery and a second
+credit to the same payout liability. Recognition or repayment of loan principal
+does not release nominal-month
+capacity reservations or create completion credit before all remaining applicable
+member obligations are paid. Service fees already due remain owed; the explicit
+waiver in section 5.5.1 removes future unpaid service fees from that obligation
+check without treating them as member payments.
+
+### 5.5.1 Foregone service fees at formal default
+
+On 2026-11-05 the user confirmed [decision 0022](decisions/0022-foregone-service-fees-after-default.md):
+once an episode reaches formal default at its scheduled day-90 boundary, forgo
+unpaid service fees whose stored contribution deadlines are strictly after that
+boundary. This applies to both pre-payout and post-payout defaults. Service fees
+already due at or before day 90 remain payable, subject to the existing refund
+offset rules and no double collection.
+
+Use the scheduled default cutoff regardless of processing delay. Full cure at
+the exact day-90 timestamp still wins before conversion; a cured episode does
+not trigger this formal-default waiver. Earlier temporary pool coverage or
+second-miss suspension alone does not waive fees during the cure window.
+
+Waived future fees are foregone protocol fee income, not member debt, loan
+principal, an interest-bearing receivable, or a fee the pool pays itself. For
+an unpaid future $30 contribution plus $4.20 service fee, the pool supplies the
+required $30 payout funding and the protocol forgoes the $4.20 fee. Do not include
+that foregone fee as a cash deficit requiring a top-up. Record the waived amount
+separately from collected fees and retained unpaid fees so reconciliation and
+history remain auditable.
+
+This waives only future fees that remain unpaid; it creates no new refund of
+already-collected fees and leaves the existing pre-payout default and enrollment
+refund rules intact. Preserve contribution principal, contractual discounts,
+the agreed 4% simple loan interest, and all other members' payout economics.
+Original schedule/history and capacity reservations remain intact; waived fees
+are no longer collectible obligations or a condition of fully-paid completion,
+and are never counted as member-paid cash. No discretionary administrator fee
+waiver or new financial entry point is authorized by this policy record.
 
 ### 5.6 Discounts, rewards, and arrears examples
 
@@ -662,6 +774,9 @@ The implementation must preserve these invariants:
 10. Protected payout, reward, refund, and debt-recovery liabilities cannot be withdrawn as protocol surplus.
 11. No reserve buffer is required, but a 48-hour funding window never authorizes an underfunded group settlement. Payouts and queued default refunds in a shared-deadline group rank equally and wait until the whole group is funded. Keep unpaid liabilities, original nominal dates, and actual settlement times separately.
 12. Cure cannot execute a slot payout twice or duplicate a settled refund. Keeper and administrator fallback calls enforce the same financial checks; delayed execution does not shift liability clocks.
+13. Formal day-90 default forgoes future unpaid service fees with stored due times strictly after its scheduled cutoff, for both pre-payout and post-payout cases. Fees already due remain owed; waived fees create no debt, interest, fictional pool fee income, or payout-funding deficit. Full cure exactly at day 90 prevents that episode's default waiver.
+14. Before conversion, repay overdue installments oldest first with proportional contribution/fee allocation, then penalties/daily fees oldest due. After conversion, repay contribution principal first, then all retained charges and incurred interest oldest due across categories. Principal-first payment preserves incurred charges and reduces only later interest-period bases; no balance is forgiven, capitalized, collected twice, or freed from its payout backing by allocation alone.
+15. A queued default refund remains settleable without a future circle or normal payout group. Standalone refund-only groups snapshot all currently eligible unassigned claims, preserve fixed amounts and existing assignments, exclude protected/committed cash, and wait for full group funding. Keeper/admin settlement needs no extra 48-hour wait and never changes ordinary circle payout dates.
 
 ## 11. Decisions to finalize before implementation
 
@@ -675,19 +790,28 @@ due service fees only, and equally ranked fully funded deadline groups.
 The user's $150 clarification also fixes post-payout contribution principal:
 recognize the whole remaining member-funded contribution obligation at day 90,
 with fees/charges separate and no duplicated later advance.
+In [decision 0022](decisions/0022-foregone-service-fees-after-default.md), the user
+also confirmed that unpaid service fees scheduled after formal day-90 default
+are foregone, closing the later-service-fee recognition/interest question for
+the current lifecycle. Fees already due, contribution principal, and the agreed
+loan interest remain unchanged.
+In [decision 0023](decisions/0023-charge-loan-repayment-allocation.md), the user
+confirmed the pre-conversion installment-first and post-conversion
+contribution-principal-first repayment order, followed by oldest-due charges.
+The charge/loan repayment-allocation question is resolved.
+In [decision 0024](decisions/0024-standalone-refund-only-funding-groups.md), the
+user confirmed standalone refund-only funding groups when no subsequent normal
+payout group is available. Those groups use fixed eligible/unassigned claim
+snapshots and immediate shortfall reporting, with full funding before settlement
+and no additional 48-hour wait. Existing blocked-group assignments and protected
+cash remain intact. The no-future-group refund-route question is resolved.
 These are policy confirmations, not implementation. Earlier role, assessment,
 capacity, enrollment, calendar, and protected-refund rules remain in force.
 Phase 05 code still accepts its narrower full/strictly-before-deadline payments.
 
-Resolve the following before the behavior they affect:
-
-- recognition and interest treatment of any genuinely new obligation not already
-  included in the day-90 loan; later cash coverage of already-counted post-payout
-  contribution principal does not create such an obligation;
-- ordering among penalties, daily fees, interest, and loan repayment components
-  beyond the confirmed oldest-overdue-installment priority;
-- a settlement route for queued default refunds when there is no subsequent
-  payout group, retaining the equal-treatment funding rule.
+The lifecycle-policy questions tracked in decisions 0020–0024 are now resolved
+for the confirmed scope. This closes that policy backlog, not the implementation,
+runtime verification, security review, or deployment milestones.
 
 Proportional component rounding/reconciliation, batch limits, group membership
 snapshots, retry identities, and complete aggregate reporting are implementation

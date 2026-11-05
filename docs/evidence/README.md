@@ -23,3 +23,6 @@ Keep capability and acceptance evidence separate from sensitive operational logs
 - [0017: Phase 05 roles, stored enrollment, and member installments](0017-phase-05-roles-enrollment.md)
 - [0018: Confirmed deadline funding, cure, and default policies](0018-deadline-funding-default-policy.md)
 - [0019: Payment allocation, charge boundaries, and equal funding groups](0019-payment-allocation-charge-boundaries.md)
+- [0020: Foregone future unpaid service fees at formal default](0020-foregone-service-fees-after-default.md)
+- [0021: Confirmed charge and loan repayment allocation](0021-charge-loan-repayment-allocation.md)
+- [0022: Standalone refund-only funding groups](0022-standalone-refund-only-funding-groups.md)

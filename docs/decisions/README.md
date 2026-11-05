@@ -38,3 +38,6 @@ Record implementation decisions, not secrets or an invented history of user appr
 - [0019: Phase 05 roles, new-join gates, and bounded payments](0019-phase-05-roles-enrollment.md)
 - [0020: Deadline funding, partial payments, cure, and default policy](0020-deadline-funding-default-policy.md)
 - [0021: Proportional payments, charge boundaries, and group funding](0021-payment-allocation-charge-boundaries.md)
+- [0022: Future unpaid service fees are foregone at formal default](0022-foregone-service-fees-after-default.md)
+- [0023: Principal-first loan repayment and oldest-due charges](0023-charge-loan-repayment-allocation.md)
+- [0024: Standalone refund-only funding groups](0024-standalone-refund-only-funding-groups.md)

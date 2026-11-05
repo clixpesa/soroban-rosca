@@ -351,7 +351,10 @@ The earlier escrow preparation and evidence remain historical records.
 
 On 2026-11-05 the user accepted the review's recommendations in
 [decision 0020](decisions/0020-deadline-funding-default-policy.md), then supplied
-the further choices in [decision 0021](decisions/0021-payment-allocation-charge-boundaries.md).
+the further choices in [decision 0021](decisions/0021-payment-allocation-charge-boundaries.md),
+[decision 0022](decisions/0022-foregone-service-fees-after-default.md),
+[decision 0023](decisions/0023-charge-loan-repayment-allocation.md), and
+[decision 0024](decisions/0024-standalone-refund-only-funding-groups.md).
 The latest summary below includes the two-penalty cap and equal group-funding
 rule that supersede specific earlier directions. The user's subsequent $150
 principal clarification resolves post-payout contribution/fee separation and
@@ -392,6 +395,29 @@ numbered decisions remain historical records.
   period's charge after midperiod principal repayment. Extend cumulative rounding
   down/fractional-atomic carry to penalties and daily fees too. No compounding
   or early interest merely because scheduled installments have ended is allowed.
+- At formal day-90 default, forgo unpaid service fees with stored due timestamps
+  strictly after that cutoff, for both pre-payout and post-payout defaults.
+  Fees already due remain owed; earlier coverage/suspension does not waive them.
+  Use the scheduled cutoff even if processing is late, and preserve exact-day-90
+  full-cure priority. Foregone fees create no debt, interest, fictional pool fee
+  income, or payout-funding deficit. Contribution principal, contractual discounts,
+  agreed loan interest, and capacity reservations are unchanged; waived fees are
+  removed from collectible/completion obligations without member-payment credit.
+- Before conversion, repay oldest overdue installments first with proportional
+  contribution/service-fee allocation, then penalties/daily fees oldest due.
+  After conversion, repay remaining contribution principal first, then retained
+  due service fees, penalties, daily fees, and incurred interest oldest due across
+  categories. Incurred interest/charges remain owed; only subsequent periods use
+  reduced principal. No waived fee, duplicate collection, capitalization, or
+  automatic completion/restoration is introduced. Preserve actual advance
+  recovery and backing for not-yet-funded original circle obligations separately.
+- If no subsequent normal payout group is available, form a standalone
+  refund-only group containing all currently eligible unassigned matured default
+  refunds in a fixed snapshot. Keep day-90 amounts, report funding needs and
+  aggregate shortfall immediately, and wait for whole-group funding before
+  keeper/admin settlement. No new circle, payout date, or extra 48-hour waiting
+  period is needed. Preserve older group assignments and protected/committed
+  cash; later claims enter another group and no claim is assigned or paid twice.
 - Use an external scheduled keeper with administrator fallback and identical
   financial checks. Offchain monitoring delivers deficit alerts; a contract
   neither wakes itself nor supplies top-up funds automatically.
@@ -411,36 +437,49 @@ funding of those same installments does not add debt or a second interest clock.
 For discounted slots use the remaining scheduled member-funded contribution
 obligation, without turning promised pool-funded discounts into borrower debt.
 Principal repayments credit the original obligations without releasing scheduled
-capacity or duplicating collection. Any genuinely new obligation outside the
-day-90 balance still needs its own recognition/interest treatment.
+capacity or duplicating collection. Decision 0022 closes the later scheduled
+service-fee issue: future unpaid fees are foregone, so they do not create a new
+loan amount or interest clock. No new refund of already-collected fees is added.
 
 Records: [confirmed lifecycle policy](decisions/0020-deadline-funding-default-policy.md),
 [follow-up policy](decisions/0021-payment-allocation-charge-boundaries.md),
+[foregone-fee policy](decisions/0022-foregone-service-fees-after-default.md),
+[repayment-allocation policy](decisions/0023-charge-loan-repayment-allocation.md),
+[standalone refund-group policy](decisions/0024-standalone-refund-only-funding-groups.md),
 [earlier documentation evidence](evidence/0018-deadline-funding-default-policy.md),
-[follow-up documentation evidence](evidence/0019-payment-allocation-charge-boundaries.md).
+[follow-up documentation evidence](evidence/0019-payment-allocation-charge-boundaries.md),
+[foregone-fee documentation evidence](evidence/0020-foregone-service-fees-after-default.md),
+[repayment-allocation documentation evidence](evidence/0021-charge-loan-repayment-allocation.md),
+[standalone refund-group evidence](evidence/0022-standalone-refund-only-funding-groups.md).
 
 ## Next implementation scope
 
-Implement the confirmed lifecycle policy in bounded steps after resolving the
-specific remaining gates below for each affected path. The intended scope is
+Implement the confirmed lifecycle policy in bounded steps. The financial-policy
+items previously listed below are resolved for this scope. The intended work is
 activation and escrow release, pool-owned vacancy funding/recovery, partial and
 late payments, aggregate deadline processing, late/default/loan accounting,
-actual refund settlement, and payout execution. Policy confirmation is not
+actual refund settlement including standalone refund-only groups, and payout
+execution. Policy confirmation is not
 implementation evidence. Surplus withdrawal, fee sponsorship, runtime
 verification, and Testnet lifecycle work remain later milestones. No live
 deployment or transaction is authorized by this documentation step.
 
 ## Decisions required before affected behavior
 
-The main choices in decisions 0020–0021 are confirmed. Only the following
-financial details remain open for affected paths; role, assessment, capacity,
-calendar, and enrollment rules do not need to be reopened.
+The main choices in decisions 0020–0024 are confirmed. The "New obligations after
+conversion" item is closed for the current lifecycle: later funding of existing
+contribution principal creates no new debt, and future unpaid service fees are
+foregone at formal default. "Charge/loan repayment allocation" is also closed:
+the accepted order is installment-first before conversion and contribution
+principal-first afterward, followed by oldest-due charges. "No-future-group
+refunds" is now closed by the standalone refund-only funding route, preserving
+equal treatment, fixed claims, and protected backing without requiring a new
+circle or another 48-hour waiting period.
 
-| Area | Remaining rule or parameter |
-| --- | --- |
-| New obligations after conversion | Recognition/interest treatment of obligations genuinely outside the day-90 balance. Later pool funding of already-counted post-payout contribution principal is not new debt and needs no second interest clock. |
-| Charge/loan repayment allocation | Ordering among charge categories and loan repayment components after the agreed oldest-overdue-installment priority. Proportional installment allocation and cumulative charge rounding are resolved. |
-| No-future-group refunds | A standalone route to fund and settle queued default refunds if there is no subsequent payout group, preserving equal treatment and protected enrollment backing. |
+No unresolved financial-policy items remain in this previously tracked lifecycle
+list. This is policy completion, not contract implementation, runtime validation,
+security review, or release readiness. Earlier role, assessment, capacity,
+calendar, and enrollment decisions remain in force.
 
 Batching, group snapshots, atomic component reconciliation, retries, storage,
 and complete aggregate reports are implementation work. Extra callers, keeper
