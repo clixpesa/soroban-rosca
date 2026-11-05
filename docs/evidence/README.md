@@ -22,3 +22,4 @@ Keep capability and acceptance evidence separate from sensitive operational logs
 - [0016: Phase 05 enrollment escrow preparation](0016-phase-05-enrollment-escrow.md)
 - [0017: Phase 05 roles, stored enrollment, and member installments](0017-phase-05-roles-enrollment.md)
 - [0018: Confirmed deadline funding, cure, and default policies](0018-deadline-funding-default-policy.md)
+- [0019: Payment allocation, charge boundaries, and equal funding groups](0019-payment-allocation-charge-boundaries.md)

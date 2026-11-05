@@ -5,7 +5,8 @@
 **Initial asset:** Circle-issued native USDC on Stellar  
 **Networks:** Stellar Testnet first; Mainnet only after review and staged rollout
 
-**Latest policy confirmation:** 2026-11-05 — [decision 0020](decisions/0020-deadline-funding-default-policy.md).
+**Latest policy confirmation:** 2026-11-05 — [decision 0021](decisions/0021-payment-allocation-charge-boundaries.md),
+following [decision 0020](decisions/0020-deadline-funding-default-policy.md).
 The financial lifecycle policies below are confirmed directions for subsequent
 implementation; the current contract capability boundary remains the Phase 05
 scope recorded in [status](status.md).
@@ -188,15 +189,15 @@ Use Circle's native USDC asset on Stellar only for the first release. Token addr
 
 Use integer arithmetic in USDC's smallest units (Stellar USDC has 7 decimal places). No cent-level rounding is applied. For a nonnegative total allocated across periods, use the integer quotient in every period and add one atomic unit to each of the earliest periods until the remainder is exhausted. Allocate base contribution, fee, and reward independently, then calculate each member installment as base plus fee minus reward. This allocation rule was confirmed on 2026-10-31. It preserves each component total exactly; the current payout grid and fixed rates already divide evenly across the supported durations. Apply the same allocation rule to any already-determined total that is distributed across periods; this arithmetic rule does not itself authorize spreading cure charges into future installments.
 
-For next-lifecycle loan interest, use integer arithmetic, retain fractional
-atomic-unit remainders, and round cumulative nonnegative interest down to whole
-atomic units. Splitting calls or payments for the same economic payment history
-must not change cumulative interest solely through repeated rounding or discarded
-remainders. Actual repayment timing can affect outstanding principal under the
-interest mechanics to be specified. Token precision alone does not
-choose rounding direction. Loan interest uses started 30-day periods as specified
-in section 5.4; exact daily-fee day counting and interest principal timing still
-need specification. Avoid floating-point arithmetic.
+For next-lifecycle 3% penalties, 1% daily fees, and 4% loan interest, use integer
+arithmetic, retain fractional atomic-unit remainders, and round each cumulative
+nonnegative charge category down to whole atomic units. Splitting calls or
+payments for the same economic payment history must not change charges solely
+through repeated rounding or discarded remainders. Preserve separate bases and
+charge identities; carry does not authorize interest-on-interest or combining
+unrelated members' fractions. Partial principal repayments affect subsequent
+interest periods under section 5.4. Token precision alone does not choose
+rounding direction. Avoid floating-point arithmetic.
 
 Users pay RoSCA service fees and obligations in USDC. Network transaction fees are a separate concern: integrate a relayer/fee-forwarder flow that can sponsor XLM network costs and collect an authorized, bounded USDC transaction fee if enabled. Clearly disclose that charge. Sponsored network fees do not remove the need for an account/wallet, valid authorization, or any required USDC trustline/token authorization.
 
@@ -285,12 +286,23 @@ service-fee receivables are not cash. Recompute outstanding shortfalls after
 partial/late payments, top-ups, and settlements. A covered installment remains
 one obligation, not both a new payout-funding need and an advance recovery.
 
-The funding window is an operational target, not guaranteed liquidity. An
-affected payout that is still underfunded remains blocked, its liability is
-retained, and an overdue-funding alert is emitted. Do not reduce the payout,
-rewrite the nominal schedule, or spend protected refund cash. Priority between
-competing circles and queued default refunds when available cash is insufficient
-remains a decision before affected disbursement logic.
+The funding window is an operational target, not guaranteed liquidity. All
+payouts in a shared-deadline funding group must wait until that entire group is
+fully funded. Queued default refunds assigned to the group rank equally and
+are included in its full-funding requirement; do not prefer one circle or payee
+by paying it while another group liability remains unfunded. Preserve separately
+backed enrollment exit/cancellation refunds rather than consuming their cash for
+this group. Bounded grouping, cash reservation, and retry processing must keep
+the full-funding gate intact without double assignment of a liability.
+
+If the group remains underfunded at its payout timestamp, block its outgoing
+settlement, retain all liabilities, and emit an overdue-funding alert. The
+administrator can retry processing once the group is sufficiently funded. Keep
+the original nominal payout dates and record actual settlement times; timely
+payout remains the operating target, not permission to transfer nonexistent
+cash. Do not reduce payouts, rewrite schedules, or spend protected refund cash.
+A standalone settlement path for queued refunds when no future group exists
+still needs specification.
 
 ## 5. Contribution, payout, and late/default lifecycle
 
@@ -302,7 +314,8 @@ remains a decision before affected disbursement logic.
 - If payment collection or reserve coverage is insufficient, do not make an underfunded payout. Emit an actionable shortfall event/report for the keeper/operator and allow topping up before payout.
 
 The user accepted the following next-lifecycle payment policy on 2026-11-05 in
-[decision 0020](decisions/0020-deadline-funding-default-policy.md):
+[decision 0020](decisions/0020-deadline-funding-default-policy.md), refined by
+[decision 0021](decisions/0021-payment-allocation-charge-boundaries.md):
 
 - Allow partial as well as full member-authorized payments through the exact
   contribution deadline, inclusive. A missed deadline exists only strictly
@@ -311,8 +324,12 @@ The user accepted the following next-lifecycle payment policy on 2026-11-05 in
   must first account for the scheduled missed deadlines it crosses; delaying
   processing cannot erase penalties or reset the default clock.
 - Apply repayments to the oldest overdue installment balances before charges.
-  The exact allocation within a partially paid installment's base/service-fee
-  components, and among charge categories, remains to be specified.
+  Allocate a partial installment proportionally between its scheduled
+  contribution and service-fee components: half of a $34.20 installment with
+  $30 contribution and $4.20 fee pays $15 contribution and $2.10 fee. Preserve
+  cumulative component totals in atomic units without creating a new member
+  obligation through rounding. Ordering among charge categories remains to be
+  specified.
 - Repayment of a pool-covered installment recovers the recorded advance and
   unpaid fee receivable; it does not fund that installment's payout a second
   time. Partial payments reduce actual outstanding member obligations and the
@@ -360,9 +377,9 @@ the official [Stellar contract execution model](https://developers.stellar.org/d
 ### 5.2 First miss and cure window
 
 - When an installment is missed, the contingency pool covers its remaining payout-funding shortfall, subject to available cash, so the circle can stay current. The member owes only the unpaid remainder of the slot-adjusted installment, including its unpaid service-fee component; prior payments remain credited. Separate the payout-funding advance receivable from the unpaid service-fee receivable; recognize collected fee cash only on actual receipt. For a wholly unpaid $180 six-month slot-1 installment, $30 moves from pool cash to payout funds and $4.20 remains an unpaid fee; the member owes $34.20 before late charges (the full-installment example confirmed on 2026-10-31). For a discounted slot, the pool also funds the scheduled reward subsidy; that subsidy is not extra member debt. Pool coverage neither collects a fee nor funds the payout twice.
-- After each applicable scheduled contribution deadline, assess a 3% late penalty once for that deadline on **all then-unpaid overdue scheduled installment balances**, including their embedded service-fee component. Existing installment arrears can therefore attract another 3% at a successive deadline. Exclude previously assessed penalties, daily fees, and loan interest from the base; do not compound charges. For a $100 installment with $40 paid on time, the unpaid $60 attracts $1.80. Store per-deadline assessment identity so retries cannot charge twice. Loan conversion must not duplicate the same obligation or silently select continued post-conversion penalties; their interaction remains to be specified.
+- Assess a 3% late penalty at the first and second missed installment deadlines only, with **at most two assessments per uncured arrears episode**. Each assessment uses all then-unpaid overdue scheduled installment balances, including their embedded service-fee component; decision 0021 caps frequency without replacing the previously agreed total-arrears base. Exclude penalties, daily fees, and loan interest from that base. For a $100 installment with $40 paid on time, the unpaid $60 attracts $1.80. Preserve per-deadline identities and the episode assessment count across retries and delayed processing. After the second assessment, daily fees follow section 5.3; do not charge a third 3% or continue 3% penalties on converted old debt. A later separate episode can start only after full cure resets the earlier one.
 - At the next contribution deadline, the member is expected to clear two successive installments (the missed installment plus the current one), together with applicable charges.
-- Cure requires clearing all overdue installments and required accrued charges for the episode, rather than paying only its first missed installment. Partial payments reduce debt but do not reset an unresolved episode's clock. Full clearance before day-90 conversion clears the episode's suspension/new-join restriction, subject to all other assessment, capacity, and debt checks. Require accrued cure charges to be paid for restoration; this supersedes the former rule spreading them over future installments. If no future installments remain, retain the charges as payable obligations; their existence alone does not start interest before the episode's scheduled day-90 conversion. A cured case does not create a new interest-bearing loan.
+- Cure requires clearing all overdue installments and required accrued charges for the episode, rather than paying only its first missed installment. Partial payments reduce debt but do not reset an unresolved episode's clock. Full clearance through the day-90 timestamp inclusive clears the episode's suspension/new-join restriction, subject to all other assessment, capacity, and debt checks. Require accrued cure charges to be paid for restoration; this supersedes the former rule spreading them over future installments. If no future installments remain, retain the charges as payable obligations; their existence alone does not start interest before the episode's scheduled day-90 conversion. A cured case does not create a new interest-bearing loan.
 
 ### 5.3 Second miss, suspension, daily fee, and ongoing advances
 
@@ -374,7 +391,7 @@ the circle end, subject to actual cash availability and the underfunded-payout
 guard. Coverage and suspension must not block payments on existing commitments.
 
 - The 1% daily fee is simple and applies to the total arrears frozen at the **second missed deadline**. Example: if the arrears at that point are $68.40, the fee accrues on $68.40, not on the growing pool-advance total.
-- The daily fee starts **after the second missed installment's payout timestamp**, stops on full clearance of the episode's overdue installments and required accrued charges, and is capped at 30 chargeable days. Partial payments alone do not stop accrual or reset the frozen base. Later installments advanced by the pool add to the amount owed/principal but do not increase that daily-fee base. Exact chargeable-day boundaries remain to be specified.
+- Measure daily-fee accrual from the second missed installment's payout timestamp. The first 1% becomes due only after one complete 86,400-second period; charge no fee for a merely started day. Count completed 24-hour periods up to full cure or the current calculation time, capped at 30. Full cure clears the episode's overdue installments and required accrued charges. Partial payments alone do not stop accrual or reset the frozen base. Later coverage does not increase that daily-fee base; whether it creates additional loan principal depends on the reconciled debt model in sections 5.4–5.5.
 - Emit events for suspension, frozen arrears base, daily-fee start/end/accrual, each pool advance, and amount due.
 
 The second monthly miss is about 28–31 days after the first missed deadline,
@@ -390,25 +407,43 @@ missed scheduled contribution deadline, not the processing transaction's date.
 The default/loan conversion timestamp is that deadline plus 90 days
 (7,776,000 seconds). Partial payment and keeper delay do not restart the clock.
 Clear the clock only on full cure of the episode; a subsequent separate miss
-starts a new episode. Cure/payment ordering exactly at conversion remains an
-explicit gate before implementation.
+starts a new episode. Full payment at the exact day-90 timestamp completes cure
+before conversion. Processing conversion or fixing a default refund must wait
+until that timestamp has passed, using the day-90 balance after all timely cure
+payments; transaction ordering at that timestamp must not defeat the cure right.
 
-Convert unresolved member obligations at day 90 to a loan with 4% **simple
-monthly** interest. Count each unpaid scheduled installment once, reconciling
-covered installments with the corresponding advance/fee receivables; do not add
-both the installment and its coverage again. Include applicable unpaid late
-penalties and daily fees once. Excess default-refund deductions create debt
+For an episode still unresolved after the inclusive day-90 cure boundary,
+measure loan principal as of day 90 and apply 4% **simple monthly** interest.
+For post-payout default, recognize the whole remaining member contribution
+principal under section 5.5, including its future scheduled portion. Keep unpaid
+fees and charges separately accounted for under the loan policy. Reconcile
+covered installments with those obligations rather than adding the same
+installment and its coverage again. Retain applicable unpaid fees, late
+penalties, and daily fees as separate receivables once, without capitalizing
+them into the selected contribution principal. Excess default-refund deductions create debt
 under this loan policy, rather than silently disappearing or charging interest
 before the conversion timestamp.
 
 Use fixed 30-day periods measured from conversion, counting a started partial
-period as a full period. Each started period charges 4% on its applicable
-outstanding principal; previously charged interest never enters principal.
-Later advances need their own accrual start and cannot receive retroactive
-interest. Use the cumulative integer rounding/carry rule in section 2.6.
-Before implementation, specify the exact principal snapshot, repayment effect
-within a started period, first-charge equality, and later-advance period timing.
-Keep the 30-day daily-fee cap separate from loan interest.
+period as a full period. The first period uses the day-90 principal snapshot;
+each following period uses the remaining principal at its start. A period's
+charge is retained after a principal repayment within that period, and previously
+charged interest never enters principal. A $100 period incurs $4; if $80 of
+principal is repaid halfway through it, retain that $4 and use $20 for the next
+period's $0.80 charge. Full cure exactly at day 90 avoids conversion and its
+first-period charge. Delayed processing does not move the scheduled periods.
+Use the cumulative integer rounding/carry rule in section 2.6 and keep the
+30-day daily-fee cap separate from loan interest.
+
+Later pool cash transfers are not automatically new loan principal. Under the
+confirmed post-payout model, the whole remaining contribution principal is
+already recognized at day 90. Later coverage of those same installments funds
+already-counted obligations and cannot add principal or a second interest clock.
+For example, if $150 remaining contribution principal is recorded at day 90,
+paying $30 of its scheduled circle funding on day 105 does not raise that loan
+to $180. Any genuinely new obligation not represented in the day-90 balance
+needs a separately defined recognition/interest rule; it cannot be backdated
+or inferred merely from a later pool cash transfer.
 
 ### 5.5 Default before or after payout
 
@@ -416,17 +451,24 @@ Keep the 30-day daily-fee cap separate from loan interest.
 
 - The pool replaces the member's contribution obligation through circle end so other members are paid as scheduled.
 - Redirect the defaulting member's future slot payout to the contingency pool, which now carries the slot's funding risk.
-- Determine the member's account credit from actual member-paid USDC contributions, less only applicable fees, penalties, and daily fees. Exclude pool-funded discounts/rewards and advances from member credit; a discount only reduces the installment the member pays. Refund any positive balance to the member from the pool; do not take the entire credit merely because the pool assumes the slot. This actual-payment-only rule was confirmed on 2026-10-31 and supersedes the earlier inclusion of earned pool-funded discounts (see [decision 0004](decisions/0004-actual-payment-refund-credit.md)).
+- Determine the member's account credit from actual member-paid USDC contributions, less only unpaid service fees already due and applicable unpaid penalties/daily fees at day 90. Exclude pool-funded discounts/rewards and advances from member credit; a discount only reduces the installment the member pays. Refund any positive balance to the member from the pool; do not take the entire credit merely because the pool assumes the slot. The actual-payment-only basis was confirmed on 2026-10-31 in [decision 0004](decisions/0004-actual-payment-refund-credit.md); [decision 0021](decisions/0021-payment-allocation-charge-boundaries.md) narrows the service-fee deductions and fixes the amount at day 90.
 - Track the replaced slot, pool-funded installments, and redirected payout separately to avoid counting the payout as both a member asset and a pool recovery.
 
-Deduct applicable service fees, penalties, and daily fees once, excluding charges
-already settled separately. Any charges exceeding actual member credit create
-debt subject to section 5.4. If free pool cash cannot settle the positive default
-refund immediately, persist the unpaid liability and include its unfunded amount
-once in the next aggregate deficit report; update it as funding or settlement
-occurs. This does not permit borrowing already-backed enrollment refund cash.
-The precise refund crystallization/settlement timestamp, priority relative to
-payouts, and settlement when no subsequent payout exists remain to be selected.
+Fix the pre-payout default refund as of day 90 for a member who has not received
+their payout, after honoring the inclusive cure boundary. Deduct only unpaid
+service fees already due plus unpaid penalties and daily fees once; exclude
+future undued service fees and fees/charges already paid. Actual member-paid
+credit includes embedded paid service fees, so those already-paid fees are not
+subtracted again under this new choice. A fee receivable offset against member
+credit is extinguished once, rather than also left as outstanding debt. Charges
+exceeding member credit create debt under section 5.4 without duplicate offsets.
+
+If free pool cash cannot settle the positive default refund, persist the unpaid
+liability and include its unfunded amount once in the next aggregate funding
+group. It ranks equally with that group's payouts, and all group settlements
+wait for full funding. The refund amount is not recalculated merely because
+settlement is delayed. Do not borrow already-backed enrollment refund cash.
+Settlement when no subsequent payout group exists remains to be specified.
 
 Cure may restore the original member's payout entitlement only while that slot's
 payout is unexecuted. Circle incompleteness alone is insufficient: a pool-owned
@@ -438,8 +480,33 @@ reconciliation policy before implementation; none is authorized by this record.
 **Member defaults after receiving their payout:**
 
 - The pool covers remaining installments so the circle is not affected.
-- There is no payout to redirect and no pre-payout credit refund; covered installments and applicable charges remain the member's debt.
+- There is no payout to redirect and no pre-payout credit refund. At day 90 recognize the member's whole remaining contribution principal, keeping unpaid fees and applicable charges separately accounted for.
 - Apply the daily fee and 90-day loan conversion rules above. If the debt remains unpaid after conversion, track repayments against principal and simple interest transparently.
+
+The user clarified that a $180 payout with $34.20 previously paid ($30
+contribution and $4.20 service fee) leaves $150 contribution principal, with
+unpaid fees and charges separate. Paid service fees do not reduce contribution
+principal. Together with the selected day-90 principal snapshot, this recognizes
+the whole remaining post-payout contribution obligation at that point, rather
+than adding it installment by installment as later cash coverage occurs.
+
+Calculate that obligation from the member's stored schedule: scheduled member
+contribution total, net of its promised pool-funded discounts, less actual
+member contribution cash already credited. For a fee-bearing slot with no
+discount this is payout minus paid contribution principal. Preserve discounted
+slots too: a $180 slot-5 six-month member who paid five $29.40 installments owes
+the remaining scheduled $29.40 contribution principal, not $33. The $3.60
+full-circle discount must not become borrower debt. Pool subsidies themselves
+are neither member-paid credit nor additional borrower debt. Never add recorded
+advances for those same contribution obligations again. This change concerns
+post-payout default; it does not convert pool-owned vacancies or pre-payout slot
+replacement funding into a new whole-circle borrower loan.
+
+Principal repayments credit the corresponding original scheduled contribution
+obligations, oldest first, so ordinary collection cannot charge that contribution
+again. Recognition or repayment of loan principal does not release nominal-month
+capacity reservations, erase scheduled fee obligations, or create completion
+credit before all applicable member obligations are paid.
 
 ### 5.6 Discounts, rewards, and arrears examples
 
@@ -589,45 +656,47 @@ The implementation must preserve these invariants:
 4. A member's proposed installment schedule must fit assessed monthly capacity after combined obligations across overlapping circles; payout eligibility is derived rather than separately attested. A member cannot occupy multiple slots in one circle or join after cutoff. Reserve the full schedule by nominal calendar month; installments still count in their scheduled months after early payment. Arrears or any remaining month already above current reassessed capacity block new joins, without changing existing commitments. Allowed enrollment exits and mandatory circle cancellation release the corresponding reservations while preserving history and refund liabilities. Assessments permit new joins for at most 90 days from issuance; expiry does not cancel existing commitments.
 5. A member cannot claim slot 1 until two circles have been fully paid. Slot 2 has no completed-circle restriction; all other enrollment checks still apply.
 6. A revised credit attestation cannot rewrite an existing circle's terms.
-7. Suspension follows two consecutive missed installment deadlines despite partial payments. The daily fee base is frozen at installment arrears at the second missed deadline, is simple, starts after its payout date, stops on full cure, and never exceeds 30 chargeable days.
-8. The 90-day clock starts at the earliest uncured missed scheduled deadline and resets only on full cure. Conversion includes each covered installment and applicable charge once; 4% interest uses started 30-day periods, remains simple, and never compounds. Cumulative interest rounds down in atomic units with fractional carry.
-9. Pre-payout default refunds positive actual-member-payment credit after charges, excluding pool-funded discounts and advances; post-payout default is recorded as debt and has no pre-payout refund.
+7. Suspension follows two consecutive missed installment deadlines despite partial payments. Apply at most two 3% assessments per uncured episode, with none thereafter on converted old debt. The simple daily-fee base is frozen at the second missed deadline; fees accrue only for completed 24-hour periods after its payout date, stop on full cure, and never exceed 30 chargeable days.
+8. The 90-day clock starts at the earliest uncured missed scheduled deadline and resets only on full cure, including a full payment exactly at day 90 before conversion. Count each obligation once; 4% simple interest uses started 30-day periods with principal measured at day 90 and subsequent period starts. Retain a started period's charge after midperiod principal repayment. Penalties, daily fees, and interest round cumulatively down in atomic units with fractional carry and never compound.
+9. Pre-payout default refunds are fixed at day 90 from actual-member-payment credit less unpaid service fees already due and unpaid penalties/daily fees once, excluding pool-funded discounts and advances. Post-payout default has no pre-payout refund; recognize its whole remaining scheduled member contribution principal at day 90, preserving discounts and keeping unpaid fees/charges separately accounted for. Later funding of already-counted obligations does not increase debt.
 10. Protected payout, reward, refund, and debt-recovery liabilities cannot be withdrawn as protocol surplus.
-11. No reserve buffer is required, but a 48-hour funding window never authorizes an underfunded payout. Keep unpaid liabilities and outstanding deficit reports without rewriting scheduled economics.
+11. No reserve buffer is required, but a 48-hour funding window never authorizes an underfunded group settlement. Payouts and queued default refunds in a shared-deadline group rank equally and wait until the whole group is funded. Keep unpaid liabilities, original nominal dates, and actual settlement times separately.
 12. Cure cannot execute a slot payout twice or duplicate a settled refund. Keeper and administrator fallback calls enforce the same financial checks; delayed execution does not shift liability clocks.
 
 ## 11. Decisions to finalize before implementation
 
-The user accepted the recommendations in [decision 0020](decisions/0020-deadline-funding-default-policy.md).
-No buffer, eligible activation after cutoff, deadline-inclusive partial payments,
-recurring 3% assessments, two-miss suspension, full cure, the scheduled day-90
-anchor, started 30-day interest periods, cumulative rounding/carry, queued default
-refunds, and external keeper/admin fallback are confirmed policies. They are not
-implemented by this documentation change. Attestation, role, capacity, and
-enrollment rules confirmed earlier remain in force. Phase 05 code still accepts
-only its narrower full/strictly-before-deadline payment scope.
+The user accepted [decision 0020](decisions/0020-deadline-funding-default-policy.md)
+and refined it in [decision 0021](decisions/0021-payment-allocation-charge-boundaries.md).
+The latter confirms proportional partial installments, cumulative charge
+rounding/carry, completed 24-hour daily-fee periods, exact day-90 cure priority,
+a maximum of two 3% assessments per uncured episode, day-90/period-start principal
+snapshots, retained started-period interest, day-90 pre-payout refunds with unpaid
+due service fees only, and equally ranked fully funded deadline groups.
+The user's $150 clarification also fixes post-payout contribution principal:
+recognize the whole remaining member-funded contribution obligation at day 90,
+with fees/charges separate and no duplicated later advance.
+These are policy confirmations, not implementation. Earlier role, assessment,
+capacity, enrollment, calendar, and protected-refund rules remain in force.
+Phase 05 code still accepts its narrower full/strictly-before-deadline payments.
 
 Resolve the following before the behavior they affect:
 
-- partial-payment allocation within installment base/service-fee components and
-  ordering among penalties, daily fees, and loan interest; fractional-atomic
-  rounding/carry for 3% penalties and 1% daily fees, since the selected cumulative
-  interest rule does not itself settle those charge calculations;
-- exact daily-fee chargeable-day counting, cure/payment ordering at the day-90
-  timestamp, and interaction of recurring penalties with converted loan debt;
-- exact interest principal snapshots, first-charge equality, effect of repayment
-  within a started period, and period timing for later advances;
-- default-refund crystallization/settlement timing, handling when no next payout
-  exists, applicable service-fee deductions at each transition, and scarce-cash
-  priority across circles and queued default refunds. Deducting all future
-  scheduled service fees is not implicitly authorized;
-- any recovery/restoration after an already executed slot payout or default
-  refund, which must not duplicate member credit or slot payout;
-- permissions beyond keeper/admin fallback, outgoing-payment pause/resume roles
-  and scope, keeper incentives, and bounded deadline aggregation/batch design;
-- contingency withdrawal floor, surplus distribution, and relayer/fee-forwarder
-  selection, version, authorization, fee caps, and disclosures. Withdrawals and
-  fee sponsorship may remain disabled while these later decisions are deferred.
+- recognition and interest treatment of any genuinely new obligation not already
+  included in the day-90 loan; later cash coverage of already-counted post-payout
+  contribution principal does not create such an obligation;
+- ordering among penalties, daily fees, interest, and loan repayment components
+  beyond the confirmed oldest-overdue-installment priority;
+- a settlement route for queued default refunds when there is no subsequent
+  payout group, retaining the equal-treatment funding rule.
+
+Proportional component rounding/reconciliation, batch limits, group membership
+snapshots, retry identities, and complete aggregate reporting are implementation
+work; they confer no discretion to change the selected economic outcomes.
+Extra caller permissions, outgoing emergency pause powers, keeper rewards,
+post-settlement recovery, withdrawals/surplus, and fee sponsorship can remain
+unavailable. Any such feature needs its own explicit policy before enablement;
+it is not a prerequisite to recording these confirmed choices or developing
+unaffected basic lifecycle paths.
 
 Record decisions in versioned protocol parameters and user-facing terms before deployment. Changes to circle economics should only apply to circles created after the change.
 

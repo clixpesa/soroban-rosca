@@ -37,3 +37,4 @@ Record implementation decisions, not secrets or an invented history of user appr
 - [0018: Phase 05 protected enrollment accounting primitives](0018-phase-05-enrollment-escrow.md)
 - [0019: Phase 05 roles, new-join gates, and bounded payments](0019-phase-05-roles-enrollment.md)
 - [0020: Deadline funding, partial payments, cure, and default policy](0020-deadline-funding-default-policy.md)
+- [0021: Proportional payments, charge boundaries, and group funding](0021-payment-allocation-charge-boundaries.md)
