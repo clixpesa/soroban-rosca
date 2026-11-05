@@ -8,7 +8,7 @@ not version pins. Cargo.toml pins direct SDK/OpenZeppelin versions; Cargo.lock
 records resolved dependencies. Keep Cargo.lock under version control.
 
 [`assets/testnet.rs`](assets/testnet.rs) is the compiled public asset allowlist
-used by the Phase 04 contract. It contains the Testnet network passphrase, asset
+used by the contract. It contains the Testnet network passphrase, asset
 code, and Circle issuer checked on 2026-11-04 against
 [Circle's official USDC address list](https://developers.circle.com/stablecoins/usdc-contract-addresses).
 The constructor `__constructor(operator, assessor, guardian, usdc)` checks the actual network ID,
@@ -29,15 +29,25 @@ The compiled Testnet allowlist does not fill these inventories or authorize a
 deployment. The constructor role and asset arguments require a fresh deployment;
 no upgrade or storage migration is provided.
 
-The initial role configuration fixes three distinct accounts at construction:
+The initial role configuration establishes three distinct accounts at construction:
 one combined administrator/operator, a separate assessor, and a separate guardian.
-`roles()` exposes the mapping. The guardian may pause/resume the enrollment flag;
-there is no join API yet, and existing circle creation, reserve deposits, and
-assessment calls are not blocked by that flag. Role rotation/removal and
-administrator handover remain pending; this constructor does not add a mutable
-governance or upgrade mechanism.
+`roles()` exposes the current mapping. Phase 05 permits administrator-authorized
+immediate replacement of the single assessor/guardian while preserving three
+distinct accounts, excluding this contract. Administrator handover transfers both
+administrator and operator roles only after incoming acceptance. The current
+administrator can cancel or replace a pending handover; proposals have no
+automatic expiry. Native account authorization applies without an additional
+contract-level multisignature requirement. No upgrade, withdrawal, or financial
+rule-change authority is introduced. The constructor arguments are unchanged;
+use a fresh deployment, because migration from earlier storage is not provided.
 
-The fixed assessor submits versioned minimal capacity claims using native
+The guardian may pause/resume new enrollment. Existing payments, allowed exits,
+circle creation, reserve deposits, and assessment calls are not blocked by that
+flag. Guardian replacement retains the pause state. Assessor replacement stops
+new issuance by the outgoing assessor without invalidating previously authorized
+claims solely because that role changed.
+
+The current assessor submits versioned minimal capacity claims using native
 authorization. Versions start at 1 and advance by one; new claims replace the
 previous current claim, with no fallback when a newer claim expires or is
 revoked. Validity is bounded to 90 days from issuance. Claims contain no raw
@@ -48,11 +58,17 @@ claim. `assessment(member)` returns the current record even if unusable;
 establish circle affordability. Persistent records retain their version identity
 through archival and can be maintained with `extend_assessment(member)`.
 
-The operator may create circles and authorize `top_up(id, amount)` deposits from
-its own USDC balance. This grants no withdrawal or outgoing transfer ability.
-Enrollment, objective completion history, and member financial operations remain
-pending. Unallocated token balances are not reserve credit or protocol revenue,
-and reserve top-ups cannot repair an existing recorded backing deficit.
+The current operator may create circles and authorize `top_up(id, amount)`
+deposits from its own USDC balance. Members authorize their own stored joins and
+full on-time installments. Joins reserve combined monthly capacity; payments and
+fully paid completion retain their original scheduled-month reservations. Arrears
+or any remaining nominal month above reassessed capacity block new joins without
+changing existing obligations. Pre-cutoff payments, including fees, remain in
+protected refund escrow; exits and mandatory underfilled cancellations record
+refund liabilities without sending tokens. Activation, vacancy funding, escrow
+release, outgoing refunds/payouts, and default/deadline processing remain future
+work. Unallocated token balances are not reserve credit or protocol revenue, and
+reserve top-ups cannot repair an existing recorded backing deficit.
 
 Never add signing keys, RPC credentials, personal assessment data, or private
 identity configurations here. No deployment or signing scripts are provided.

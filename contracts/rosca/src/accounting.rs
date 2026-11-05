@@ -95,6 +95,77 @@ impl Ledger {
         next.finish()
     }
 
+    /// Receive one full installment while its actual member payment is refundable.
+    ///
+    /// All received cash, including the fee component, remains refund-reserved.
+    /// This neither consumes a pool-funded discount nor recognizes collected
+    /// fees or funded rewards. The caller must bind the receipt to one unpaid
+    /// member installment and establish the actual authorized token receipt.
+    pub fn escrow_installment(&self, installment: &Installment) -> Result<Self, Error> {
+        self.reconcile()?;
+        validate_installment(installment)?;
+        positive(installment.member_amount)?;
+
+        let mut next = self.clone();
+        next.balances.controlled_cash =
+            add(next.balances.controlled_cash, installment.member_amount)?;
+        next.balances.refund_reserved_cash = add(
+            next.balances.refund_reserved_cash,
+            installment.member_amount,
+        )?;
+        next.finish()
+    }
+
+    /// Reclassify a previously escrowed full installment after refunds cease.
+    ///
+    /// No tokens are received here: controlled cash stays unchanged. The exact
+    /// member amount leaves refund reserve, while base payout funding, collected
+    /// fees, and any pool subsidy follow the regular installment allocation.
+    /// The caller must prove that this installment's escrow is still present,
+    /// that its enrollment refund rights ended, and that release occurs once.
+    pub fn release_escrowed_installment(&self, installment: &Installment) -> Result<Self, Error> {
+        self.reconcile()?;
+        validate_installment(installment)?;
+        positive(installment.member_amount)?;
+        if installment.member_amount > self.balances.refund_reserved_cash {
+            return Err(Error::AccountingInvariant);
+        }
+        if installment.reward_amount > self.balances.pool_cash {
+            return Err(Error::InsufficientPool);
+        }
+
+        let mut next = self.clone();
+        next.balances.refund_reserved_cash = subtract(
+            next.balances.refund_reserved_cash,
+            installment.member_amount,
+        )?;
+        next.balances.payout_cash = add(next.balances.payout_cash, installment.base_amount)?;
+        next.balances.pool_cash = add(next.balances.pool_cash, installment.fee_amount)?;
+        next.balances.pool_cash = subtract(next.balances.pool_cash, installment.reward_amount)?;
+        next.balances.fees_collected = add(next.balances.fees_collected, installment.fee_amount)?;
+        next.balances.rewards_funded =
+            add(next.balances.rewards_funded, installment.reward_amount)?;
+        next.finish()
+    }
+
+    /// Book an actual outgoing payment of already-reserved refund cash.
+    ///
+    /// This does not determine eligibility or a recipient and cannot substitute
+    /// for a successful token transfer. The caller must consume the matching
+    /// member refund liability once and transfer exactly this reserved amount.
+    pub fn settle_reserved_refund(&self, amount: i128) -> Result<Self, Error> {
+        self.reconcile()?;
+        positive(amount)?;
+        if amount > self.balances.refund_reserved_cash {
+            return Err(Error::AccountingInvariant);
+        }
+
+        let mut next = self.clone();
+        next.balances.refund_reserved_cash = subtract(next.balances.refund_reserved_cash, amount)?;
+        next.balances.controlled_cash = subtract(next.balances.controlled_cash, amount)?;
+        next.finish()
+    }
+
     /// Book one complete, previously unfunded regular member payment.
     ///
     /// The member's cash and the scheduled pool subsidy fund the base payout

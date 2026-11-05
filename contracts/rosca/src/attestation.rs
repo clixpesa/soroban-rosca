@@ -49,6 +49,15 @@ pub struct AssessmentRevocation {
     pub revoked_at: u64,
 }
 
+/// Explicit optional state avoids SDK 28's testutils XDR conversion failure for
+/// `Option<AssessmentRevocation>`. This uses a tagged enum in storage and the ABI.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum RevocationStatus {
+    NotRevoked,
+    Revoked(AssessmentRevocation),
+}
+
 /// The issuer is stamped after native account authorization at submission.
 /// A future assessor rotation must not rewrite that issuance provenance.
 #[contracttype]
@@ -59,7 +68,7 @@ pub struct AssessmentRecord {
     pub submitted_at: u64,
     pub schema_version: u32,
     pub claim_hash: BytesN<32>,
-    pub revocation: Option<AssessmentRevocation>,
+    pub revocation: RevocationStatus,
 }
 
 /// Domain separation for audit hashes; authorization uses require_auth instead
@@ -147,7 +156,7 @@ pub fn submit(env: &Env, request: AssessmentRequest) -> Result<AssessmentRecord,
         submitted_at: env.ledger().timestamp(),
         schema_version: ASSESSMENT_SCHEMA_VERSION,
         claim_hash: claim_hash.clone(),
-        revocation: None,
+        revocation: RevocationStatus::NotRevoked,
     };
     // Never delete this persistent identity: the current version is also the
     // replay high-water mark, including after expiry or revocation. Archived
@@ -181,7 +190,7 @@ pub fn get(env: &Env, member: Address) -> Result<AssessmentRecord, Error> {
 /// combined contribution capacity, completion history, or permission to enroll.
 pub fn eligible(env: &Env, member: Address) -> Result<AssessmentRecord, Error> {
     let record = get(env, member)?;
-    if record.revocation.is_some() {
+    if matches!(record.revocation, RevocationStatus::Revoked(_)) {
         return Err(Error::AssessmentRevoked);
     }
     let now = env.ledger().timestamp();
@@ -217,13 +226,13 @@ pub fn revoke(
         return Err(Error::AssessmentVersionMismatch);
     }
     let key = StorageKey::MemberAssessment(member.clone());
-    if record.revocation.is_some() {
+    if matches!(record.revocation, RevocationStatus::Revoked(_)) {
         extend_record(env, &key);
         return Ok(record);
     }
 
     let revoked_at = env.ledger().timestamp();
-    record.revocation = Some(AssessmentRevocation {
+    record.revocation = RevocationStatus::Revoked(AssessmentRevocation {
         by: by.clone(),
         revoked_at,
     });

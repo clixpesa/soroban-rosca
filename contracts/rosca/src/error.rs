@@ -71,4 +71,48 @@ pub enum Error {
     AssessmentRevoked = 32,
     /// The current assessment does not mark the member eligible.
     AssessmentIneligible = 33,
+    /// The expected role holder no longer matches current authority.
+    RoleConflict = 34,
+    /// The requested proposal is no longer the pending administrator handover.
+    NoPendingHandover = 35,
+    /// No administrator handover exists under this identifier.
+    HandoverNotFound = 36,
+    /// A handover identifier is already bound to different participants.
+    HandoverConflict = 37,
+    /// No enrollment exists under this identifier.
+    EnrollmentNotFound = 38,
+    /// An enrollment identifier is already bound to a different join request.
+    EnrollmentConflict = 39,
+    /// The enrollment is no longer a current member position.
+    EnrollmentInactive = 40,
+    /// The circle has not reached its scheduled opening.
+    EnrollmentNotStarted = 41,
+    /// Another current enrollment occupies this slot.
+    SlotOccupied = 42,
+    /// The member already holds another slot in this circle.
+    AlreadyEnrolled = 43,
+    /// Slot 1 requires two objectively fully paid circles.
+    InsufficientHistory = 44,
+    /// Combined scheduled obligations exceed current monthly capacity.
+    CapacityExceeded = 45,
+    /// An unpaid scheduled installment has reached its deadline.
+    MemberInArrears = 46,
+    /// Joining after the exit deadline requires explicit binding-join acceptance.
+    BindingConsentRequired = 47,
+    /// The inclusive voluntary-exit deadline has passed.
+    ExitClosed = 48,
+    /// The circle is cancelled and cannot receive further contributions.
+    CircleCancelled = 49,
+    /// At least three actual vacancies at cutoff require cancellation.
+    CircleUnderfilled = 50,
+    /// The circle does not meet the mandatory underfilled-cancellation condition.
+    CancellationNotRequired = 51,
+    /// Contribution collection cannot begin before the cohort timestamp.
+    ContributionsNotStarted = 52,
+    /// This enrollment has reached an unpaid deadline; later-phase processing is required.
+    DeadlineProcessingRequired = 53,
+    /// Full payment of all scheduled installments is required for completion.
+    InstallmentsOutstanding = 54,
+    /// Completion or underfilled cancellation cannot be finalized before cutoff.
+    EnrollmentStillOpen = 55,
 }

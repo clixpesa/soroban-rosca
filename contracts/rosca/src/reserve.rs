@@ -1,5 +1,7 @@
-//! Stored reserve accounting backed by verified, authorized USDC receipts.
-//! No outgoing transfer, withdrawal, installment, or member-credit path exists.
+//! Shared stored accounting and verified, authorized incoming USDC transfers.
+//! Member callers supply installment identity and lifecycle checks; this module
+//! also retains persistent operator reserve-deposit receipts. No outgoing
+//! transfer or withdrawal path exists here.
 
 use soroban_sdk::{contractevent, contracttype, token::TokenClient, Address, BytesN, Env};
 
@@ -94,7 +96,7 @@ pub fn custody(env: &Env) -> Result<CustodyStatus, Error> {
     })
 }
 
-/// Move the fixed operator's own USDC into the reserve once per opaque ID.
+/// Move the current operator's own USDC into the reserve once per opaque ID.
 /// Every invocation requires authorization, including an identical retry.
 pub fn top_up(env: &Env, id: BytesN<32>, amount: i128) -> Result<ReserveTopUp, Error> {
     let payer = circle::operator(env)?;
@@ -176,13 +178,77 @@ pub fn maintain_top_up(env: &Env, id: BytesN<32>) -> Result<(), Error> {
     Ok(())
 }
 
-fn load_ledger(env: &Env) -> Result<Ledger, Error> {
+pub(crate) fn load_ledger(env: &Env) -> Result<Ledger, Error> {
     let balances = env
         .storage()
         .instance()
         .get(&StorageKey::ReserveAccounting)
         .ok_or(Error::NotInitialized)?;
     Ledger::from_snapshot(balances)
+}
+
+/// Store only reconciled contract-owned accounting, without implicitly creating
+/// an absent ledger. The caller must establish the matching token movement or
+/// purely internal cash reclassification before storing this replacement.
+pub(crate) fn store_ledger(env: &Env, ledger: &Ledger) -> Result<(), Error> {
+    ledger.reconcile()?;
+    if !env.storage().instance().has(&StorageKey::ReserveAccounting) {
+        return Err(Error::NotInitialized);
+    }
+    env.storage()
+        .instance()
+        .set(&StorageKey::ReserveAccounting, &ledger.snapshot());
+    extend_instance(env);
+    Ok(())
+}
+
+/// Receive an exact authorized USDC amount for a caller-validated transition.
+/// This proves backing and receipt but does not store the replacement ledger;
+/// the caller must persist matching accounting and installment identity in the
+/// same atomic invocation. Neither snapshot comes from public invocation args.
+pub(crate) fn receive(
+    env: &Env,
+    payer: &Address,
+    amount: i128,
+    before_ledger: &Ledger,
+    next_ledger: &Ledger,
+) -> Result<(), Error> {
+    payer.require_auth();
+    if amount <= 0 {
+        return Err(Error::InvalidAmount);
+    }
+    let recipient = env.current_contract_address();
+    if payer == &recipient {
+        return Err(Error::Unauthorized);
+    }
+    before_ledger.reconcile()?;
+    next_ledger.reconcile()?;
+    let before = before_ledger.snapshot();
+    let next = next_ledger.snapshot();
+    if before != load_ledger(env)?.snapshot()
+        || next.controlled_cash
+            != before
+                .controlled_cash
+                .checked_add(amount)
+                .ok_or(Error::ArithmeticOverflow)?
+    {
+        return Err(Error::AccountingInvariant);
+    }
+
+    let config = asset::get(env)?;
+    let token = TokenClient::new(env, &config.token);
+    let actual_before = token.balance(&recipient);
+    if actual_before < before.controlled_cash {
+        return Err(Error::InsufficientBacking);
+    }
+    let expected = actual_before
+        .checked_add(amount)
+        .ok_or(Error::ArithmeticOverflow)?;
+    token.transfer(payer, &recipient, &amount);
+    if token.balance(&recipient) != expected {
+        return Err(Error::TokenBalanceMismatch);
+    }
+    Ok(())
 }
 
 fn extend_receipt(env: &Env, key: &StorageKey) {

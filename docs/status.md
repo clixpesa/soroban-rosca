@@ -1,6 +1,6 @@
 # Implementation status
 
-Updated: 2026-11-04 (Africa/Nairobi)
+Updated: 2026-11-05 (Africa/Nairobi)
 
 ## Phase 01 — foundation complete
 
@@ -259,17 +259,103 @@ decisions before affected behavior is coded. See
 Records: [claim lifecycle and implementation decision](decisions/0016-assessment-revocation-replacement.md),
 [files, source references, and actual validation](evidence/0014-initial-roles-assessments.md).
 
+## Attestation host-compilation fix
+
+- Replaced `Option<AssessmentRevocation>` with explicit `RevocationStatus`
+  variants to fix SDK 28's generated host-side XDR conversion error at
+  `#[contracttype]`. Assessment authorization, eligibility, and retry rules
+  retain their existing behavior; dependency pins are unchanged.
+- The record's public/storage encoding changes. Fresh deployment is required;
+  no migration from the earlier encoding is provided.
+- Native workspace compilation, the RoSCA WASM build, formatting, and whitespace
+  checks passed. No tests were added or run. Details are recorded below.
+
+Records: [encoding decision](decisions/0017-assessment-revocation-encoding.md),
+[diagnosis and validation](evidence/0015-attestation-contracttype-fix.md).
+
+## Phase 05 preparation — before policy confirmation
+
+- Started the requested role rotation/handover, stored enrollment, and
+  member-specific token/accounting scope by reading the current plan/contracts.
+- Added arithmetic-only installment escrow, escrow release, and reserved-refund
+  transitions. Refundable actual member payments, including fees, remain fully
+  protected; pool-funded discounts create no member refund credit. No new
+  contract entry point or storage/public record encoding was introduced.
+- Role rotation/handover lifecycle, lower reassessed capacity and arrears, and
+  the bounded on-time payment scope were presented as user choices and remained
+  pending at this preparation step. Member enrollment,
+  payment transfers, exits/cancellation, and refund settlement are not enabled
+  by this preparation.
+- Native workspace compilation, the RoSCA WASM build, formatting, and whitespace
+  checks passed. No tests were added or run; no transaction was broadcast.
+  See evidence for the exact checks.
+
+Records: [escrow implementation boundary](decisions/0018-phase-05-enrollment-escrow.md),
+[files and actual validation](evidence/0016-phase-05-enrollment-escrow.md).
+
+## Phase 05 — confirmed bounded implementation complete
+
+The user subsequently accepted all three proposed choices: combined-role
+handover with incoming acceptance and cancellable/replaceable proposals without
+expiry; new-join blocking for arrears or any remaining month above reassessed
+capacity; and full on-time installments with protected enrollment refunds while
+outgoing settlement/default processing remains deferred.
+
+- Added immediate administrator-authorized assessor/guardian replacement,
+  expected-current guards, persistent handover proposal identities/history,
+  cancellation/replacement, and incoming acceptance. All role changes preserve
+  three distinct accounts. Circle creation, reserve deposits, and assessment
+  revocation read the current authority; the former operator retains no power.
+  Guardian replacement preserves the enrollment pause flag. Old authorized
+  assessments remain usable under the confirmed provenance/expiry rules.
+- Added member-authorized persistent joins with immutable request IDs, current
+  claim snapshots, exact opening/cutoff checks, active member/slot uniqueness,
+  pause/suspension checks, slot-1 history, and explicit binding-join consent.
+- Added aggregate per-member nominal-month reservations and unpaid-deadline
+  counts. Joins check every remaining scheduled month against current capacity,
+  then add the complete new schedule. Payment/completion does not release any
+  reservation. Elapsed nominal months may be pruned; unpaid obligations remain.
+- Added full installment transfers identified by enrollment and period. Amounts
+  come from stored slot terms, collection starts at the cohort timestamp, and
+  any unpaid deadline reached within that enrollment blocks new payments pending
+  later-phase processing. Exact authenticated retries return the original
+  receipt. Another circle's arrears, assessment expiry/revocation, or guardian
+  pause do not block otherwise on-time payments toward existing commitments.
+- Pre-cutoff receipts, including fees, stay entirely refund-reserved. Eligible
+  post-cutoff installments use normal base/fee/reward postings, with actual token
+  backing and exact receipt checks. Per-circle cash, member-paid amounts, and
+  refund liabilities remain separate. No escrow release or outgoing API exists.
+- Added inclusive timely exits and mandatory underfilled cancellation by an
+  enrolled member or current operator. Reservations/unpaid counts are released,
+  histories retained, and actual pre-cutoff member-paid refund liabilities
+  recorded without transfers. Derived cutoff checks reject contributions to a
+  failed circle even before cancellation finalization; pool slots cannot mask
+  actual vacancies.
+- Fully paid, eligible-count participation is counted once at or after cutoff,
+  including complete prepayments finalized later. Slot 1 requires two such
+  records; no administrator grants/imports completion history. Capacity remains
+  reserved through the original scheduled nominal months.
+- Added events and permissionless maintenance for stored enrollment/member/circle
+  records and handovers. No arbitrary amounts, token addresses, external snapshots,
+  or caller-provided completion counts enter member payment paths.
+- Native workspace compilation, the RoSCA WASM build, formatting, and whitespace
+  checks passed. Read-only source inspection found no actionable defect. No tests
+  were added or run, and no transaction was broadcast; runtime correctness or
+  release readiness is not established.
+
+Records: [confirmed policy and implementation](decisions/0019-phase-05-roles-enrollment.md),
+[files and actual validation](evidence/0017-phase-05-roles-enrollment.md).
+The earlier escrow preparation and evidence remain historical records.
+
 ## Next implementation scope
 
-Implement role rotation/handover, stored member enrollment, and member-specific
-authorized token/accounting transitions. Initial roles and assessment records,
-the verified Testnet asset, and reserve deposits now exist. Resolve
-each affected rule interactively before coding that behavior. Stored lifecycle
-entry points must enforce actual token transfers, authorization, installment
-identity, and idempotency; the pure kernel does not supply those controls.
-Default/loan calculations, refund settlement, payout execution, aggregate
-deadline processing, surplus withdrawal, and fee sponsorship remain pending.
-Testnet lifecycle work is a later milestone.
+Resolve eligible-vacancy activation/reserve gates and the remaining payment
+deadline/default rules before implementing affected behavior. Add the next
+authorized lifecycle slice: activation and escrow release, pool-owned vacancy
+funding/recovery, aggregate deadline processing, late/default/loan accounting,
+actual refund settlement, and payout execution. Surplus withdrawal, fee
+sponsorship, runtime verification, and Testnet lifecycle work remain later
+milestones. No live deployment or transaction is authorized by development work.
 
 ## Decisions required before affected behavior
 
@@ -279,9 +365,9 @@ Testnet lifecycle work is a later milestone.
 | Deadline processing | Penalty recurrence on successive deadlines, partial-payment allocation, cure/suspension ordering, and handling payments arriving exactly at a deadline. |
 | Default and loans | Exact day-90 anchor, partial-month simple-interest convention, and allocation of repayments to covered installments and charges without double counting. |
 | Pool and refunds | Up to two vacant slots use pool funding/payout recovery; timely enrollment exits/circle cancellation refund actual pre-cutoff member payments including fees. Refundable collections must remain backed. Vacancy reserve gates, withdrawal floor, surplus policy, default-charge treatment, and insufficient-reserve default refunds remain open. |
-| Attestations | Initial fixed-role submission, maximum 90-day validity, sequential one-current-version/no fallback, and administrator/authorized-issuer revocation are implemented. Future role transitions must preserve issuance provenance. Enrollment and capacity/history checks remain separate work. |
-| Enrollment capacity | Full-schedule monthly reservation/no early-payment release and exact start/exit/join boundaries are confirmed. Exits include cutoff minus 48 hours; later joins before cutoff are binding. Three or more empty slots at cutoff requires cancellation, with reservations released through finalization. Eligible-vacancy reserve gates, arrears, lower reassessed capacity, and objective completion tracking remain open. |
-| Operations | Initial three-account arrangement is confirmed: combined administrator/operator, distinct assessor, distinct guardian. Incoming-admin acceptance and guardian enrollment pause/resume are confirmed. Rotation/handover details, any multisignature requirement, outgoing-payment emergency controls, deadline/payout permissions, keeper incentives, and bounded batches remain open. |
+| Attestations | Maximum 90-day validity, sequential one-current-version/no fallback, and administrator/authorized-issuer revocation are implemented. Role replacement preserves issuance provenance; stored joins separately enforce capacity/history. Later default/suspension transitions must preserve existing commitments. |
+| Enrollment capacity | Full-schedule reservations, no payment/completion release, exact boundaries, binding consent, timely exits, mandatory cancellation, objective fully paid history, and new-join blocks for arrears/lower reassessed capacity are implemented. Eligible-vacancy activation/reserve gates remain open. |
+| Operations | Combined administrator/operator handover, single-assessor/guardian replacement, three-account separation, incoming acceptance, pending cancellation/replacement without expiry, and native authorization are implemented. Outgoing-payment emergency controls, deadline/payout permissions, keeper incentives, and operational batch limits remain open. |
 | Fee sponsorship | Relayer selection/version, user authorization, fee caps, and disclosure independent of circle fees. |
 
 ## Deployment and evidence limits

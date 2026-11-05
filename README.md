@@ -4,15 +4,17 @@ A Rust/Soroban workspace for rotating savings and credit circles using Circle's
 native USDC on Stellar. The [protocol plan](docs/ROSCA_PROTOCOL_PLAN.md) defines
 product behavior; [AGENTS.md](AGENTS.md) defines the development rules.
 
-Phase 04 adds immutable Testnet USDC configuration, stored reserve accounting,
-operator-authorized reserve deposits, initial role controls, and versioned
-assessments. Circle records retain their snapshotted financial terms and UTC
-calendars. Enrollment and the member payment/payout lifecycle remain pending.
+Phase 05 adds role rotation and accepted administrator handover, stored member
+enrollment with combined monthly capacity reservations, full on-time installment
+receipts, timely exits, and mandatory underfilled cancellation. Pre-cutoff member
+payments remain protected for enrollment refunds. Circle terms and UTC calendars,
+verified Testnet USDC, reserve custody, and versioned assessments remain in place.
+Activation, outgoing settlement, and default/deadline processing remain pending.
 See [current status](docs/status.md),
 [decisions](docs/decisions/README.md), and [implementation evidence](docs/evidence/README.md).
 
 ```text
-contracts/rosca/         Circles, calendars, roles, assessments, and reserve custody
+contracts/rosca/         Circles, roles, assessments, enrollment, payments, and custody
 contracts/hello-world/   Preserved starter example
 config/                 Build pins, compiled asset allowlist, network inventories
 scripts/build.sh        Version-checked, locked Stellar WASM build
@@ -31,14 +33,25 @@ The RoSCA contract exposes:
   pre-payout default credit, from caller-supplied actual paid cash and charges.
 - `calendar(duration_months, cohort)` to preview explicit round dates, where
   `cohort` has `year`, `month`, and `day` (1 or 15).
-- `operator()` for the fixed combined administrator/operator supplied to
-  `__constructor(operator, assessor, guardian, usdc)`.
-- `roles()` for the three distinct fixed role accounts: administrator/operator,
+- `operator()` for the current combined administrator/operator, initially supplied
+  to `__constructor(operator, assessor, guardian, usdc)`.
+- `roles()` for the current three distinct role accounts: administrator/operator,
   assessor, and guardian.
+- `replace_assessor(expected_current, replacement)` and
+  `replace_guardian(expected_current, replacement)` for administrator-authorized
+  immediate replacement. Expected-current guards reject stale changes; an
+  already-current replacement is an authenticated no-op.
+- `propose_handover(id, incoming)`, `cancel_handover(id)`, and
+  `accept_handover(id, expected_outgoing)` for acceptance-based transfer of both
+  administrator and operator authority. A new proposal supersedes the old one;
+  pending proposals have no automatic expiry. Opaque IDs retain their historical
+  state and cannot be reused to revive a cancelled or superseded proposal.
+- `handover(id)`, `pending_handover()`, and `extend_handover(id)` for recorded
+  proposal state, the current pending proposal, and permissionless maintenance.
 - `enrollment_paused()`, `pause_enrollment()`, and `resume_enrollment()` for the
   guardian's new-enrollment flag. Authorization is required on pause/resume
-  retries, and unchanged state emits no duplicate event. No join API exists yet;
-  future joins must enforce the flag. Existing creation, top-up, and assessment
+  retries, and unchanged state emits no duplicate event. New joins enforce this
+  flag. Existing payments, allowed exits, creation, top-ups, and assessment
   operations remain available.
 - `submit_assessment(request)` for the authorized assessor's next member
   assessment version. An exact retry returns its recorded state without
@@ -53,14 +66,45 @@ The RoSCA contract exposes:
   retains its first actor/time and emits no repeated event.
 - `extend_assessment(member)` for permissionless maintenance of one current
   assessment/version identity and the contract instance/code TTL.
+- `join(id, request)` for member-authorized enrollment. The request contains
+  `circle_id`, `member`, `slot`, and `accept_binding`. Joining requires an open
+  enrollment window, available slot, unique active membership in that circle,
+  valid assessment, sufficient combined capacity, and any required slot-1 history.
+  Joining strictly after the inclusive exit deadline requires `accept_binding`.
+  The opaque ID permanently identifies one request; an authenticated exact retry
+  returns its recorded history without recreating membership.
+- `enrollment(id)`, `member_profile(member)`, and `circle_enrollment(circle_id)`
+  for stored membership/payment/refund records, combined monthly reservations and
+  completed-circle history, and actual circle roster/accounting state.
+- `exit_enrollment(id)` for member-authorized exit through the exit deadline
+  inclusive. It releases that enrollment's reservations, frees the slot, and
+  records the protected refund liability without transferring tokens.
+- `cancel_underfilled(circle_id, by)` for an enrolled member or current operator
+  to finalize mandatory cancellation at or after cutoff when three or more slots
+  are vacant. It releases members' reservations and records refund liabilities,
+  retaining the original circle and roster history.
+- `contribute(enrollment_id, period)` for the enrolled member to pay the full
+  stored installment. Amounts come from immutable slot terms. Enrollment ID plus
+  period is the payment's natural identity; authenticated retries return the
+  original receipt without another transfer or event. Receipts are retained in
+  `enrollment(id).payments`.
+- `complete_enrollment(id)` for the member to finalize fully paid participation
+  once, at or after cutoff and only when the circle has fewer than three vacant slots.
+  It also handles full prepayment before cutoff. A final post-cutoff installment
+  automatically records eligible completion. Completion leaves the scheduled
+  capacity reservations intact.
+- `extend_enrollment(id)` for permissionless maintenance of an enrollment, its
+  member profile, circle roster/catalogue record, and instance/code TTL.
 - `asset()` for the immutable verified Testnet USDC asset configuration.
 - `accounting()` for the stored cash buckets, receivables, and audit counters.
 - `custody()` for recorded accounting, actual USDC balance, unallocated cash,
   and any backing shortfall.
-- `top_up(id, amount)` for an authorized deposit of the fixed operator's own
-  USDC. The opaque 32-byte ID identifies one receipt: an exact retry returns it
-  without another transfer or event; reusing the ID for a different amount fails.
-  Authorization is required on retries too. Amounts are positive atomic units.
+- `top_up(id, amount)` for an authorized deposit of the current operator's own
+  USDC. The opaque 32-byte ID identifies one receipt: a matching retry by its
+  recorded payer while still operator returns it without another transfer or
+  event. Conflicting amount or payer reuse fails; a new operator must use a new
+  deposit ID. Authorization is required on retries too. Amounts are positive
+  atomic units.
 - `top_up_receipt(id)` for a historical reserve deposit receipt, and
   `extend_top_up(id)` for permissionless maintenance of one existing receipt
   and the contract instance/code TTL.
@@ -98,25 +142,29 @@ Persistent entries retain their identities through archival and must be restored
 when necessary. The maintenance path extends TTL below half the current network
 maximum; TTL is measured in ledgers separately from financial timestamps.
 
-The constructor now requires `operator`, `assessor`, `guardian`, and the USDC SAC
+The constructor requires `operator`, `assessor`, `guardian`, and the USDC SAC
 address for a fresh deployment. The operator also holds administrator authority;
-the three role accounts must be distinct. Role replacement, removal, and
-administrator handover are not exposed in this initial layer. It checks the
-actual network against the compiled Testnet allowlist,
+the three role accounts must be distinct and cannot be this contract. Immediate
+assessor/guardian replacement and incoming acceptance of a combined
+administrator/operator handover preserve that separation. Replacing the guardian
+preserves the enrollment pause flag; replacing the assessor preserves previously
+authorized assessment issuance. No role adds withdrawal, upgrade, or economic
+change power. The constructor checks the actual network against the compiled
+Testnet allowlist,
 derives the expected SAC from Circle's issuer and asset code, and checks precision
 only after the address matches. The public constants in
 [`config/assets/testnet.rs`](config/assets/testnet.rs) were checked against
 [Circle's official USDC list](https://developers.circle.com/stablecoins/usdc-contract-addresses).
-Mainnet and other networks are rejected. This ABI change provides no migration
+Mainnet and other networks are rejected. This source provides no migration
 path for an older deployment. The draft network inventories remain separate and
 are not loaded by the contract.
 
-The fixed assessor submits minimal claims through native account authorization:
+The current assessor submits minimal claims through native account authorization:
 monthly contribution capacity, eligibility status, evidence category, policy
 version, timestamps, and an optional opaque audit reference. Raw bank/mobile-money
 statements, identity documents, transaction history, and sensitive reasons stay
 offchain. Capacity is not a separate assessor-set payout cap for each duration;
-future enrollment must derive affordability from capacity and the selected
+enrollment derives affordability from capacity and the selected
 circle's actual slot-adjusted installments and overlapping commitments.
 
 Assessment versions begin at 1 and advance by one for each new submission.
@@ -129,12 +177,37 @@ persistent storage, retaining its version identity through archival/restoration;
 hashes and events preserve audit references for replaced assessments. Reads do
 not extend TTL. Assessment changes do not edit circle terms or move funds.
 
+`AssessmentRecord.revocation` uses `RevocationStatus::NotRevoked` or
+`RevocationStatus::Revoked(AssessmentRevocation)`. This replaces the original
+optional-record encoding to support SDK 28 host-side compilation. Use a fresh
+deployment; no migration from the earlier record format is provided. See
+[decision 0017](docs/decisions/0017-assessment-revocation-encoding.md).
+
 The guardian can set or clear the enrollment flag using its own authorization.
-This initial layer supplies the future enrollment guard while leaving member
-enrollment, objective completion history, and financial settlement unimplemented.
-The administrator/operator account can revoke assessments and perform the
-existing operator functions, but cannot replace role accounts or exercise an
-unimplemented withdrawal, upgrade, or member-payment operation.
+Joins reserve the full slot-adjusted contribution schedule across overlapping
+circles by stored nominal month. Payments, including full prepayment, do not
+release capacity in their scheduled months. New joins are blocked by any arrears
+or any current/future nominal month whose existing reservations exceed the current
+assessment's capacity, including months outside the proposed circle's overlap.
+Elapsed month totals may be pruned on joins; unpaid obligations remain separately
+tracked. Assessment expiry, replacement, or lower capacity never rewrites an
+existing enrollment's obligations or prevents its otherwise permitted payments.
+
+Contributions may begin at the cohort timestamp inclusive, including full future
+installments paid before cutoff. The on-time path requires the current time to be
+strictly before every unpaid deadline in the target enrollment. A future-period
+payment cannot bypass an earlier missed deadline there. Arrears in another circle
+block new joins without blocking otherwise on-time payment toward this existing
+enrollment. Exact-deadline and late payments await later deadline processing.
+
+Every pre-cutoff member payment, including its collected fee component, stays in
+refund-reserved escrow. Allowed exit or mandatory cancellation records actual
+member-paid refund credit only; pool subsidies create no such credit. With three
+or more vacancies at cutoff, further contributions are blocked even if no one has
+yet finalized cancellation. Otherwise, post-cutoff on-time payments follow the
+regular base/fee/reward accounting, requiring available pool cash for any discount.
+No activation, pool-owned vacancy assignment, escrow release, outgoing refund,
+payout, coverage, or default/deadline API is exposed in this phase.
 
 A reserve deposit verifies the actual increase in the contract's USDC balance
 before storing the accounting change and its persistent receipt. Only controlled
@@ -145,8 +218,8 @@ receipts use persistent storage and require restoration if archived.
 Prefunding and direct token transfers are reported as unallocated cash without
 automatic pool credit or revenue recognition. `custody()` also reports a deficit
 when actual USDC is below recorded controlled cash. New top-ups fail in that state:
-an ordinary recorded top-up does not repair a historical backing deficit. An exact
-retry still returns its original receipt. No outgoing transfer or withdrawal
+an ordinary recorded top-up does not repair a historical backing deficit. A
+matching authorized top-up retry still returns its original receipt. No outgoing transfer or withdrawal
 entry point exists in this phase.
 
 Amounts use integer USDC atomic units (10,000,000 per USDC); rates use signed
@@ -170,16 +243,20 @@ settled charges must not be deducted again. Post-payout default has no such refu
 
 The reusable Rust accounting kernel separates cash buckets, advance/fee
 receivables, and cumulative fee/reward counters. Its immutable calculations do
-not call a token or persist state. The reserve module uses the kernel's top-up
-calculation and stores the resulting snapshot after validating the authorized
-deposit and actual token receipt. Member lifecycle code must still authorize actions,
-validate transfers, and persist unique installment records atomically to prevent
-duplicate funding. Templates remain a catalogue; this phase does not
-seed the nine launch circles or create any enrolled members. A stored circle is
-not a token-backed balance or an executed payout.
+not call a token or persist state. Stored reserve/member payment operations check
+authorization, actual token receipt and backing, and unique receipt identities
+before storing their accounting and member/circle records atomically. Templates
+remain a catalogue; implementation does not seed the nine launch circles or
+perform any live enrollment. A circle catalogue record alone establishes no
+token-backed balance or executed payout.
 
-The confirmed enrollment policy is slot 1 after two fully paid circles
-([decision 0002](docs/decisions/0002-slot-1-experience.md)). Enrollment is pending.
+Slot 1 requires two objectively fully paid circles
+([decision 0002](docs/decisions/0002-slot-1-experience.md)). Completion is recorded
+once from stored full installment receipts at or after cutoff with an eligible actual
+member count; no caller or operator can import or grant completion history. Paying
+all future installments early does not free any original scheduled month's
+capacity. The [Phase 05 decision](docs/decisions/0019-phase-05-roles-enrollment.md)
+records the confirmed role, capacity, and bounded payment rules.
 
 Build with the installed [Rust and Stellar tools](https://developers.stellar.org/docs/build/smart-contracts/getting-started/setup):
 
@@ -192,7 +269,7 @@ The wrapper enforces rustc/Cargo 1.99.1 and Stellar CLI 28.1.0 from
 `wasm32v1-none` for the selected Rust toolchain. [SDK 28.0.0](https://github.com/stellar/rs-soroban-sdk/blob/v28.0.0/Cargo.toml)
 requires Rust 1.91.0 or newer; the pinned workspace baseline is 1.99.1. Existing SDK and OpenZeppelin
 versions are retained; OpenZeppelin utilities are not yet integrated.
-The initial fixed roles use the pinned SDK's
+Roles and member operations use the pinned SDK's
 [native account authorization](https://github.com/stellar/rs-soroban-sdk/blob/v28.0.0/soroban-sdk/src/address.rs)
 without adding dependencies.
 

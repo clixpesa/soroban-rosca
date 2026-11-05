@@ -55,9 +55,9 @@ pub struct CircleCreated {
     pub schema_version: u32,
 }
 
-/// Called only by the constructor. There is no operator replacement entry point.
+/// Constructor-only bootstrap, consumed when the complete role config is set.
 pub fn initialize(env: &Env, operator: Address) -> Result<(), Error> {
-    if env.storage().instance().has(&StorageKey::Operator) {
+    if env.storage().instance().has(&StorageKey::Operator) || crate::access::get(env).is_ok() {
         return Err(Error::AlreadyInitialized);
     }
     env.storage()
@@ -69,14 +69,22 @@ pub fn initialize(env: &Env, operator: Address) -> Result<(), Error> {
 }
 
 pub fn operator(env: &Env) -> Result<Address, Error> {
-    env.storage()
+    Ok(crate::access::get(env)?.administrator_operator)
+}
+
+/// Constructor bootstrap is not an alternate runtime source of operator power.
+pub(crate) fn take_initial_operator(env: &Env) -> Result<Address, Error> {
+    let initial = env
+        .storage()
         .instance()
         .get(&StorageKey::Operator)
-        .ok_or(Error::NotInitialized)
+        .ok_or(Error::NotInitialized)?;
+    env.storage().instance().remove(&StorageKey::Operator);
+    Ok(initial)
 }
 
 /// The caller chooses an opaque ID; distinct IDs can share the same terms.
-/// Every call requires the fixed operator's authorization, including retries.
+/// Every call requires the current operator's authorization, including retries.
 pub fn create(env: &Env, id: BytesN<32>, request: CircleRequest) -> Result<Circle, Error> {
     operator(env)?.require_auth();
     let key = StorageKey::Circle(id.clone());

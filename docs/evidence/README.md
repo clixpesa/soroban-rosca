@@ -18,3 +18,6 @@ Keep capability and acceptance evidence separate from sensitive operational logs
 - [0012: Confirmed enrollment timing boundaries](0012-enrollment-timing-boundaries.md)
 - [0013: Confirmed three-account role arrangement](0013-three-account-role-arrangement.md)
 - [0014: Initial role and assessment lifecycle implementation](0014-initial-roles-assessments.md)
+- [0015: Attestation contracttype compilation fix](0015-attestation-contracttype-fix.md)
+- [0016: Phase 05 enrollment escrow preparation](0016-phase-05-enrollment-escrow.md)
+- [0017: Phase 05 roles, stored enrollment, and member installments](0017-phase-05-roles-enrollment.md)

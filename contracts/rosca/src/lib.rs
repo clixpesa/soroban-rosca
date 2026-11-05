@@ -1,8 +1,8 @@
 #![no_std]
 
-//! RoSCA terms, immutable circles, USDC-backed reserves, initial role controls,
-//! and versioned assessments. Member enrollment and financial settlement remain
-//! pending; assessment validity alone does not establish circle affordability.
+//! RoSCA terms, immutable circles, role handover, assessments, stored enrollment,
+//! and USDC-backed on-time installment receipts. Activation, outgoing settlement,
+//! and default/deadline processing remain separate lifecycle work.
 
 pub mod access;
 pub mod accounting;
@@ -10,8 +10,10 @@ pub mod asset;
 pub mod attestation;
 pub mod calendar;
 pub mod circle;
+pub mod enrollment;
 pub mod error;
 pub mod funding;
+pub mod payment;
 pub mod refund;
 pub mod reserve;
 pub mod rules;
@@ -19,16 +21,24 @@ pub mod schedule;
 
 use soroban_sdk::{contract, contractimpl, Address, BytesN, Env, Vec};
 
-pub use access::RoleConfig;
+pub use access::{
+    AdministratorHandover, HandoverStatus, OperationalRole, PendingHandover, RoleConfig,
+};
 pub use accounting::AccountingSnapshot;
 pub use asset::AssetConfig;
 pub use attestation::{
     AssessmentRecord, AssessmentRequest, AssessmentRevocation, EligibilityStatus, EvidenceCategory,
+    RevocationStatus,
 };
 pub use calendar::{CalendarDate, CircleCalendar, RoundDates};
 pub use circle::{Circle, CircleRequest};
+pub use enrollment::{
+    CircleEnrollment, Enrollment, EnrollmentStatus, JoinRequest, MemberProfile, MonthlyReservation,
+    SlotEnrollment,
+};
 pub use error::Error;
 pub use funding::{CoverageFunding, FundingQuote, PaymentFunding};
+pub use payment::InstallmentPayment;
 pub use refund::RefundQuote;
 pub use reserve::{CustodyStatus, ReserveTopUp};
 pub use rules::{CircleTemplate, SlotTerms};
@@ -39,9 +49,9 @@ pub struct RoscaContract;
 
 #[contractimpl]
 impl RoscaContract {
-    /// Fix the three role accounts and Testnet USDC SAC for a fresh deployment.
+    /// Set initial three role accounts and fix Testnet USDC for a fresh deployment.
     /// The operator also holds administrator authority; assessor/guardian are distinct.
-    /// Role rotation and administrator handover are not exposed in this initial layer.
+    /// Later administrator handover requires incoming acceptance.
     pub fn __constructor(
         env: Env,
         operator: Address,
@@ -55,14 +65,62 @@ impl RoscaContract {
         reserve::initialize(&env)
     }
 
-    /// Return the fixed circle-creation and reserve-funding operator.
+    /// Return the current combined administrator/operator.
     pub fn operator(env: Env) -> Result<Address, Error> {
         circle::operator(&env)
     }
 
-    /// Read the fixed initial administrator/operator, assessor, and guardian accounts.
+    /// Read the current three distinct role accounts.
     pub fn roles(env: Env) -> Result<RoleConfig, Error> {
         access::get(&env)
+    }
+
+    pub fn replace_assessor(
+        env: Env,
+        expected_current: Address,
+        replacement: Address,
+    ) -> Result<RoleConfig, Error> {
+        access::replace_assessor(&env, expected_current, replacement)
+    }
+
+    pub fn replace_guardian(
+        env: Env,
+        expected_current: Address,
+        replacement: Address,
+    ) -> Result<RoleConfig, Error> {
+        access::replace_guardian(&env, expected_current, replacement)
+    }
+
+    pub fn propose_handover(
+        env: Env,
+        id: BytesN<32>,
+        incoming: Address,
+    ) -> Result<AdministratorHandover, Error> {
+        access::propose_handover(&env, id, incoming)
+    }
+
+    pub fn cancel_handover(env: Env, id: BytesN<32>) -> Result<AdministratorHandover, Error> {
+        access::cancel_handover(&env, id)
+    }
+
+    pub fn accept_handover(
+        env: Env,
+        id: BytesN<32>,
+        expected_outgoing: Address,
+    ) -> Result<AdministratorHandover, Error> {
+        access::accept_handover(&env, id, expected_outgoing)
+    }
+
+    pub fn handover(env: Env, id: BytesN<32>) -> Result<AdministratorHandover, Error> {
+        access::handover(&env, id)
+    }
+
+    pub fn pending_handover(env: Env) -> Result<PendingHandover, Error> {
+        access::pending_handover(&env)
+    }
+
+    pub fn extend_handover(env: Env, id: BytesN<32>) -> Result<(), Error> {
+        access::maintain_handover(&env, id)
     }
 
     /// Read the guardian's new-enrollment pause flag.
@@ -93,7 +151,7 @@ impl RoscaContract {
     }
 
     /// Validate current claim status and time, without checking any proposed circle.
-    /// Future enrollment must separately validate capacity, history, dates, and uniqueness.
+    /// Stored enrollment separately validates capacity, history, dates, and uniqueness.
     pub fn eligible_assessment(env: Env, member: Address) -> Result<AssessmentRecord, Error> {
         attestation::eligible(&env, member)
     }
@@ -111,6 +169,56 @@ impl RoscaContract {
     /// Anyone may maintain one current assessment/version identity and instance/code TTL.
     pub fn extend_assessment(env: Env, member: Address) -> Result<(), Error> {
         attestation::maintain(&env, member)
+    }
+
+    /// Member-authorized join with immutable retry identity and binding-join consent.
+    pub fn join(env: Env, id: BytesN<32>, request: JoinRequest) -> Result<Enrollment, Error> {
+        enrollment::join(&env, id, request)
+    }
+
+    pub fn enrollment(env: Env, id: BytesN<32>) -> Result<Enrollment, Error> {
+        enrollment::get(&env, id)
+    }
+
+    pub fn member_profile(env: Env, member: Address) -> Result<MemberProfile, Error> {
+        enrollment::profile(&env, member)
+    }
+
+    pub fn circle_enrollment(env: Env, circle_id: BytesN<32>) -> Result<CircleEnrollment, Error> {
+        enrollment::state(&env, circle_id)
+    }
+
+    /// Inclusive exit deadline; no token leaves the contract in this phase.
+    pub fn exit_enrollment(env: Env, id: BytesN<32>) -> Result<Enrollment, Error> {
+        enrollment::exit(&env, id)
+    }
+
+    /// An enrolled member or current operator finalizes mandatory cancellation.
+    pub fn cancel_underfilled(
+        env: Env,
+        circle_id: BytesN<32>,
+        by: Address,
+    ) -> Result<CircleEnrollment, Error> {
+        enrollment::cancel_underfilled(&env, circle_id, by)
+    }
+
+    /// Transfer exactly one stored full installment from its enrolled member.
+    /// Payments at/after an unpaid deadline require later-phase processing.
+    pub fn contribute(
+        env: Env,
+        enrollment_id: BytesN<32>,
+        period: u32,
+    ) -> Result<InstallmentPayment, Error> {
+        payment::contribute(&env, enrollment_id, period)
+    }
+
+    /// Count objectively fully paid participation once, retaining scheduled capacity.
+    pub fn complete_enrollment(env: Env, id: BytesN<32>) -> Result<Enrollment, Error> {
+        payment::complete(&env, id)
+    }
+
+    pub fn extend_enrollment(env: Env, id: BytesN<32>) -> Result<(), Error> {
+        enrollment::maintain(&env, id)
     }
 
     /// Read the immutable network-specific asset binding.

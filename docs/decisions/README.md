@@ -33,3 +33,6 @@ Record implementation decisions, not secrets or an invented history of user appr
 - [0014: Inclusive collection/exit boundaries and binding late joins](0014-enrollment-timing-boundaries.md)
 - [0015: Combined administrator/operator and separate assessor/guardian](0015-three-account-role-arrangement.md)
 - [0016: Assessment revocation/replacement and initial role implementation](0016-assessment-revocation-replacement.md)
+- [0017: Explicit assessment revocation encoding](0017-assessment-revocation-encoding.md)
+- [0018: Phase 05 protected enrollment accounting primitives](0018-phase-05-enrollment-escrow.md)
+- [0019: Phase 05 roles, new-join gates, and bounded payments](0019-phase-05-roles-enrollment.md)
