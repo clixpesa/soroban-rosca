@@ -347,27 +347,79 @@ Records: [confirmed policy and implementation](decisions/0019-phase-05-roles-enr
 [files and actual validation](evidence/0017-phase-05-roles-enrollment.md).
 The earlier escrow preparation and evidence remain historical records.
 
+## Lifecycle policy — confirmed; implementation pending
+
+On 2026-11-05 the user accepted the review's recommendations for the next
+financial lifecycle. [Decision 0020](decisions/0020-deadline-funding-default-policy.md)
+records the confirmation and superseded directions; prior numbered decisions
+remain historical records.
+
+- Finalize eligible enrollment after cutoff without a reserve buffer or
+  full-lifetime vacancy prefunding. Assess aggregate cash shortfalls after
+  contribution deadlines, update them after payments/top-ups, and retain the
+  fixed 48-hour funding target. Block an affected underfunded payout and retain
+  its liability/alert; protected refund cash remains unavailable for coverage.
+- Accept partial/full payments through the deadline inclusive in the next
+  lifecycle, with lateness strictly afterward. Assess 3% once per applicable
+  scheduled missed deadline on all unpaid overdue scheduled installment balances,
+  excluding prior charges. Apply payments oldest overdue installments first;
+  recover pool advances without funding an installment twice.
+- Suspend after two consecutive deadlines with unpaid balances even when partial
+  payments were made. Preserve the frozen second-miss daily-fee base, start after
+  its payout, and cap at 30 chargeable days. The second monthly miss is about
+  day 30 after the first, not day 60.
+- Anchor day 90 to the earliest uncured missed scheduled deadline. Full clearance
+  of overdue installments and required accrued charges cures that episode;
+  partial payment/processing delay does not restart it. This replaces spreading
+  cure charges across future installments and preserves all other join checks.
+- Restore only an unexecuted original payout entitlement; do not duplicate a
+  pool payout or settled refund. Retain actual-payment-only pre-payout default
+  refunds less applicable charges once, record excess charges as debt, and carry
+  unfunded refund liabilities into the next aggregate deficit report.
+- Use 4% simple loan interest in fixed started 30-day periods, with cumulative
+  rounding down and fractional-atomic carry. No interest-on-interest or early
+  loan interest merely because scheduled installments have ended is authorized.
+- Use an external scheduled keeper with administrator fallback and identical
+  financial checks. Offchain monitoring delivers deficit alerts; a contract
+  neither wakes itself nor supplies top-up funds automatically.
+
+Updated the protocol plan and AGENTS.md to distinguish accepted policy from
+implemented behavior. Contract source, storage encodings, dependencies, network
+configuration, and deployment state are unchanged. Phase 05 still implements
+only full payments strictly before its earliest unpaid deadline; partial/late
+payments, activation, outgoing transfers, and default/loan processing are not
+enabled by this confirmation. No tests or builds were added or run for this
+documentation step.
+
+Records: [confirmed lifecycle policy](decisions/0020-deadline-funding-default-policy.md),
+[documentation changes and actual checks](evidence/0018-deadline-funding-default-policy.md).
+
 ## Next implementation scope
 
-Resolve eligible-vacancy activation/reserve gates and the remaining payment
-deadline/default rules before implementing affected behavior. Add the next
-authorized lifecycle slice: activation and escrow release, pool-owned vacancy
-funding/recovery, aggregate deadline processing, late/default/loan accounting,
-actual refund settlement, and payout execution. Surplus withdrawal, fee
-sponsorship, runtime verification, and Testnet lifecycle work remain later
-milestones. No live deployment or transaction is authorized by development work.
+Implement the confirmed lifecycle policy in bounded steps after resolving the
+specific remaining gates below for each affected path. The intended scope is
+activation and escrow release, pool-owned vacancy funding/recovery, partial and
+late payments, aggregate deadline processing, late/default/loan accounting,
+actual refund settlement, and payout execution. Policy confirmation is not
+implementation evidence. Surplus withdrawal, fee sponsorship, runtime
+verification, and Testnet lifecycle work remain later milestones. No live
+deployment or transaction is authorized by this documentation step.
 
 ## Decisions required before affected behavior
 
-| Area | Unresolved rule or parameter |
+The main choices in decision 0020 are confirmed. The following narrower details
+remain open; assessment, role, capacity, calendar, and enrollment decisions from
+Phase 05 do not need to be reopened.
+
+| Area | Remaining rule or parameter |
 | --- | --- |
-| Atomic units | Installment/component/distributed-charge remainders are resolved: earliest periods. Interest accrual rounding still needs a rule. |
-| Deadline processing | Penalty recurrence on successive deadlines, partial-payment allocation, cure/suspension ordering, and handling payments arriving exactly at a deadline. |
-| Default and loans | Exact day-90 anchor, partial-month simple-interest convention, and allocation of repayments to covered installments and charges without double counting. |
-| Pool and refunds | Up to two vacant slots use pool funding/payout recovery; timely enrollment exits/circle cancellation refund actual pre-cutoff member payments including fees. Refundable collections must remain backed. Vacancy reserve gates, withdrawal floor, surplus policy, default-charge treatment, and insufficient-reserve default refunds remain open. |
-| Attestations | Maximum 90-day validity, sequential one-current-version/no fallback, and administrator/authorized-issuer revocation are implemented. Role replacement preserves issuance provenance; stored joins separately enforce capacity/history. Later default/suspension transitions must preserve existing commitments. |
-| Enrollment capacity | Full-schedule reservations, no payment/completion release, exact boundaries, binding consent, timely exits, mandatory cancellation, objective fully paid history, and new-join blocks for arrears/lower reassessed capacity are implemented. Eligible-vacancy activation/reserve gates remain open. |
-| Operations | Combined administrator/operator handover, single-assessor/guardian replacement, three-account separation, incoming acceptance, pending cancellation/replacement without expiry, and native authorization are implemented. Outgoing-payment emergency controls, deadline/payout permissions, keeper incentives, and operational batch limits remain open. |
+| Partial-payment allocation and charge rounding | Split within installment base/service-fee components and ordering among charge categories, beyond oldest overdue installments first. Fractional-atomic rounding/carry for 3% penalties and 1% daily fees remains unspecified; the selected loan-interest rounding rule does not silently extend to them. |
+| Accrual and conversion boundaries | Exact daily-fee chargeable-day intervals, cure/payment order at day 90, and interaction of recurring penalties with converted debt. |
+| Loan mechanics | Exact outstanding-principal snapshots, first-charge equality, repayment effects within a started 30-day period, and accrual timing for later advances. Interest rounding direction is resolved; installment/component remainders remain unchanged. |
+| Default refunds and scarcity | Exact applicable service-fee deductions and refund crystallization/settlement timing; settlement with no subsequent payout; scarce-cash priority across circles and queued default refunds. Enrollment exit/cancellation amounts and backing remain fixed. |
+| Post-settlement recovery | Any additional restoration after a pool slot payout or default refund has already executed requires explicit reconciliation; no duplicate entitlement is authorized. |
+| Operations | Caller permissions beyond keeper/admin fallback, outgoing-payment pause/resume roles and scope, keeper incentives, and bounded processing that preserves complete aggregate shortfall reporting. |
+| Withdrawals and surplus | Reserve withdrawal floor and surplus distribution, while withdrawal paths remain disabled. |
 | Fee sponsorship | Relayer selection/version, user authorization, fee caps, and disclosure independent of circle fees. |
 
 ## Deployment and evidence limits

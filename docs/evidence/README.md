@@ -21,3 +21,4 @@ Keep capability and acceptance evidence separate from sensitive operational logs
 - [0015: Attestation contracttype compilation fix](0015-attestation-contracttype-fix.md)
 - [0016: Phase 05 enrollment escrow preparation](0016-phase-05-enrollment-escrow.md)
 - [0017: Phase 05 roles, stored enrollment, and member installments](0017-phase-05-roles-enrollment.md)
+- [0018: Confirmed deadline funding, cure, and default policies](0018-deadline-funding-default-policy.md)

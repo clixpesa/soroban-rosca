@@ -5,6 +5,11 @@
 **Initial asset:** Circle-issued native USDC on Stellar  
 **Networks:** Stellar Testnet first; Mainnet only after review and staged rollout
 
+**Latest policy confirmation:** 2026-11-05 — [decision 0020](decisions/0020-deadline-funding-default-policy.md).
+The financial lifecycle policies below are confirmed directions for subsequent
+implementation; the current contract capability boundary remains the Phase 05
+scope recorded in [status](status.md).
+
 ## 1. Purpose and product model
 
 Build a Soroban protocol for rotating savings and credit circles (ROSCA). Each circle has a fixed payout amount, duration, participant count, start cohort, payout schedule, and slot-based contribution schedule. Members contribute USDC on schedule; one member receives the circle payout in each round. Early payout slots pay higher fees, while later slots receive discounts funded from the contingency pool.
@@ -71,7 +76,7 @@ A circle opens **one calendar month before its cohort date, on the same day of t
 | Starts on the 1st | 15th of the start month | 30th of the start month; March 1 for nominal February | Exactly 48 hours before payout (e.g. Nov 28 for Nov 30) |
 | Starts on the 15th | 1st of the following month | 15th of the following month | Exactly 48 hours before payout (e.g. Dec 13 for Dec 15) |
 
-All named dates occur at **00:00 UTC** (03:00 Africa/Nairobi). The enrollment time window is `opens_at <= now < join_cutoff`: joining stops at the start of the named cutoff date. A payout is eligible from its stored payout timestamp, subject to funding and all other lifecycle checks. Payment acceptance and processing order exactly at a contribution deadline remain a separate unresolved lifecycle rule.
+All named dates occur at **00:00 UTC** (03:00 Africa/Nairobi). The enrollment time window is `opens_at <= now < join_cutoff`: joining stops at the start of the named cutoff date. A payout is eligible from its stored payout timestamp, subject to funding and all other lifecycle checks. The confirmed next-lifecycle payment rule is inclusive: `now <= contribution_deadline` is on time; lateness and missed-deadline processing apply only when `now > contribution_deadline`. This does not move the joining cutoff. Phase 05's narrower implemented payment boundary is described in section 5.1.
 
 Thereafter, the 1st cohort pays on the **30th even in 31-day months**, and the 15th cohort pays on the 15th each month. When a nominal February round would use the 30th, schedule its actual payout on **March 1** and subtract exactly **172,800 seconds** for its contribution deadline: **February 27 in ordinary years and February 28 in leap years**. This corrects the earlier fixed February 27 example. Continue later rounds by nominal month: February's March 1 payout is followed by March's March 30 payout. Store every actual deadline and payout as an explicit Unix-second timestamp; the chain does not run scheduled jobs itself.
 
@@ -144,7 +149,8 @@ The user confirmed these policy directions on 2026-11-04; see
   confirmed in [decision 0014](decisions/0014-enrollment-timing-boundaries.md).
   Do not require final enrollment closure/full enrollment merely to accept
   those permitted early collections. Other authorization and lifecycle checks
-  still apply; the contribution-deadline equality rule remains separate.
+  still apply; contribution-deadline equality follows section 5.1, separately
+  from the joining and exit boundaries.
 - For an allowed enrollment exit or cancellation of the circle, refund actual
   member-paid USDC collected before cutoff, including any installment service
   fee collected. Exclude pool-funded discounts, advances, and pool-owned slot
@@ -163,15 +169,34 @@ exit/refund rights. The confirmed November 1 example uses November 1 00:00 UTC
 for collections, November 13 00:00 UTC as the last permitted exit timestamp,
 and November 15 00:00 UTC as the excluded joining cutoff. All are 03:00 Nairobi.
 
-Pool reservation/liquidity gates for eligible vacancy funding still need
-specification. The three-vacancy cancellation outcome is mandatory; original
-circle records and dates are retained.
+On 2026-11-05 the user accepted enrollment finalization at or after cutoff for
+eligible circles with zero, one, or two actual vacancies, without a reserve
+buffer or a requirement to prefund all future vacant-slot installments. See
+[decision 0020](decisions/0020-deadline-funding-default-policy.md). Release
+pre-cutoff escrow only when the corresponding enrollment refund rights have
+ended; protected exit/cancellation liabilities remain backed until settled.
+Activation does not authorize spending unavailable cash. Funding deficits are
+assessed at contribution deadlines and funded during the following 48-hour
+window, with full funding required before the affected payout can execute.
+Three-vacancy cancellation remains mandatory; neither an unfunded eligible
+circle nor a late funding transaction silently changes terms or creates a new
+cancellation rule. Original dates and history are retained.
 
 ### 2.6 USDC precision and payment of network fees
 
 Use Circle's native USDC asset on Stellar only for the first release. Token address/issuer configuration must be network-specific and verified at deployment. Future local stablecoins should be added through explicit supported-asset configuration, not by accepting arbitrary tokens.
 
-Use integer arithmetic in USDC's smallest units (Stellar USDC has 7 decimal places). No cent-level rounding is applied. For a nonnegative total allocated across periods, use the integer quotient in every period and add one atomic unit to each of the earliest periods until the remainder is exhausted. Allocate base contribution, fee, and reward independently, then calculate each member installment as base plus fee minus reward. This allocation rule was confirmed on 2026-10-31. It preserves each component total exactly; the current payout grid and fixed rates already divide evenly across the supported durations. Apply the same allocation rule to an already-determined charge total distributed across remaining installments. Interest accrual and its day-count/rounding convention remain separate unresolved parameters. Avoid floating-point arithmetic.
+Use integer arithmetic in USDC's smallest units (Stellar USDC has 7 decimal places). No cent-level rounding is applied. For a nonnegative total allocated across periods, use the integer quotient in every period and add one atomic unit to each of the earliest periods until the remainder is exhausted. Allocate base contribution, fee, and reward independently, then calculate each member installment as base plus fee minus reward. This allocation rule was confirmed on 2026-10-31. It preserves each component total exactly; the current payout grid and fixed rates already divide evenly across the supported durations. Apply the same allocation rule to any already-determined total that is distributed across periods; this arithmetic rule does not itself authorize spreading cure charges into future installments.
+
+For next-lifecycle loan interest, use integer arithmetic, retain fractional
+atomic-unit remainders, and round cumulative nonnegative interest down to whole
+atomic units. Splitting calls or payments for the same economic payment history
+must not change cumulative interest solely through repeated rounding or discarded
+remainders. Actual repayment timing can affect outstanding principal under the
+interest mechanics to be specified. Token precision alone does not
+choose rounding direction. Loan interest uses started 30-day periods as specified
+in section 5.4; exact daily-fee day counting and interest principal timing still
+need specification. Avoid floating-point arithmetic.
 
 Users pay RoSCA service fees and obligations in USDC. Network transaction fees are a separate concern: integrate a relayer/fee-forwarder flow that can sponsor XLM network costs and collect an authorized, bounded USDC transaction fee if enabled. Clearly disclose that charge. Sponsored network fees do not remove the need for an account/wallet, valid authorization, or any required USDC trustline/token authorization.
 
@@ -228,7 +253,7 @@ The contract authorizes the assessor when an assessment is issued. Before a join
 
 Record objective participation events onchain: contributions, payment timestamps, missed deadlines, penalties, pool advances, cure/repayment, completion, payout, suspension, and outstanding debt. After each completed circle, an authorized risk service/assessor reviews both the original offchain evidence (as permitted) and onchain history, then issues a revised signed attestation that may raise or lower the limit.
 
-Keep suspension distinct from a reduced limit. A late payment can lower future capacity without automatically banning the member. An unresolved default can set the member to suspended until the outstanding conditions are met. Provide a reason code category or audit reference without publishing sensitive details.
+Keep suspension distinct from a reduced limit. A late payment can lower future capacity without automatically banning the member. Two consecutive missed installment deadlines trigger lifecycle suspension under section 5.3, even when partial payments were made. Cure removes that episode's restriction only after its required obligations are cleared; it does not replace an expired assessment, reverse an assessor's independent eligibility decision, or excuse arrears elsewhere. Provide a reason code category or audit reference without publishing sensitive details.
 
 ## 4. Funds, contingency pool, and accounting
 
@@ -250,6 +275,23 @@ enrollment refund liability in section 2.5.1; recording a fee does not make its
 cash available for other spending. Pool-owned vacant slots also need their own
 cash/recovery ledger, rather than fictional borrower receivables or fee income.
 
+No reserve buffer is required by the confirmed next-lifecycle policy. Assess
+aggregate cash deficits for circles sharing a contribution deadline and allow
+top-ups before their payouts, exactly 48 hours later. Include actual payout
+funding needs, vacant-slot funding, scheduled discounts, and unfunded queued
+default refunds without counting the same cash requirement twice. Net these
+against cash genuinely available for those obligations; borrower debt and unpaid
+service-fee receivables are not cash. Recompute outstanding shortfalls after
+partial/late payments, top-ups, and settlements. A covered installment remains
+one obligation, not both a new payout-funding need and an advance recovery.
+
+The funding window is an operational target, not guaranteed liquidity. An
+affected payout that is still underfunded remains blocked, its liability is
+retained, and an overdue-funding alert is emitted. Do not reduce the payout,
+rewrite the nominal schedule, or spend protected refund cash. Priority between
+competing circles and queued default refunds when available cash is insufficient
+remains a decision before affected disbursement logic.
+
 ## 5. Contribution, payout, and late/default lifecycle
 
 ### 5.1 Regular payment and payout
@@ -259,11 +301,31 @@ cash/recovery ledger, rather than fictional borrower receivables or fee income.
 - On payout date, pay the designated slot holder the circle payout, subject to the circle's required balance and default/replacement rules.
 - If payment collection or reserve coverage is insufficient, do not make an underfunded payout. Emit an actionable shortfall event/report for the keeper/operator and allow topping up before payout.
 
+The user accepted the following next-lifecycle payment policy on 2026-11-05 in
+[decision 0020](decisions/0020-deadline-funding-default-policy.md):
+
+- Allow partial as well as full member-authorized payments through the exact
+  contribution deadline, inclusive. A missed deadline exists only strictly
+  afterward; payment at the deadline is on time.
+- Accept later payments to clear arrears and applicable charges. A late payment
+  must first account for the scheduled missed deadlines it crosses; delaying
+  processing cannot erase penalties or reset the default clock.
+- Apply repayments to the oldest overdue installment balances before charges.
+  The exact allocation within a partially paid installment's base/service-fee
+  components, and among charge categories, remains to be specified.
+- Repayment of a pool-covered installment recovers the recorded advance and
+  unpaid fee receivable; it does not fund that installment's payout a second
+  time. Partial payments reduce actual outstanding member obligations and the
+  relevant cash shortfall without creating fictional fee income.
+
+**Historical Phase 05 implementation boundary — unchanged by this policy record:**
+
 For Phase 05, the user selected a bounded payment implementation on 2026-11-05:
 accept complete, identified on-time installments strictly before the earliest
-unpaid contribution deadline in that enrollment. Payments at or after that deadline wait for the
-unresolved deadline/late-payment rules; this phase does not select their eventual
-acceptance order or charges. Collection still begins at `starts_at` inclusive,
+unpaid contribution deadline in that enrollment. Payments at or after that deadline
+remain rejected by the current code pending next-lifecycle implementation;
+decision 0020 selects the later policy without modifying that implementation.
+Collection still begins at `starts_at` inclusive,
 uses actual member-authorized USDC transfers, and must reject duplicate funding.
 Arrears in another circle block new joins but do not block an otherwise on-time
 payment toward an existing enrollment. Within the target enrollment, paying a
@@ -274,8 +336,8 @@ liabilities are in scope. Actual refund transfers, activation/vacancy reserve
 gates, payout execution, pool coverage, and default/deadline processing remain
 later-phase work. See [decision 0019](decisions/0019-phase-05-roles-enrollment.md).
 
-Pre-cutoff escrow has no release entry point in Phase 05; selecting the eligible
-circle's activation and reserve gates remains later work. On-time post-cutoff
+Pre-cutoff escrow has no release entry point in Phase 05; implementing the
+confirmed eligible-circle activation and funding policy remains later work. On-time post-cutoff
 collections in a circle with fewer than three cutoff vacancies follow the
 existing regular installment accounting: actual member payment and scheduled
 pool subsidy fund base payout cash, while collected fees enter pool cash.
@@ -283,28 +345,70 @@ This allocation neither activates the circle nor executes a payout. Every
 collection still identifies its member and period, records its actual paid
 amount separately from subsidies, and preserves nominal-month reservations.
 
-Soroban contracts do not wake themselves at a deadline. A member, keeper, or operator transaction must call the due-processing entry point. At each deadline, calculate missing contributions across all circles sharing that deadline, calculate the aggregate USDC reserve shortfall, and emit an event including the date, affected circle references, and total top-up needed. The event is a request/alert, not an automatic offchain transfer.
+Soroban contracts do not wake themselves at a deadline. Use an external scheduled
+keeper service to submit lifecycle transactions, with administrator/operator
+fallback. Both automated and manual calls must enforce the same funding, timing,
+recipient, and idempotency checks. Other callers' permissions remain to be
+selected. After each contribution deadline has passed, assess its aggregate USDC
+shortfall from the deadline's payment state and emit an event including the
+scheduled date, affected circle references, and total top-up needed. Delayed
+execution does not move financial clocks or manufacture another 48-hour window.
+Offchain monitoring delivers alerts and requests top-ups; the event is neither
+an automatic offchain transfer nor proof that funding will arrive. This follows
+the official [Stellar contract execution model](https://developers.stellar.org/docs/learn/fundamentals/contract-development/contract-lifecycle#execution).
 
 ### 5.2 First miss and cure window
 
-- When an installment is missed, the contingency pool may advance that installment so the circle can stay current. The member still owes the full slot-adjusted installment, including its service fee (confirmed on 2026-10-31). Separate the payout-funding advance receivable from the unpaid service-fee receivable; recognize collected fee cash only on actual receipt. For a $180 six-month slot-1 installment, $30 moves from pool cash to payout funds and $4.20 remains an unpaid fee; the member owes $34.20 before late charges. For a discounted slot, the pool also funds the scheduled reward subsidy; that subsidy is not extra member debt. Pool coverage neither collects a fee nor funds the payout twice.
-- A 3% late penalty is applied to **total arrears** at the relevant missed-payment deadline, not only to the newly late installment. Specify in code that the 3% base is unpaid installment principal and does not compound prior fees or penalties unless the policy is changed later.
+- When an installment is missed, the contingency pool covers its remaining payout-funding shortfall, subject to available cash, so the circle can stay current. The member owes only the unpaid remainder of the slot-adjusted installment, including its unpaid service-fee component; prior payments remain credited. Separate the payout-funding advance receivable from the unpaid service-fee receivable; recognize collected fee cash only on actual receipt. For a wholly unpaid $180 six-month slot-1 installment, $30 moves from pool cash to payout funds and $4.20 remains an unpaid fee; the member owes $34.20 before late charges (the full-installment example confirmed on 2026-10-31). For a discounted slot, the pool also funds the scheduled reward subsidy; that subsidy is not extra member debt. Pool coverage neither collects a fee nor funds the payout twice.
+- After each applicable scheduled contribution deadline, assess a 3% late penalty once for that deadline on **all then-unpaid overdue scheduled installment balances**, including their embedded service-fee component. Existing installment arrears can therefore attract another 3% at a successive deadline. Exclude previously assessed penalties, daily fees, and loan interest from the base; do not compound charges. For a $100 installment with $40 paid on time, the unpaid $60 attracts $1.80. Store per-deadline assessment identity so retries cannot charge twice. Loan conversion must not duplicate the same obligation or silently select continued post-conversion penalties; their interaction remains to be specified.
 - At the next contribution deadline, the member is expected to clear two successive installments (the missed installment plus the current one), together with applicable charges.
-- If the member cures before suspension/default conversion, distribute the applicable penalties and daily fee across the member's remaining installments. Calculate the adjusted installments in atomic units and reconcile the exact total; do not create an interest-bearing loan for a cured case.
+- Cure requires clearing all overdue installments and required accrued charges for the episode, rather than paying only its first missed installment. Partial payments reduce debt but do not reset an unresolved episode's clock. Full clearance before day-90 conversion clears the episode's suspension/new-join restriction, subject to all other assessment, capacity, and debt checks. Require accrued cure charges to be paid for restoration; this supersedes the former rule spreading them over future installments. If no future installments remain, retain the charges as payable obligations; their existence alone does not start interest before the episode's scheduled day-90 conversion. A cured case does not create a new interest-bearing loan.
 
 ### 5.3 Second miss, suspension, daily fee, and ongoing advances
 
-If the member has not cleared the two installments by the next deadline, they may be suspended. The contingency pool covers the member's future contributions through the circle end so the other members' schedule is not disrupted.
+Suspend the member when two consecutive scheduled installment deadlines have
+been missed with unpaid installment balances. A token partial payment does not
+prevent suspension; the criterion is unpaid obligations, not zero payment
+activity. The contingency pool covers the member's future contributions through
+the circle end, subject to actual cash availability and the underfunded-payout
+guard. Coverage and suspension must not block payments on existing commitments.
 
 - The 1% daily fee is simple and applies to the total arrears frozen at the **second missed deadline**. Example: if the arrears at that point are $68.40, the fee accrues on $68.40, not on the growing pool-advance total.
-- The daily fee starts **after the missed payout date**, stops when the member pays, and is capped at 30 days. Later installments advanced by the pool are added to the amount owed/principal; they do not increase the frozen daily-fee base.
+- The daily fee starts **after the second missed installment's payout timestamp**, stops on full clearance of the episode's overdue installments and required accrued charges, and is capped at 30 chargeable days. Partial payments alone do not stop accrual or reset the frozen base. Later installments advanced by the pool add to the amount owed/principal but do not increase that daily-fee base. Exact chargeable-day boundaries remain to be specified.
 - Emit events for suspension, frozen arrears base, daily-fee start/end/accrual, each pool advance, and amount due.
+
+The second monthly miss is about 28–31 days after the first missed deadline,
+not day 60 on that clock. For example, November 28, 2026 is day 0; December 28
+is the second missed deadline (day 30); its payout is December 30 (day 32);
+and February 26, 2027 is day 90. The 30-day daily-fee cap does not need to end
+exactly at day-90 conversion. Delayed processing does not shift this timeline.
 
 ### 5.4 90-day conversion to loan
 
-At 90 days after the relevant default timeline begins, any unresolved amount converts to an outstanding loan with 4% **simple monthly** interest. The principal is the covered/missed installments plus applicable late penalties and daily fees, plus recurring contributions advanced by the pool, as defined above. Interest is non-compounding. Store the conversion timestamp and use a deterministic day-count/month-accrual convention for partial months; this convention must be explicit in the code and user terms.
+Anchor each enrollment's unresolved arrears episode to its earliest uncured
+missed scheduled contribution deadline, not the processing transaction's date.
+The default/loan conversion timestamp is that deadline plus 90 days
+(7,776,000 seconds). Partial payment and keeper delay do not restart the clock.
+Clear the clock only on full cure of the episode; a subsequent separate miss
+starts a new episode. Cure/payment ordering exactly at conversion remains an
+explicit gate before implementation.
 
-The exact 90-day anchor and the partial-month convention should be fixed in the implementation specification before coding. The examples discussed assume month 1 is the first late month, month 2 is the second missed deadline/suspension, and conversion occurs at day 90. Avoid charging daily fees beyond their 30-day cap or double-counting pool advances in the loan principal.
+Convert unresolved member obligations at day 90 to a loan with 4% **simple
+monthly** interest. Count each unpaid scheduled installment once, reconciling
+covered installments with the corresponding advance/fee receivables; do not add
+both the installment and its coverage again. Include applicable unpaid late
+penalties and daily fees once. Excess default-refund deductions create debt
+under this loan policy, rather than silently disappearing or charging interest
+before the conversion timestamp.
+
+Use fixed 30-day periods measured from conversion, counting a started partial
+period as a full period. Each started period charges 4% on its applicable
+outstanding principal; previously charged interest never enters principal.
+Later advances need their own accrual start and cannot receive retroactive
+interest. Use the cumulative integer rounding/carry rule in section 2.6.
+Before implementation, specify the exact principal snapshot, repayment effect
+within a started period, first-charge equality, and later-advance period timing.
+Keep the 30-day daily-fee cap separate from loan interest.
 
 ### 5.5 Default before or after payout
 
@@ -314,6 +418,22 @@ The exact 90-day anchor and the partial-month convention should be fixed in the 
 - Redirect the defaulting member's future slot payout to the contingency pool, which now carries the slot's funding risk.
 - Determine the member's account credit from actual member-paid USDC contributions, less only applicable fees, penalties, and daily fees. Exclude pool-funded discounts/rewards and advances from member credit; a discount only reduces the installment the member pays. Refund any positive balance to the member from the pool; do not take the entire credit merely because the pool assumes the slot. This actual-payment-only rule was confirmed on 2026-10-31 and supersedes the earlier inclusion of earned pool-funded discounts (see [decision 0004](decisions/0004-actual-payment-refund-credit.md)).
 - Track the replaced slot, pool-funded installments, and redirected payout separately to avoid counting the payout as both a member asset and a pool recovery.
+
+Deduct applicable service fees, penalties, and daily fees once, excluding charges
+already settled separately. Any charges exceeding actual member credit create
+debt subject to section 5.4. If free pool cash cannot settle the positive default
+refund immediately, persist the unpaid liability and include its unfunded amount
+once in the next aggregate deficit report; update it as funding or settlement
+occurs. This does not permit borrowing already-backed enrollment refund cash.
+The precise refund crystallization/settlement timestamp, priority relative to
+payouts, and settlement when no subsequent payout exists remain to be selected.
+
+Cure may restore the original member's payout entitlement only while that slot's
+payout is unexecuted. Circle incompleteness alone is insufficient: a pool-owned
+recovery can already have occurred in a still-running circle. Do not pay the same
+slot twice or restore a second benefit after a settled default refund. Any
+restoration following an executed payout or refund requires an explicit
+reconciliation policy before implementation; none is authorized by this record.
 
 **Member defaults after receiving their payout:**
 
@@ -405,6 +525,11 @@ pause/resume and idempotent repeats. Circle creation, reserve deposits, and
 assessment updates are not blocked by it. Stored enrollment must enforce this
 guard without adding it to existing payment or allowed exit/refund paths.
 
+Next-lifecycle automation and administrator fallback do not grant new emergency
+authority. The identity allowed to pause/resume outgoing payments and the exact
+transfer scope remain undecided. Manual calls cannot bypass the same financial
+guards that apply to a scheduled keeper transaction.
+
 ## 7. Contract operations and events
 
 Expose clear entry points for:
@@ -464,26 +589,45 @@ The implementation must preserve these invariants:
 4. A member's proposed installment schedule must fit assessed monthly capacity after combined obligations across overlapping circles; payout eligibility is derived rather than separately attested. A member cannot occupy multiple slots in one circle or join after cutoff. Reserve the full schedule by nominal calendar month; installments still count in their scheduled months after early payment. Arrears or any remaining month already above current reassessed capacity block new joins, without changing existing commitments. Allowed enrollment exits and mandatory circle cancellation release the corresponding reservations while preserving history and refund liabilities. Assessments permit new joins for at most 90 days from issuance; expiry does not cancel existing commitments.
 5. A member cannot claim slot 1 until two circles have been fully paid. Slot 2 has no completed-circle restriction; all other enrollment checks still apply.
 6. A revised credit attestation cannot rewrite an existing circle's terms.
-7. The daily fee base is frozen at arrears at second missed deadline, is simple, starts after the missed payout date, stops on payment, and never exceeds 30 days.
-8. The 90-day conversion includes each covered installment and applicable charge once; the 4% monthly interest is simple and never compounds.
+7. Suspension follows two consecutive missed installment deadlines despite partial payments. The daily fee base is frozen at installment arrears at the second missed deadline, is simple, starts after its payout date, stops on full cure, and never exceeds 30 chargeable days.
+8. The 90-day clock starts at the earliest uncured missed scheduled deadline and resets only on full cure. Conversion includes each covered installment and applicable charge once; 4% interest uses started 30-day periods, remains simple, and never compounds. Cumulative interest rounds down in atomic units with fractional carry.
 9. Pre-payout default refunds positive actual-member-payment credit after charges, excluding pool-funded discounts and advances; post-payout default is recorded as debt and has no pre-payout refund.
 10. Protected payout, reward, refund, and debt-recovery liabilities cannot be withdrawn as protocol surplus.
+11. No reserve buffer is required, but a 48-hour funding window never authorizes an underfunded payout. Keep unpaid liabilities and outstanding deficit reports without rewriting scheduled economics.
+12. Cure cannot execute a slot payout twice or duplicate a settled refund. Keeper and administrator fallback calls enforce the same financial checks; delayed execution does not shift liability clocks.
 
 ## 11. Decisions to finalize before implementation
 
-These are implementation parameters, not reasons to delay setup:
+The user accepted the recommendations in [decision 0020](decisions/0020-deadline-funding-default-policy.md).
+No buffer, eligible activation after cutoff, deadline-inclusive partial payments,
+recurring 3% assessments, two-miss suspension, full cure, the scheduled day-90
+anchor, started 30-day interest periods, cumulative rounding/carry, queued default
+refunds, and external keeper/admin fallback are confirmed policies. They are not
+implemented by this documentation change. Attestation, role, capacity, and
+enrollment rules confirmed earlier remain in force. Phase 05 code still accepts
+only its narrower full/strictly-before-deadline payment scope.
 
-- calendar rules are resolved in section 2.4; contribution-payment equality and deadline processing order remain unresolved;
-- exact day-90 anchor and partial-month method for 4% simple monthly interest;
-- interest accrual rounding (installment, fee, reward, and distributed-charge allocation now use earliest-period atomic remainders as confirmed in section 2.6);
-- whether the 3% arrears penalty is assessed once per missed deadline or can recur each deadline while arrears remain (current interpretation: each applicable late deadline, on then-total unpaid installment principal, without fee-on-fee compounding);
-- exact cure/suspension transition ordering when payment arrives on the deadline;
-- contingency reserve withdrawal floor and protocol-surplus distribution rules;
-- attestation submission, validity, one-current-version replacement/no fallback, and administrator or still-authorized-issuer revocation rules are confirmed. Role replacement must preserve issuance provenance and old-claim validity under the agreed policy. Claim validity alone does not establish member enrollment or affordable payout eligibility;
-- combined monthly reservation, no capacity release on early payment, timely exits, binding late joins, mandatory cancellation, and new-join blocks for arrears or any remaining month above reassessed capacity are confirmed. Eligible-vacancy activation/reserve gates and later cure/default processing remain open. Phase 05 accepts only full on-time installments strictly before the earliest unpaid deadline and records protected enrollment refund liabilities; actual refund transfers remain later work;
-- combined administrator/operator handover, single-assessor/guardian replacement, three-account separation, pending proposal cancellation/replacement without expiry, and native authorization without an extra contract-level multisignature requirement are confirmed. The guardian may pause and resume new enrollment while existing payment paths remain available. Emergency controls for outgoing payments remain unresolved;
-- permissionless vs keeper/operator deadline and payout calls, and any keeper incentive;
-- exact relayer/fee-forwarder configuration, transaction-fee cap, and how users authorize USDC network fees.
+Resolve the following before the behavior they affect:
+
+- partial-payment allocation within installment base/service-fee components and
+  ordering among penalties, daily fees, and loan interest; fractional-atomic
+  rounding/carry for 3% penalties and 1% daily fees, since the selected cumulative
+  interest rule does not itself settle those charge calculations;
+- exact daily-fee chargeable-day counting, cure/payment ordering at the day-90
+  timestamp, and interaction of recurring penalties with converted loan debt;
+- exact interest principal snapshots, first-charge equality, effect of repayment
+  within a started period, and period timing for later advances;
+- default-refund crystallization/settlement timing, handling when no next payout
+  exists, applicable service-fee deductions at each transition, and scarce-cash
+  priority across circles and queued default refunds. Deducting all future
+  scheduled service fees is not implicitly authorized;
+- any recovery/restoration after an already executed slot payout or default
+  refund, which must not duplicate member credit or slot payout;
+- permissions beyond keeper/admin fallback, outgoing-payment pause/resume roles
+  and scope, keeper incentives, and bounded deadline aggregation/batch design;
+- contingency withdrawal floor, surplus distribution, and relayer/fee-forwarder
+  selection, version, authorization, fee caps, and disclosures. Withdrawals and
+  fee sponsorship may remain disabled while these later decisions are deferred.
 
 Record decisions in versioned protocol parameters and user-facing terms before deployment. Changes to circle economics should only apply to circles created after the change.
 
