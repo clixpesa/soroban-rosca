@@ -11,8 +11,8 @@ following [decision 0023](decisions/0023-charge-loan-repayment-allocation.md),
 [decision 0021](decisions/0021-payment-allocation-charge-boundaries.md), and
 [decision 0020](decisions/0020-deadline-funding-default-policy.md).
 The financial lifecycle policies below are confirmed directions for subsequent
-implementation; the current contract capability boundary is the bounded Phase 06
-scope recorded in [status](status.md).
+implementation. Phases 07–15 now implement and locally exercise the lifecycle;
+see [status](status.md) for actual evidence and remaining release gates.
 
 ## 1. Purpose and product model
 
@@ -405,7 +405,7 @@ This allocation neither activates the circle nor executes a payout. Every
 collection still identifies its member and period, records its actual paid
 amount separately from subsidies, and preserves nominal-month reservations.
 
-**Phase 06 implementation boundary (2026-11-07):**
+**Historical Phase 06 implementation boundary (2026-11-07):**
 
 The current operator may finalize eligible enrollment at or after cutoff,
 snapshot actual members and at most two pool-owned vacancy schedules, and
@@ -767,15 +767,33 @@ Emit indexed events for circle creation/fill, membership, attestation changes (w
 6. Deploy to Testnet with Circle's official Testnet USDC configuration, verify the derived token/SAC contract, test wallet authorization/trustline flows, and run the complete circle lifecycle with test assets.
 7. Run the same release candidate with Mainnet parameters and a read-only deployment rehearsal. Independently verify WASM hash, constructor/init args, asset contract, and role addresses before Mainnet deployment.
 
+### Confirmed deployment architecture (2026-11-07)
+
+The user selected a compact public ABI while retaining one financial-policy core,
+then authorized a separate reserve/contingency contract if the WASM limit still
+required it. The fresh Testnet release uses that pair. The core owns immutable
+schedules, permissions and all lifecycle decisions; the reserve holds controlled
+USDC and the reconciled cash ledger. Its constructor permanently binds the future
+core address and the reviewed USDC SAC. Only that core can receive, reclassify or
+send recorded funds. The reserve introduces no administrator withdrawal, upgrade,
+recipient discretion or new financial policy. All controlled cash is held there,
+with contributions, refunds, payout backing and free pool cash still separate.
+
+Derive both contract IDs from the reviewed deployer and distinct public salts.
+Deploy the reserve first with the future core ID, then deploy the core with that
+reserve ID. Both artifacts and the public ABI sidecars are one release unit.
+There is no migration from earlier storage. See
+[decision 0035](decisions/0035-phase-15-compact-release.md).
+
 ## 9. Testnet and Mainnet release plan
 
 ### Testnet
 
 - Use Stellar Testnet and the official Circle USDC Testnet asset; derive/verify the Soroban token contract address for the network rather than copying a contract ID between networks.
-- Create separate Testnet deployer, operator, assessor, treasury, and relayer identities. Use test credentials only.
+- Use three distinct Testnet role accounts: combined administrator/operator, assessor, and guardian. A separate deployer is optional. Treasury, relayer, upgrade and outgoing pause powers remain unavailable. Use test credentials only.
 - Seed all nine launch circles and exercise each duration, slot schedule, cutoff, payout date, February rollover, refund, reward, cure, suspension, pool advance, and loan path.
 - Confirm unauthorized callers cannot create circles, change roles, submit attestations, withdraw protected funds, or alter locked terms.
-- Verify transaction sponsorship and USDC fee-forwarding limits independently from RoSCA fees.
+- Transaction sponsorship and USDC fee forwarding remain outside the initial release; enabling either requires separate review and policy.
 - Run a full simulated circle for every duration, plus edge cases for partial USDC atomic units and insufficient contingency balance. Test that underfunded payout is rejected and the aggregate top-up alert includes all due circles.
 
 ### Mainnet readiness and deployment
@@ -836,7 +854,11 @@ and no additional 48-hour wait. Existing blocked-group assignments and protected
 cash remain intact. The no-future-group refund-route question is resolved.
 These are policy confirmations, not implementation. Earlier role, assessment,
 capacity, enrollment, calendar, and protected-refund rules remain in force.
-Phase 05 code still accepts its narrower full/strictly-before-deadline payments.
+Phase 07 supersedes the historical payment boundary with cumulative partial
+payments through the deadline inclusive. Phases 08–13 implement arrears,
+funding, payouts, formal default, loans and fixed refund funding groups.
+Formal-default payout restoration remains unavailable; an exact-day-90 full
+cure prevents conversion. See status for verification and release limits.
 
 The lifecycle-policy questions tracked in decisions 0020–0024 are now resolved
 for the confirmed scope. This closes that policy backlog, not the implementation,

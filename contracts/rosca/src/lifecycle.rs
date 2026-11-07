@@ -1,24 +1,25 @@
 //! Eligible cutoff finalization and release of actual member escrow.
 //! Activation neither funds vacant positions nor executes any slot payout.
 
-use soroban_sdk::{contractevent, contracttype, Address, BytesN, Env, Map};
+use soroban_sdk::IntoVal;
+use soroban_sdk::{contracttype, Address, BytesN, Env, Map};
 
 use crate::{circle, enrollment, reserve, schedule, Error, SlotEnrollment};
 
-/// Immutable pool-owned vacancy schedule. Each period needs the full base
-/// contribution, without self-paid service fees, rewards, or borrower debt.
-#[contracttype]
+// Immutable pool-owned vacancy schedule. Each period needs the full base
+// contribution, without self-paid service fees, rewards, or borrower debt.
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PoolPosition {
     pub slot: u32,
     pub payout_period: u32,
     pub payout_amount: i128,
     pub scheduled_funding: Map<u32, i128>,
-}
+}}
 
-/// Finalized actual membership and vacancies, separate from catalogue terms.
-/// Funding figures are a historical activation snapshot, not a current balance.
-#[contracttype]
+// Finalized actual membership and vacancies, separate from catalogue terms.
+// Funding figures are a historical activation snapshot, not a current balance.
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CircleActivation {
     pub circle_id: BytesN<32>,
@@ -29,7 +30,7 @@ pub struct CircleActivation {
     pub pool_positions: Map<u32, PoolPosition>,
     pub released_member_cash: i128,
     pub pending_rewards: Map<u32, i128>,
-}
+}}
 
 #[contracttype]
 #[derive(Clone)]
@@ -37,24 +38,39 @@ enum StorageKey {
     Activation(BytesN<32>),
 }
 
-#[contractevent]
 pub struct CircleActivated {
-    #[topic]
     pub circle_id: BytesN<32>,
     pub by: Address,
     pub join_cutoff: u64,
     pub activated_at: u64,
     pub enrolled_members: u32,
-    pub pool_positions: Map<u32, PoolPosition>,
+    pub pool_positions: soroban_sdk::Val,
     pub released_member_cash: i128,
-    pub pending_rewards: Map<u32, i128>,
+    pub pending_rewards: soroban_sdk::Val,
+}
+impl CircleActivated {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "circle_activated",
+            soroban_sdk::vec![env, soroban_sdk::IntoVal::into_val(&self.circle_id, env)],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.by, env),
+                soroban_sdk::IntoVal::into_val(&self.join_cutoff, env),
+                soroban_sdk::IntoVal::into_val(&self.activated_at, env),
+                soroban_sdk::IntoVal::into_val(&self.enrolled_members, env),
+                soroban_sdk::IntoVal::into_val(&self.pool_positions, env),
+                soroban_sdk::IntoVal::into_val(&self.released_member_cash, env),
+                soroban_sdk::IntoVal::into_val(&self.pending_rewards, env)
+            ],
+        );
+    }
 }
 
-#[contractevent]
 pub struct EnrollmentEscrowReleased {
-    #[topic]
     pub enrollment_id: BytesN<32>,
-    #[topic]
+
     pub circle_id: BytesN<32>,
     pub member_cash: i128,
     pub payout_cash: i128,
@@ -62,11 +78,32 @@ pub struct EnrollmentEscrowReleased {
     pub pending_rewards: i128,
     pub released_at: u64,
 }
+impl EnrollmentEscrowReleased {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "enrollment_escrow_released",
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.enrollment_id, env),
+                soroban_sdk::IntoVal::into_val(&self.circle_id, env)
+            ],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.member_cash, env),
+                soroban_sdk::IntoVal::into_val(&self.payout_cash, env),
+                soroban_sdk::IntoVal::into_val(&self.collected_fees, env),
+                soroban_sdk::IntoVal::into_val(&self.pending_rewards, env),
+                soroban_sdk::IntoVal::into_val(&self.released_at, env)
+            ],
+        );
+    }
+}
 
-/// Current administrator/operator finalizes once, at or after stored cutoff.
-/// The at-most-twelve actual enrollments and their at-most-twelve obligations bound
-/// this operation. No reserve buffer, assessment renewal, or future prefunding
-/// is required. Exit/cancellation liabilities remain entirely in refund escrow.
+// Current administrator/operator finalizes once, at or after stored cutoff.
+// The at-most-twelve actual enrollments and their at-most-twelve obligations bound
+// this operation. No reserve buffer, assessment renewal, or future prefunding
+// is required. Exit/cancellation liabilities remain entirely in refund escrow.
 pub fn activate(env: &Env, circle_id: BytesN<32>) -> Result<CircleActivation, Error> {
     circle::operator(env)?.require_auth();
     activate_authorized(env, circle_id)
@@ -208,9 +245,9 @@ pub(crate) fn activate_authorized(
         join_cutoff: activation.join_cutoff,
         activated_at: now,
         enrolled_members: roster.slots.len(),
-        pool_positions,
+        pool_positions: (pool_positions).into_val(env),
         released_member_cash,
-        pending_rewards: activation.pending_rewards.clone(),
+        pending_rewards: (activation.pending_rewards.clone()).into_val(env),
     }
     .publish(env);
     Ok(activation)

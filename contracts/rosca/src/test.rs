@@ -15,6 +15,7 @@ pub struct TestToken;
 #[derive(Clone)]
 enum TokenKey {
     Balance(Address),
+    FailAfterDebit,
 }
 
 #[contractimpl]
@@ -34,6 +35,11 @@ impl TestToken {
             .instance()
             .set(&TokenKey::Balance(owner), &(balance + amount));
     }
+    pub fn fail_after_debit(env: Env, enabled: bool) {
+        env.storage()
+            .instance()
+            .set(&TokenKey::FailAfterDebit, &enabled);
+    }
     pub fn transfer(env: Env, from: Address, to: MuxedAddress, amount: i128) {
         from.require_auth();
         let to = to.address();
@@ -43,6 +49,11 @@ impl TestToken {
         env.storage()
             .instance()
             .set(&TokenKey::Balance(from), &(before - amount));
+        assert!(!env
+            .storage()
+            .instance()
+            .get::<_, bool>(&TokenKey::FailAfterDebit)
+            .unwrap_or(false));
         let recipient = Self::balance(env.clone(), to.clone());
         env.storage()
             .instance()
@@ -55,12 +66,27 @@ pub(crate) struct Fixture {
     pub env: Env,
     pub contract: Address,
     pub token: Address,
+    pub vault: Address,
     pub operator: Address,
     pub circle: BytesN<32>,
 }
 
 impl Fixture {
     pub fn new() -> Self {
+        extern crate std;
+        Self::new_config(
+            6,
+            CalendarDate {
+                year: 2026,
+                month: 11,
+                day: 1,
+            },
+            std::env::var_os("ROSCA_TEST_RELEASE_WASM").is_some(),
+        )
+    }
+    pub fn new_config(duration: u32, cohort: CalendarDate, wasm: bool) -> Self {
+        extern crate std;
+        let wasm = wasm || std::env::var_os("ROSCA_TEST_RELEASE_WASM").is_some();
         let env = Env::default();
         env.mock_all_auths();
         let network = env
@@ -71,14 +97,8 @@ impl Fixture {
             ))
             .to_bytes();
         env.ledger().set_network_id(network.to_array());
-        env.ledger().set_timestamp(
-            calendar::timestamp(&CalendarDate {
-                year: 2026,
-                month: 11,
-                day: 1,
-            })
-            .unwrap(),
-        );
+        env.ledger()
+            .set_timestamp(calendar::timestamp(&cohort).unwrap());
         let issuer = Address::from_str(
             &env,
             "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
@@ -93,26 +113,48 @@ impl Fixture {
         let operator = Address::generate(&env);
         let assessor = Address::generate(&env);
         let guardian = Address::generate(&env);
-        let contract = env.register(
-            RoscaContract,
-            (
-                operator.clone(),
-                assessor.clone(),
-                guardian.clone(),
-                token.clone(),
-            ),
+        let contract = Address::generate(&env);
+        let vault = if wasm {
+            extern crate std;
+            let bytes = std::fs::read(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../target/wasm32v1-none/release/rosca_reserve.wasm"
+            ))
+            .unwrap();
+            assert!(bytes.len() <= 131072);
+            env.register(bytes.as_slice(), (contract.clone(), token.clone()))
+        } else {
+            env.register(
+                rosca_reserve::ReserveContract,
+                (contract.clone(), token.clone()),
+            )
+        };
+        let args = (
+            operator.clone(),
+            assessor.clone(),
+            guardian.clone(),
+            token.clone(),
+            vault.clone(),
         );
+        if wasm {
+            extern crate std;
+            let bytes = std::fs::read(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../target/wasm32v1-none/release/rosca.wasm"
+            ))
+            .unwrap();
+            assert!(bytes.len() <= 131072);
+            env.register_at(&contract, bytes.as_slice(), args);
+        } else {
+            env.register_at(&contract, RoscaContract, args);
+        }
         let circle = BytesN::from_array(&env, &[1; 32]);
         RoscaContractClient::new(&env, &contract).create_circle(
             &circle,
             &CircleRequest {
-                duration_months: 6,
+                duration_months: duration,
                 payout_amount: 180 * UNIT,
-                cohort: CalendarDate {
-                    year: 2026,
-                    month: 11,
-                    day: 1,
-                },
+                cohort,
             },
         );
         TestTokenClient::new(&env, &token).mint(&operator, &(1_000_000 * UNIT));
@@ -120,6 +162,7 @@ impl Fixture {
             env,
             contract,
             token,
+            vault,
             operator,
             circle,
         }
@@ -131,7 +174,18 @@ impl Fixture {
         BytesN::from_array(&self.env, &[byte; 32])
     }
     pub fn join(&self, slot: u32, byte: u8) -> (Address, BytesN<32>) {
+        self.join_circle(self.circle.clone(), slot, byte)
+    }
+    pub fn join_circle(&self, circle_id: BytesN<32>, slot: u32, byte: u8) -> (Address, BytesN<32>) {
         let member = Address::generate(&self.env);
+        if slot == 1 {
+            // This fixture explicitly starts slot 1 with two prior completions.
+            self.env.as_contract(&self.contract, || {
+                let mut profile = enrollment::profile(&self.env, member.clone()).unwrap();
+                profile.completed_circles = 2;
+                enrollment::save_profile(&self.env, &profile).unwrap();
+            });
+        }
         let now = self.env.ledger().timestamp();
         self.client().submit_assessment(&AssessmentRequest {
             member: member.clone(),
@@ -149,7 +203,7 @@ impl Fixture {
         self.client().join(
             &id,
             &JoinRequest {
-                circle_id: self.circle.clone(),
+                circle_id,
                 member: member.clone(),
                 slot,
                 accept_binding: false,
@@ -207,7 +261,7 @@ fn partial_payment_retry_and_component_reconciliation() {
             .try_pay_installment(&f.id(20), &enrollment, &1, &UNIT),
         Err(Ok(Error::PaymentConflict))
     );
-    assert!(!f.client().enrollment(&enrollment).payments.contains_key(1));
+    assert!(!f.client().obligation(&enrollment, &1).deadline_cleared);
     assert_eq!(f.client().member_profile(&member).unpaid_deadlines.len(), 6);
     f.client().contribute(&enrollment, &1);
     let obligation = f.client().obligation(&enrollment, &1);

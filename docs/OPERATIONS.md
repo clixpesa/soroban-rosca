@@ -39,6 +39,8 @@ artifact and export its actual interface locally:
 ```sh
 python3 scripts/ops/rosca_ops.py manifest \
   --wasm target/wasm32v1-none/release/rosca.wasm \
+  --reserve-wasm target/wasm32v1-none/release/rosca_reserve.wasm \
+  --roles config/testnet-roles.json --namespace rehearsal-1 \
   --commit REVIEWED_COMMIT_SHA > /tmp/rosca-testnet-manifest.json
 
 stellar contract info interface \
@@ -46,28 +48,35 @@ stellar contract info interface \
   --output json > /tmp/rosca-interface.json
 ```
 
-Fill the public role/deployer addresses in the manifest. It intentionally starts
-without selected accounts or a contract ID. The
-[template](../config/testnet-manifest.template.json) records the deployment and
-authorization fields. Compare the hash, constructor arguments and exact deployment
-salt before the separately authorized deployment. `deploy-draft` validates the
-artifact and emits argv containing `--build-only`:
+The public role inventory supplies three distinct accounts and the deployer.
+The manifest derives both contract IDs from that deployer and separate public
+salts. Review both SHA-256 hashes, constructor arguments and salts. IDs can be
+cross-checked offline with `stellar contract id wasm`. They are expected addresses,
+not evidence of deployed contracts. The schema-2 manifest supports the immutable
+pair only; schema 1 remains readable for historical operator journals.
 
 ```sh
 python3 scripts/ops/rosca_ops.py deploy-draft \
   --manifest /tmp/rosca-testnet-manifest.json \
   --wasm target/wasm32v1-none/release/rosca.wasm \
-  --salt REVIEWED_64_HEX_CHARACTERS
+  --reserve-wasm target/wasm32v1-none/release/rosca_reserve.wasm
 ```
 
-Inspect the emitted argv as individual arguments. Execute it only in the external
-operator environment after the specific deployment is approved. `--build-only`
-does not submit. The CLI's public account source prevents this draft from carrying
-a signing key. The external signing process must obtain the required account and
-Soroban authorization signatures, preserve resource bounds and network binding,
-and confirm the transaction result. After deployment, record the transaction ID,
-contract ID, observed artifact hash, `asset()` and `roles()` results. Populate
-`contract_id` in the manifest; subsequent tool commands require it.
+This validates both hashes and emits an unsigned upload and an unsigned create
+command for each contract, all `--build-only` with `--optimize=false`. An unsigned
+create does not upload code. In order: upload reserve code, create the reserve
+bound to the future core and USDC, upload core code, then create the core bound
+to that reserve, USDC and role accounts. Build/preflight each next transaction
+after the previous one settles so its sequence is current. The core constructor verifies the reserve
+binding and empty ledger. Use the external operator environment only after the
+specific deployment is approved. Public account sources keep signing material
+out of drafts. External simulation must check live protocol compatibility and
+obtain actual account/Soroban authorization signatures before submission.
+
+After deployment, record both transaction IDs, observed contract IDs and code
+hashes. Verify reserve `binding`, core `asset`, `roles`, `reserve_address`, and
+`custody` using the reviewed ABI. All controlled USDC resides at the reserve
+address. Direct tokens do not become credited reserve without `top_up` receipts.
 
 CLI flag behavior was inspected in installed Stellar CLI 28.1.0 help. The
 official [transaction simulation guide](https://github.com/stellar/stellar-docs/blob/main/docs/build/guides/transactions/simulateTransaction-Deep-Dive.mdx)
@@ -85,7 +94,8 @@ advance preparation; a faucet request is not a pool top-up. Only an actual
 authorized `top_up` receipt credits reserve cash. Do not substitute Mainnet assets.
 
 Choose a cohort whose join cutoff has not elapsed and compare every proposed
-calendar against `calendar()` from the exact release. Draft nine requests:
+calendar against the pure Rust calendar helper and stored `circle` rounds from
+the exact release. Draft nine requests:
 
 ```sh
 python3 scripts/ops/rosca_ops.py seed \
@@ -96,7 +106,7 @@ python3 scripts/ops/rosca_ops.py seed \
 This produces $180/$240/$300 for 6/10/12 months. IDs are deterministic for the
 network, contract, cohort and namespace. Reuse the same file for uncertain
 retries; a deliberate duplicate circle uses a different namespace. Drafts do
-not create any live circle. The actual contract calendar is authoritative.
+not create any live circle. The stored circle calendar is authoritative.
 
 For a filled circle's successor, select the next cohort strictly after its cohort
 whose joining cutoff remains open at the **observed ledger time**:
@@ -314,3 +324,26 @@ Maintain all historical retry identities and outstanding liabilities. Restoring 
 archived entry through simulation/restoration precedes using it; archival is not
 permission to recreate a financial identity. Retain an offchain inventory of
 maintenance keys from creation events and complete onchain index pages.
+
+## Compact ABI reads and responses
+
+Use the friendly aliases in `config/abi-aliases.json` with `request`, including
+`roles`, `obligation`, `funding_status` and the `extend_*` maintenance operations.
+The tool validates their names/arguments against the exact exported release
+interface, then emits the tagged ScVal request automatically. Do not call removed
+quote entry points. Decode raw CLI response JSON with:
+
+```sh
+python3 scripts/ops/rosca_ops.py decode --function circle --input /tmp/rosca-circle-raw.json
+```
+
+Keep USDC amounts as integer atomic-unit strings. The pinned CLI's Val encoding
+is documented by its [primary parser source](https://github.com/stellar/stellar-cli/blob/v28.1.0/cmd/crates/soroban-spec-tools/src/lib.rs).
+Distribute the schema sidecars with both WASMs. A missing schema or malformed
+positional record is an error, never a reason to guess an account or amount.
+
+The pinned CLI's [deployment implementation](https://github.com/stellar/stellar-cli/blob/v28.1.0/cmd/soroban-cli/src/commands/contract/deploy/wasm.rs)
+skips upload when `--build-only` is present; the separate upload drafts are
+therefore required. Both commands use public account sources and preserve the
+reviewed file hashes. A build-only result is unsimulated transaction XDR, not an
+approval or signature; preflight, assembly and actual signing remain external.

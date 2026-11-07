@@ -10,13 +10,13 @@ use soroban_sdk::contracttype;
 
 use crate::{Error, Installment};
 
-/// Detached accounting readout, in seven-decimal USDC atomic units.
-///
-/// Only the four funded cash buckets participate in the controlled-cash
-/// equality. Receivables are noncash claims; collected fees and funded rewards
-/// are cumulative audit counters, rather than additional cash balances.
-/// Pool-funded discounts are excluded from actual-member-payment refund credit.
-/// Reserved reward cash earmarks discount funding, not a separate member payment.
+// Detached accounting readout, in seven-decimal USDC atomic units.
+//
+// Only the four funded cash buckets participate in the controlled-cash
+// equality. Receivables are noncash claims; collected fees and funded rewards
+// are cumulative audit counters, rather than additional cash balances.
+// Pool-funded discounts are excluded from actual-member-payment refund credit.
+// Reserved reward cash earmarks discount funding, not a separate member payment.
 #[contracttype]
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct AccountingSnapshot {
@@ -31,32 +31,32 @@ pub struct AccountingSnapshot {
     pub rewards_funded: i128,
 }
 
-/// Immutable arithmetic ledger with private balances.
-///
-/// Every operation returns a replacement ledger; an error leaves the original
-/// untouched. Cash receipts are assumptions supplied by a future caller, not
-/// proof that the contract controls the corresponding tokens.
+// Immutable arithmetic ledger with private balances.
+//
+// Every operation returns a replacement ledger; an error leaves the original
+// untouched. Cash receipts are assumptions supplied by a future caller, not
+// proof that the contract controls the corresponding tokens.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Ledger {
     balances: AccountingSnapshot,
 }
 
 impl Ledger {
-    /// Restore only contract-owned bookkeeping and check it before use.
-    /// No exported entry point accepts a caller-supplied snapshot.
+    // Restore only contract-owned bookkeeping and check it before use.
+    // No exported entry point accepts a caller-supplied snapshot.
     pub(crate) fn from_snapshot(balances: AccountingSnapshot) -> Result<Self, Error> {
         let ledger = Self { balances };
         ledger.reconcile()?;
         Ok(ledger)
     }
 
-    /// Return a detached readout. Editing it cannot change this ledger.
+    // Return a detached readout. Editing it cannot change this ledger.
     pub fn snapshot(&self) -> AccountingSnapshot {
         self.balances.clone()
     }
 
-    /// Check nonnegative balances and the funded-cash equality.
-    /// This checks bookkeeping only, without consulting an actual token balance.
+    // Check nonnegative balances and the funded-cash equality.
+    // This checks bookkeeping only, without consulting an actual token balance.
     pub fn reconcile(&self) -> Result<(), Error> {
         let balances = &self.balances;
         if [
@@ -85,7 +85,7 @@ impl Ledger {
         Ok(())
     }
 
-    /// Book actual incoming reserve cash without creating member credit.
+    // Book actual incoming reserve cash without creating member credit.
     pub fn top_up(&self, amount: i128) -> Result<Self, Error> {
         self.reconcile()?;
         positive(amount)?;
@@ -95,8 +95,8 @@ impl Ledger {
         next.finish()
     }
 
-    /// Receive actual partial member components, including a zero-principal
-    /// rounding increment. Identity and cumulative allocation belong to caller.
+    // Receive actual partial member components, including a zero-principal
+    // rounding increment. Identity and cumulative allocation belong to caller.
     pub(crate) fn receive_components(
         &self,
         principal: i128,
@@ -121,7 +121,7 @@ impl Ledger {
         next.finish()
     }
 
-    /// Release identified actual escrow components once refund rights end.
+    // Release identified actual escrow components once refund rights end.
     pub(crate) fn release_components(&self, principal: i128, fee: i128) -> Result<Self, Error> {
         self.reconcile()?;
         if principal < 0 || fee < 0 {
@@ -140,12 +140,12 @@ impl Ledger {
         next.finish()
     }
 
-    /// Receive one full installment while its actual member payment is refundable.
-    ///
-    /// All received cash, including the fee component, remains refund-reserved.
-    /// This neither consumes a pool-funded discount nor recognizes collected
-    /// fees or funded rewards. The caller must bind the receipt to one unpaid
-    /// member installment and establish the actual authorized token receipt.
+    // Receive one full installment while its actual member payment is refundable.
+    //
+    // All received cash, including the fee component, remains refund-reserved.
+    // This neither consumes a pool-funded discount nor recognizes collected
+    // fees or funded rewards. The caller must bind the receipt to one unpaid
+    // member installment and establish the actual authorized token receipt.
     pub fn escrow_installment(&self, installment: &Installment) -> Result<Self, Error> {
         self.reconcile()?;
         validate_installment(installment)?;
@@ -161,13 +161,13 @@ impl Ledger {
         next.finish()
     }
 
-    /// Reclassify a previously escrowed full installment after refunds cease.
-    ///
-    /// No tokens are received here: controlled cash stays unchanged. The exact
-    /// member amount leaves refund reserve, while base payout funding, collected
-    /// fees, and any pool subsidy follow the regular installment allocation.
-    /// The caller must prove that this installment's escrow is still present,
-    /// that its enrollment refund rights ended, and that release occurs once.
+    // Reclassify a previously escrowed full installment after refunds cease.
+    //
+    // No tokens are received here: controlled cash stays unchanged. The exact
+    // member amount leaves refund reserve, while base payout funding, collected
+    // fees, and any pool subsidy follow the regular installment allocation.
+    // The caller must prove that this installment's escrow is still present,
+    // that its enrollment refund rights ended, and that release occurs once.
     pub fn release_escrowed_installment(&self, installment: &Installment) -> Result<Self, Error> {
         self.reconcile()?;
         validate_installment(installment)?;
@@ -193,14 +193,14 @@ impl Ledger {
         next.finish()
     }
 
-    /// Release only the cash actually paid by a member after enrollment refunds
-    /// cease. Scheduled pool-funded discounts remain a separate funding need.
-    ///
-    /// Controlled cash stays unchanged. Member-funded contribution principal
-    /// enters payout cash and collected fees enter pool cash. This never consumes
-    /// reserve liquidity or reports an unfunded discount as funded. The caller
-    /// must release the identified installment's escrow only once and retain its
-    /// scheduled reward requirement for later fully funded deadline processing.
+    // Release only the cash actually paid by a member after enrollment refunds
+    // cease. Scheduled pool-funded discounts remain a separate funding need.
+    //
+    // Controlled cash stays unchanged. Member-funded contribution principal
+    // enters payout cash and collected fees enter pool cash. This never consumes
+    // reserve liquidity or reports an unfunded discount as funded. The caller
+    // must release the identified installment's escrow only once and retain its
+    // scheduled reward requirement for later fully funded deadline processing.
     pub fn release_member_escrow(&self, installment: &Installment) -> Result<Self, Error> {
         self.reconcile()?;
         validate_installment(installment)?;
@@ -221,11 +221,11 @@ impl Ledger {
         next.finish()
     }
 
-    /// Book an actual outgoing payment of already-reserved refund cash.
-    ///
-    /// This does not determine eligibility or a recipient and cannot substitute
-    /// for a successful token transfer. The caller must consume the matching
-    /// member refund liability once and transfer exactly this reserved amount.
+    // Book an actual outgoing payment of already-reserved refund cash.
+    //
+    // This does not determine eligibility or a recipient and cannot substitute
+    // for a successful token transfer. The caller must consume the matching
+    // member refund liability once and transfer exactly this reserved amount.
     pub fn settle_reserved_refund(&self, amount: i128) -> Result<Self, Error> {
         self.reconcile()?;
         positive(amount)?;
@@ -239,13 +239,13 @@ impl Ledger {
         next.finish()
     }
 
-    /// Book one complete, previously unfunded regular member payment.
-    ///
-    /// The member's cash and the scheduled pool subsidy fund the base payout
-    /// amount; collected service fees enter pool cash. Pool-funded rewards are
-    /// recorded separately and excluded from member-paid refund credit.
-    /// The caller must reject partial payments, duplicate payments, and using
-    /// this operation for an installment already covered by an advance.
+    // Book one complete, previously unfunded regular member payment.
+    //
+    // The member's cash and the scheduled pool subsidy fund the base payout
+    // amount; collected service fees enter pool cash. Pool-funded rewards are
+    // recorded separately and excluded from member-paid refund credit.
+    // The caller must reject partial payments, duplicate payments, and using
+    // this operation for an installment already covered by an advance.
     pub fn fund_installment(&self, installment: &Installment) -> Result<Self, Error> {
         self.reconcile()?;
         validate_installment(installment)?;
@@ -265,13 +265,13 @@ impl Ledger {
         next.finish()
     }
 
-    /// Book a complete member payment without requiring the pool subsidy now.
-    ///
-    /// Only actual member cash enters controlled cash: contribution principal
-    /// funds payouts, while the embedded fee enters pool cash. The caller must
-    /// retain any scheduled reward as an unfunded requirement, without borrower
-    /// debt or member-paid refund credit, until a later funding operation.
-    /// Reject duplicate or already-covered installments before using this path.
+    // Book a complete member payment without requiring the pool subsidy now.
+    //
+    // Only actual member cash enters controlled cash: contribution principal
+    // funds payouts, while the embedded fee enters pool cash. The caller must
+    // retain any scheduled reward as an unfunded requirement, without borrower
+    // debt or member-paid refund credit, until a later funding operation.
+    // Reject duplicate or already-covered installments before using this path.
     pub fn fund_member_installment(&self, installment: &Installment) -> Result<Self, Error> {
         self.reconcile()?;
         validate_installment(installment)?;
@@ -287,14 +287,14 @@ impl Ledger {
         next.finish()
     }
 
-    /// Book complete pool coverage of one previously unfunded installment.
-    ///
-    /// Pool cash funds the base payout amount. The scheduled member pay-in
-    /// remains owed through a payout-funding advance receivable and a separate
-    /// unpaid fee receivable; the scheduled subsidy adds no member debt.
-    /// No service fee is collected and no member-paid refund credit is created.
-    /// The caller must reject installments already member-funded or covered and
-    /// persist the unique installment record atomically with this replacement.
+    // Book complete pool coverage of one previously unfunded installment.
+    //
+    // Pool cash funds the base payout amount. The scheduled member pay-in
+    // remains owed through a payout-funding advance receivable and a separate
+    // unpaid fee receivable; the scheduled subsidy adds no member debt.
+    // No service fee is collected and no member-paid refund credit is created.
+    // The caller must reject installments already member-funded or covered and
+    // persist the unique installment record atomically with this replacement.
     pub fn cover_installment(&self, installment: &Installment) -> Result<Self, Error> {
         self.reconcile()?;
         validate_installment(installment)?;
@@ -314,11 +314,11 @@ impl Ledger {
         next.finish()
     }
 
-    /// Reallocate pool cash to payout funding and record an equal receivable.
-    ///
-    /// The caller must determine the permitted coverage amount and record its
-    /// unique installment. This neither collects an unpaid service fee nor
-    /// creates member-paid refund credit.
+    // Reallocate pool cash to payout funding and record an equal receivable.
+    //
+    // The caller must determine the permitted coverage amount and record its
+    // unique installment. This neither collects an unpaid service fee nor
+    // creates member-paid refund credit.
     pub fn advance_to_payout(&self, amount: i128) -> Result<Self, Error> {
         self.reconcile()?;
         positive(amount)?;
@@ -333,8 +333,8 @@ impl Ledger {
         next.finish()
     }
 
-    /// Fund a payout subsidy from pool cash without creating member debt.
-    /// This never creates member-paid refund credit or a separate reward payment.
+    // Fund a payout subsidy from pool cash without creating member debt.
+    // This never creates member-paid refund credit or a separate reward payment.
     pub fn apply_reward(&self, amount: i128) -> Result<Self, Error> {
         self.reconcile()?;
         positive(amount)?;
@@ -349,8 +349,8 @@ impl Ledger {
         next.finish()
     }
 
-    /// Record a scheduled service fee still owed, without fabricating cash.
-    /// The caller must prevent recording the same fee more than once.
+    // Record a scheduled service fee still owed, without fabricating cash.
+    // The caller must prevent recording the same fee more than once.
     pub fn record_unpaid_fee(&self, amount: i128) -> Result<Self, Error> {
         self.reconcile()?;
         positive(amount)?;
@@ -359,8 +359,8 @@ impl Ledger {
         next.finish()
     }
 
-    /// Receive actual advance-recovery cash into the pool.
-    /// The existing payout funding remains unchanged, avoiding double funding.
+    // Receive actual advance-recovery cash into the pool.
+    // The existing payout funding remains unchanged, avoiding double funding.
     pub fn recover_advance(&self, amount: i128) -> Result<Self, Error> {
         self.reconcile()?;
         positive(amount)?;
@@ -375,8 +375,8 @@ impl Ledger {
         next.finish()
     }
 
-    /// Receive an already-recorded service fee as actual pool cash.
-    /// Fee collection is counted once, at receipt rather than at coverage.
+    // Receive an already-recorded service fee as actual pool cash.
+    // Fee collection is counted once, at receipt rather than at coverage.
     pub fn collect_fee_receivable(&self, amount: i128) -> Result<Self, Error> {
         self.reconcile()?;
         positive(amount)?;
@@ -393,7 +393,7 @@ impl Ledger {
         next.finish()
     }
 
-    /// Reclassify real pool cash for a vacancy or replaced slot, without debt.
+    // Reclassify real pool cash for a vacancy or replaced slot, without debt.
     pub(crate) fn move_pool_to_payout(&self, amount: i128) -> Result<Self, Error> {
         self.reconcile()?;
         positive(amount)?;

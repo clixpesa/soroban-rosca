@@ -2,7 +2,7 @@ use soroban_sdk::contracttype;
 
 use crate::{schedule, Error};
 
-/// Read-only postings for a fully paid regular installment.
+// Read-only postings for a fully paid regular installment.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PaymentFunding {
@@ -12,8 +12,8 @@ pub struct PaymentFunding {
     pub reward_from_pool: i128,
 }
 
-/// Read-only postings for complete pool coverage of an unpaid installment.
-/// Receivables are noncash assets, never additional spendable reserve.
+// Read-only postings for complete pool coverage of an unpaid installment.
+// Receivables are noncash assets, never additional spendable reserve.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CoverageFunding {
@@ -25,8 +25,8 @@ pub struct CoverageFunding {
     pub member_debt: i128,
 }
 
-/// Alternative funding paths for one period; they must never both fund it.
-/// This quote does not establish payment/default status or create refund credit.
+// Alternative funding paths for one period; they must never both fund it.
+// This quote does not establish payment/default status or create refund credit.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FundingQuote {

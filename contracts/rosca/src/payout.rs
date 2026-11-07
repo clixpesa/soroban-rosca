@@ -1,6 +1,6 @@
 //! Stored, derived slot recipients and at-most-once whole-group settlement.
 use crate::{circle, groups, lifecycle, reserve, Error};
-use soroban_sdk::{contractevent, contracttype, Address, BytesN, Env};
+use soroban_sdk::{contracttype, Address, BytesN, Env};
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PayoutSettlement {
@@ -16,9 +16,7 @@ pub struct PayoutSettlement {
 enum Key {
     Payout(BytesN<32>, u32),
 }
-#[contractevent]
 pub struct PayoutExecuted {
-    #[topic]
     pub circle_id: BytesN<32>,
     pub period: u32,
     pub recipient: Option<Address>,
@@ -26,6 +24,24 @@ pub struct PayoutExecuted {
     pub scheduled_at: u64,
     pub executed_at: u64,
 }
+impl PayoutExecuted {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "payout_executed",
+            soroban_sdk::vec![env, soroban_sdk::IntoVal::into_val(&self.circle_id, env)],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.period, env),
+                soroban_sdk::IntoVal::into_val(&self.recipient, env),
+                soroban_sdk::IntoVal::into_val(&self.amount, env),
+                soroban_sdk::IntoVal::into_val(&self.scheduled_at, env),
+                soroban_sdk::IntoVal::into_val(&self.executed_at, env)
+            ],
+        );
+    }
+}
+
 pub fn get(env: &Env, circle_id: BytesN<32>, period: u32) -> Result<PayoutSettlement, Error> {
     env.storage()
         .persistent()

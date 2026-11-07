@@ -2,19 +2,20 @@
 //! Guardian controls affect new enrollment only; existing financial operations
 //! must not acquire a pause check merely because this flag exists.
 
-use soroban_sdk::{contractevent, contracttype, Address, BytesN, Env};
+use soroban_sdk::IntoVal;
+use soroban_sdk::{contracttype, Address, BytesN, Env};
 
 use crate::{circle, Error};
 
-/// One combined administrator/operator, with separate assessor and guardian.
-/// Administration and operation remain combined when that account changes.
-#[contracttype]
+// One combined administrator/operator, with separate assessor and guardian.
+// Administration and operation remain combined when that account changes.
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RoleConfig {
     pub administrator_operator: Address,
     pub assessor: Address,
     pub guardian: Address,
-}
+}}
 
 #[contracttype]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -32,8 +33,8 @@ pub enum HandoverStatus {
     Accepted,
 }
 
-/// An opaque ID permanently identifies one proposal, including terminal states.
-/// Pending proposals have no automatic expiry; cancellation/replacement is explicit.
+// An opaque ID permanently identifies one proposal, including terminal states.
+// Pending proposals have no automatic expiry; cancellation/replacement is explicit.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AdministratorHandover {
@@ -61,41 +62,91 @@ enum StorageKey {
     AccessHandover(BytesN<32>),
 }
 
-#[contractevent]
 pub struct RolesConfigured {
-    #[topic]
     pub administrator_operator: Address,
     pub assessor: Address,
     pub guardian: Address,
 }
+impl RolesConfigured {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "roles_configured",
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.administrator_operator, env)
+            ],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.assessor, env),
+                soroban_sdk::IntoVal::into_val(&self.guardian, env)
+            ],
+        );
+    }
+}
 
-#[contractevent]
 pub struct EnrollmentPauseChanged {
-    #[topic]
     pub guardian: Address,
     pub paused: bool,
 }
+impl EnrollmentPauseChanged {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "enrollment_pause_changed",
+            soroban_sdk::vec![env, soroban_sdk::IntoVal::into_val(&self.guardian, env)],
+            soroban_sdk::vec![env, soroban_sdk::IntoVal::into_val(&self.paused, env)],
+        );
+    }
+}
 
-#[contractevent]
 pub struct RoleHolderChanged {
-    #[topic]
-    pub role: OperationalRole,
+    pub role: soroban_sdk::Val,
     pub administrator: Address,
     pub previous: Address,
     pub replacement: Address,
 }
+impl RoleHolderChanged {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "role_holder_changed",
+            soroban_sdk::vec![env, soroban_sdk::IntoVal::into_val(&self.role, env)],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.administrator, env),
+                soroban_sdk::IntoVal::into_val(&self.previous, env),
+                soroban_sdk::IntoVal::into_val(&self.replacement, env)
+            ],
+        );
+    }
+}
 
-#[contractevent]
 pub struct AdministratorHandoverChanged {
-    #[topic]
     pub id: BytesN<32>,
     pub outgoing: Address,
     pub incoming: Address,
-    pub status: HandoverStatus,
+    pub status: soroban_sdk::Val,
     pub changed_at: u64,
 }
+impl AdministratorHandoverChanged {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "administrator_handover_changed",
+            soroban_sdk::vec![env, soroban_sdk::IntoVal::into_val(&self.id, env)],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.outgoing, env),
+                soroban_sdk::IntoVal::into_val(&self.incoming, env),
+                soroban_sdk::IntoVal::into_val(&self.status, env),
+                soroban_sdk::IntoVal::into_val(&self.changed_at, env)
+            ],
+        );
+    }
+}
 
-/// Constructor-only initialization after the existing operator is configured.
+// Constructor-only initialization after the existing operator is configured.
 pub fn initialize(env: &Env, assessor: Address, guardian: Address) -> Result<(), Error> {
     if env.storage().instance().has(&StorageKey::AccessRoles)
         || env
@@ -130,7 +181,7 @@ pub fn initialize(env: &Env, assessor: Address, guardian: Address) -> Result<(),
     Ok(())
 }
 
-/// Read-only: no missing configuration is replaced or implicitly initialized.
+// Read-only: no missing configuration is replaced or implicitly initialized.
 pub fn get(env: &Env) -> Result<RoleConfig, Error> {
     env.storage()
         .instance()
@@ -164,8 +215,8 @@ pub fn replace_guardian(
     )
 }
 
-/// Expected-current guards prevent a stale invocation from reversing a later
-/// replacement. An already-current replacement is an authenticated no-op.
+// Expected-current guards prevent a stale invocation from reversing a later
+// replacement. An already-current replacement is an authenticated no-op.
 fn replace_role(
     env: &Env,
     role: OperationalRole,
@@ -195,7 +246,7 @@ fn replace_role(
         .set(&StorageKey::AccessRoles, &config);
     extend_instance(env);
     RoleHolderChanged {
-        role,
+        role: (role).into_val(env),
         administrator: config.administrator_operator.clone(),
         previous,
         replacement,
@@ -204,8 +255,8 @@ fn replace_role(
     Ok(config)
 }
 
-/// A new ID supersedes any pending proposal. Reusing an existing ID only reads
-/// its exact historical proposal and cannot reinstate it or alter its recipient.
+// A new ID supersedes any pending proposal. Reusing an existing ID only reads
+// its exact historical proposal and cannot reinstate it or alter its recipient.
 pub fn propose_handover(
     env: &Env,
     id: BytesN<32>,
@@ -280,8 +331,8 @@ pub fn cancel_handover(env: &Env, id: BytesN<32>) -> Result<AdministratorHandove
     Ok(proposal)
 }
 
-/// Incoming authorization accepts the named pending proposal. Administration and
-/// circle/reserve operation change together through their single role source.
+// Incoming authorization accepts the named pending proposal. Administration and
+// circle/reserve operation change together through their single role source.
 pub fn accept_handover(
     env: &Env,
     id: BytesN<32>,
@@ -359,7 +410,7 @@ fn save_handover(env: &Env, proposal: &AdministratorHandover) {
         id: proposal.id.clone(),
         outgoing: proposal.outgoing.clone(),
         incoming: proposal.incoming.clone(),
-        status: proposal.status,
+        status: (proposal.status).into_val(env),
         changed_at: proposal.changed_at,
     }
     .publish(env);
@@ -387,7 +438,7 @@ fn validate_configuration(env: &Env, config: &RoleConfig) -> Result<(), Error> {
     Ok(())
 }
 
-/// Read-only: missing pause state fails rather than defaulting to unpaused.
+// Read-only: missing pause state fails rather than defaulting to unpaused.
 pub fn paused(env: &Env) -> Result<bool, Error> {
     env.storage()
         .instance()
@@ -395,8 +446,8 @@ pub fn paused(env: &Env) -> Result<bool, Error> {
         .ok_or(Error::NotInitialized)
 }
 
-/// Only the current guardian can pause or resume new enrollment.
-/// An identical retry still requires authorization and emits no duplicate event.
+// Only the current guardian can pause or resume new enrollment.
+// An identical retry still requires authorization and emits no duplicate event.
 pub fn set_paused(env: &Env, requested: bool) -> Result<(), Error> {
     let guardian = get(env)?.guardian;
     guardian.require_auth();
@@ -414,8 +465,8 @@ pub fn set_paused(env: &Env, requested: bool) -> Result<(), Error> {
     Ok(())
 }
 
-/// Join operations call this guard without applying it to payments,
-/// repayments, reserve top-ups, permitted exits, or refund settlement.
+// Join operations call this guard without applying it to payments,
+// repayments, reserve top-ups, permitted exits, or refund settlement.
 pub fn require_enrollment_open(env: &Env) -> Result<(), Error> {
     if paused(env)? {
         return Err(Error::EnrollmentPaused);

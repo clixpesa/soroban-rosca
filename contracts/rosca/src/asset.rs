@@ -4,9 +4,9 @@
 //! address from the reviewed issuer/asset and the actual network before making
 //! any call to the requested token. No SAC is deployed by this module.
 
+use soroban_sdk::IntoVal;
 use soroban_sdk::{
-    contractevent, contracttype, token::TokenClient, xdr::ToXdr, Address, Bytes, BytesN, Env,
-    String,
+    contracttype, token::TokenClient, xdr::ToXdr, Address, Bytes, BytesN, Env, String,
 };
 
 use crate::Error;
@@ -34,14 +34,22 @@ enum StorageKey {
     UsdcAsset,
 }
 
-#[contractevent]
 pub struct AssetConfigured {
-    #[topic]
     pub token: Address,
-    pub config: AssetConfig,
+    pub config: soroban_sdk::Val,
+}
+impl AssetConfigured {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "asset_configured",
+            soroban_sdk::vec![env, soroban_sdk::IntoVal::into_val(&self.token, env)],
+            soroban_sdk::vec![env, soroban_sdk::IntoVal::into_val(&self.config, env)],
+        );
+    }
 }
 
-/// Constructor-only initialization. Asset replacement is not exposed.
+// Constructor-only initialization. Asset replacement is not exposed.
 pub fn initialize(env: &Env, token: Address) -> Result<(), Error> {
     if env.storage().instance().has(&StorageKey::UsdcAsset) {
         return Err(Error::AlreadyInitialized);
@@ -88,11 +96,15 @@ pub fn initialize(env: &Env, token: Address) -> Result<(), Error> {
         .set(&StorageKey::UsdcAsset, &config);
     let target = env.storage().max_ttl();
     env.storage().instance().extend_ttl(target / 2, target);
-    AssetConfigured { token, config }.publish(env);
+    AssetConfigured {
+        token,
+        config: (config).into_val(env),
+    }
+    .publish(env);
     Ok(())
 }
 
-/// Reading configuration does not extend TTL or alter the binding.
+// Reading configuration does not extend TTL or alter the binding.
 pub fn get(env: &Env) -> Result<AssetConfig, Error> {
     env.storage()
         .instance()
@@ -100,7 +112,7 @@ pub fn get(env: &Env) -> Result<AssetConfig, Error> {
         .ok_or(Error::NotInitialized)
 }
 
-/// Encode Asset::CreditAlphanum4("USDC", issuer) without host-only XDR writers.
+// Encode Asset::CreditAlphanum4("USDC", issuer) without host-only XDR writers.
 fn usdc_asset_xdr(env: &Env, issuer: &Address) -> Result<Bytes, Error> {
     // In SDK/XDR 28.0.0 an account Address serializes as:
     // ScVal::Address (4 bytes), ScAddress::Account (4 bytes), then AccountID

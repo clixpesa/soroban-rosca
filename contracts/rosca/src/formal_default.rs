@@ -4,7 +4,7 @@
 //! complete funding-group assignment; loan repayments use the original period
 //! components rather than adding coverage to borrower principal a second time.
 
-use soroban_sdk::{contractevent, contracttype, BytesN, Env};
+use soroban_sdk::{contracttype, BytesN, Env};
 
 use crate::{
     access, arrears,
@@ -12,7 +12,7 @@ use crate::{
     circle, enrollment, obligation, payout, reserve, Error,
 };
 
-#[contracttype]
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DefaultRecord {
     pub enrollment_id: BytesN<32>,
@@ -21,9 +21,9 @@ pub struct DefaultRecord {
     pub default_at: u64,
     pub processed_at: u64,
     pub pre_payout: bool,
-    /// Only post-payout default recognizes remaining contribution debt.
+    // Only post-payout default recognizes remaining contribution debt.
     pub principal: i128,
-    /// Pool replacement removes this principal from member debt, not funding.
+    // Pool replacement removes this principal from member debt, not funding.
     pub replaced_principal: i128,
     pub actual_cash_credit: i128,
     pub refund_amount: i128,
@@ -35,7 +35,7 @@ pub struct DefaultRecord {
     pub penalty_offsets: i128,
     pub daily_fee_offsets: i128,
     pub reclassified_advances: i128,
-}
+}}
 
 #[contracttype]
 #[derive(Clone)]
@@ -45,17 +45,36 @@ enum StorageKey {
     DefaultAt(u32),
 }
 
-#[contractevent]
 pub struct FormalDefaultRecorded {
-    #[topic]
     pub enrollment_id: BytesN<32>,
-    #[topic]
+
     pub circle_id: BytesN<32>,
     pub default_at: u64,
     pub pre_payout: bool,
     pub principal: i128,
     pub refund_amount: i128,
     pub waived_service_fees: i128,
+}
+impl FormalDefaultRecorded {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "formal_default_recorded",
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.enrollment_id, env),
+                soroban_sdk::IntoVal::into_val(&self.circle_id, env)
+            ],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.default_at, env),
+                soroban_sdk::IntoVal::into_val(&self.pre_payout, env),
+                soroban_sdk::IntoVal::into_val(&self.principal, env),
+                soroban_sdk::IntoVal::into_val(&self.refund_amount, env),
+                soroban_sdk::IntoVal::into_val(&self.waived_service_fees, env)
+            ],
+        );
+    }
 }
 
 pub fn get(env: &Env, id: BytesN<32>) -> Result<DefaultRecord, Error> {
@@ -65,10 +84,10 @@ pub fn get(env: &Env, id: BytesN<32>) -> Result<DefaultRecord, Error> {
         .ok_or(Error::DefaultNotFound)
 }
 
-/// No formal-default restoration mutator is exposed. Exact-boundary cure runs
-/// before a default record exists; executed benefits cannot be duplicated.
-/// A future restoration route must reconcile assigned claims/committed funding
-/// before this hook can return true.
+// No formal-default restoration mutator is exposed. Exact-boundary cure runs
+// before a default record exists; executed benefits cannot be duplicated.
+// A future restoration route must reconcile assigned claims/committed funding
+// before this hook can return true.
 pub(crate) fn restored(_env: &Env, _id: BytesN<32>) -> bool {
     false
 }
@@ -78,8 +97,8 @@ pub fn process(env: &Env, id: BytesN<32>) -> Result<DefaultRecord, Error> {
     catch_up(env, id)?.ok_or(Error::DefaultNotDue)
 }
 
-/// All payment, repayment, payout and complete-group discovery paths invoke
-/// this before mutating cash or entitlement. Exact day 90 still returns None.
+// All payment, repayment, payout and complete-group discovery paths invoke
+// this before mutating cash or entitlement. Exact day 90 still returns None.
 pub(crate) fn catch_up(env: &Env, id: BytesN<32>) -> Result<Option<DefaultRecord>, Error> {
     if let Ok(existing) = get(env, id.clone()) {
         maintain(env, id)?;
@@ -228,9 +247,9 @@ pub(crate) fn catch_up(env: &Env, id: BytesN<32>) -> Result<Option<DefaultRecord
     Ok(Some(snapshot))
 }
 
-/// Default deductions use economic due times, with service fees before penalty
-/// before daily fee at the same timestamp. They extinguish receivables once;
-/// they are never reported as member cash receipts or collected fee income.
+// Default deductions use economic due times, with service fees before penalty
+// before daily fee at the same timestamp. They extinguish receivables once;
+// they are never reported as member cash receipts or collected fee income.
 fn offset_credit(
     env: &Env,
     circle: &crate::Circle,
@@ -334,8 +353,8 @@ pub fn maintain(env: &Env, id: BytesN<32>) -> Result<(), Error> {
     Ok(())
 }
 
-/// Index maintenance is bounded, and archived index records must be restored
-/// before they can be used as evidence of complete refund-group discovery.
+// Index maintenance is bounded, and archived index records must be restored
+// before they can be used as evidence of complete refund-group discovery.
 pub fn maintain_index(env: &Env, index: u32) -> Result<(), Error> {
     at(env, index)?;
     extend(env, &StorageKey::DefaultAt(index));

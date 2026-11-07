@@ -8,7 +8,7 @@ const CONTRIBUTION_LEAD_SECONDS: u64 = 2 * SECONDS_PER_DAY;
 const MIN_YEAR: u32 = 1970;
 const MAX_YEAR: u32 = 9999;
 
-/// Gregorian date. Calendar policy 1 places every named date at 00:00 UTC.
+// Gregorian date. Calendar policy 1 places every named date at 00:00 UTC.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CalendarDate {
@@ -17,9 +17,9 @@ pub struct CalendarDate {
     pub day: u32,
 }
 
-/// Explicit timestamps for one contribution and payout round.
-/// Nominal months advance independently of February's March 1 rollover.
-#[contracttype]
+// Explicit timestamps for one contribution and payout round.
+// Nominal months advance independently of February's March 1 rollover.
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RoundDates {
     pub period: u32,
@@ -27,11 +27,11 @@ pub struct RoundDates {
     pub nominal_month: u32,
     pub contribution_deadline: u64,
     pub payout_at: u64,
-}
+}}
 
-/// Calendar snapshot for a circle. Join timing is opens_at <= now < join_cutoff.
-/// The cohort timestamp does not close enrollment or trigger any chain action.
-#[contracttype]
+// Calendar snapshot for a circle. Join timing is opens_at <= now < join_cutoff.
+// The cohort timestamp does not close enrollment or trigger any chain action.
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CircleCalendar {
     pub policy_version: u32,
@@ -40,12 +40,12 @@ pub struct CircleCalendar {
     pub starts_at: u64,
     pub join_cutoff: u64,
     pub rounds: Vec<RoundDates>,
-}
+}}
 
-/// Build the confirmed calendar without storing a circle or assigning members.
-/// Opening is one calendar month before the cohort, preserving its 1st/15th day.
-/// All derived dates must remain in 1970..=9999, including the opening month.
-/// Contribution-payment equality and late-processing ordering are not decided here.
+// Build the confirmed calendar without storing a circle or assigning members.
+// Opening is one calendar month before the cohort, preserving its 1st/15th day.
+// All derived dates must remain in 1970..=9999, including the opening month.
+// Contribution-payment equality and late-processing ordering are not decided here.
 pub fn build(
     env: &Env,
     duration_months: u32,
@@ -126,8 +126,8 @@ pub fn build(
     })
 }
 
-/// Convert a valid supported Gregorian date to Unix seconds at 00:00 UTC.
-/// The year bound keeps every integer calculation well within u64.
+// Convert a valid supported Gregorian date to Unix seconds at 00:00 UTC.
+// The year bound keeps every integer calculation well within u64.
 pub fn timestamp(date: &CalendarDate) -> Result<u64, Error> {
     if !(MIN_YEAR..=MAX_YEAR).contains(&date.year) || !(1..=12).contains(&date.month) {
         return Err(Error::InvalidDate);
@@ -160,7 +160,7 @@ fn is_leap_year(year: u32) -> bool {
     year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
 }
 
-/// Move a valid supported year/month, always returning its first day.
+// Move a valid supported year/month, always returning its first day.
 fn shift_month(date: &CalendarDate, delta: i32) -> Result<CalendarDate, Error> {
     let month_index = i64::from(date.year) * 12 + i64::from(date.month) - 1 + i64::from(delta);
     let first_supported_month = i64::from(MIN_YEAR) * 12;

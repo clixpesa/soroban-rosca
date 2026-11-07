@@ -1,6 +1,6 @@
 use super::*;
 use crate::{calendar::CalendarDate, circle::CircleRequest, enrollment::JoinRequest};
-use soroban_sdk::{contract, contractimpl, testutils::Address as _, Address, Map};
+use soroban_sdk::{contract, contractimpl, testutils::Address as _, Address};
 
 const USDC: i128 = 10_000_000;
 
@@ -54,7 +54,6 @@ fn fixture() -> (Env, Address, Circle, Enrollment) {
             monthly_capacity_at_join: 100 * USDC,
             status: EnrollmentStatus::Enrolled,
             ended_at: 0,
-            payments: Map::new(&env),
             actual_member_paid: 0,
             refundable_paid: 0,
             refund_due: 0,

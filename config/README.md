@@ -11,7 +11,7 @@ records resolved dependencies. Keep Cargo.lock under version control.
 used by the contract. It contains the Testnet network passphrase, asset
 code, and Circle issuer checked on 2026-11-04 against
 [Circle's official USDC address list](https://developers.circle.com/stablecoins/usdc-contract-addresses).
-The constructor `__constructor(operator, assessor, guardian, usdc)` checks the actual network ID,
+The constructor `__constructor(operator, assessor, guardian, usdc, reserve)` checks the actual network ID,
 derives the expected Stellar Asset Contract from that asset on the current network,
 compares the supplied SAC address, and then checks seven-decimal precision. The
 SDK's [asset deployer address derivation](https://github.com/stellar/rs-soroban-sdk/blob/v28.0.0/soroban-sdk/src/deploy.rs)
@@ -38,8 +38,8 @@ administrator and operator roles only after incoming acceptance. The current
 administrator can cancel or replace a pending handover; proposals have no
 automatic expiry. Native account authorization applies without an additional
 contract-level multisignature requirement. No upgrade, withdrawal, or financial
-rule-change authority is introduced. The constructor arguments are unchanged;
-use a fresh deployment, because migration from earlier storage is not provided.
+rule-change authority is introduced. The reserve argument is required for the fresh deployment pair; migration from
+earlier storage is not provided.
 
 The guardian may pause/resume new enrollment. Existing payments, allowed exits,
 circle creation, reserve deposits, and assessment calls are not blocked by that
@@ -69,13 +69,38 @@ Unallocated token balances are not reserve credit or protocol revenue. Consult
 [`status`](../docs/status.md) for the implemented lifecycle and its verification
 limits; configuration files do not enable deferred behavior or new role powers.
 
-[`testnet-manifest.template.json`](testnet-manifest.template.json) contains public
-Testnet preparation fields and the locally derived SAC address. It has no selected
-role accounts, artifact hash, contract ID or deployment authorization. The
-[`operations runbook`](../docs/OPERATIONS.md) explains manifest preparation,
-ABI-checked unsigned requests, durable scheduling, event ingestion, alerts and
-external signing. The Python tool accepts only public account addresses and emits
-`--build-only` or `--send=no` commands; it never executes those commands.
+The release is an immutable core and reserve pair. The reserve constructor takes
+`(core, usdc)` and holds **all controlled cash**, with pool, payout, reward and
+refund buckets separately reconciled. Only its bound core may mutate the ledger
+or transfer funds. Deploy it first against the prederived core ID; the core then
+checks the reserve's binding and empty initial ledger. Neither contract is
+upgradeable, and there is no direct role withdrawal path.
+
+The compact public ABI uses `read` and `maintain` requests. Named aliases in
+[`abi-aliases.json`](abi-aliases.json) provide the exact numeric selector, argument
+types and positional order. Each request has exactly three ScVals: selector and
+two argument positions, with unused positions `void`. The operator tool translates
+friendly names and uses the pinned CLI's tagged ScVal JSON. Financial mutation
+inputs retain their named arguments; responses use the schemas below.
+
+[`record-schemas.json`](record-schemas.json) defines positional record fields;
+[`abi-results.json`](abi-results.json) maps named operations to response types.
+`rosca_ops.py decode` returns named records without rounding atomic-unit strings.
+[`error-codes.json`](error-codes.json) and
+[`event-schemas.json`](event-schemas.json) preserve numeric errors and event field
+order. Events use `rosca`, kind, and identity-vector topics plus positional data.
+The Rust `RoscaContractClient` facade exposes typed methods over the same ABI.
+Pure terms/calendar quotes remain Rust helpers, rather than exported RPC methods.
+These schemas and both hashed WASMs must be reviewed and distributed together.
+They describe a fresh storage layout; historical clients cannot decode it.
+
+The [manifest template](testnet-manifest.template.json) describes both artifact
+hashes, IDs, public salts and three role accounts. The
+[operations runbook](../docs/OPERATIONS.md) covers unsigned deployment preparation,
+ABI-checked requests, scheduling and external signing. The tool emits
+`--build-only` or `--send=no` commands and never executes them. Public keys in
+`testnet-roles.json` are generated development identities, not funded accounts or
+authorization to deploy.
 
 Never add signing keys, RPC credentials, personal assessment data, or private
 identity configurations here. The unsigned deployment planner grants no approval

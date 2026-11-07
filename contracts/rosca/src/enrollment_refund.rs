@@ -4,7 +4,7 @@
 //! are already backed by refund escrow and are independent of default-refund
 //! funding groups. A stored enrollment identity is the permanent retry key.
 
-use soroban_sdk::{contractevent, contracttype, Address, BytesN, Env};
+use soroban_sdk::{contracttype, Address, BytesN, Env};
 
 use crate::{
     asset,
@@ -12,7 +12,7 @@ use crate::{
     reserve, Error,
 };
 
-#[contracttype]
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EnrollmentRefund {
     pub enrollment_id: BytesN<32>,
@@ -21,7 +21,7 @@ pub struct EnrollmentRefund {
     pub token: Address,
     pub amount: i128,
     pub settled_at: u64,
-}
+}}
 
 #[contracttype]
 #[derive(Clone)]
@@ -29,22 +29,40 @@ enum StorageKey {
     EnrollmentRefund(BytesN<32>),
 }
 
-#[contractevent]
 pub struct EnrollmentRefundSettled {
-    #[topic]
     pub enrollment_id: BytesN<32>,
-    #[topic]
+
     pub circle_id: BytesN<32>,
-    #[topic]
+
     pub member: Address,
     pub token: Address,
     pub amount: i128,
     pub settled_at: u64,
 }
+impl EnrollmentRefundSettled {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "enrollment_refund_settled",
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.enrollment_id, env),
+                soroban_sdk::IntoVal::into_val(&self.circle_id, env),
+                soroban_sdk::IntoVal::into_val(&self.member, env)
+            ],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.token, env),
+                soroban_sdk::IntoVal::into_val(&self.amount, env),
+                soroban_sdk::IntoVal::into_val(&self.settled_at, env)
+            ],
+        );
+    }
+}
 
-/// Settle only the recorded member's whole exit/cancellation refund. Neither
-/// recipient, amount nor token can be supplied or redirected by the caller.
-/// Authentication is required even when returning a historical receipt.
+// Settle only the recorded member's whole exit/cancellation refund. Neither
+// recipient, amount nor token can be supplied or redirected by the caller.
+// Authentication is required even when returning a historical receipt.
 pub fn claim(env: &Env, id: BytesN<32>) -> Result<EnrollmentRefund, Error> {
     let mut record = enrollment::get(env, id.clone())?;
     record.request.member.require_auth();
@@ -138,8 +156,8 @@ pub fn claim(env: &Env, id: BytesN<32>) -> Result<EnrollmentRefund, Error> {
     Ok(receipt)
 }
 
-/// Read the permanent receipt, including a recorded zero-cash settlement.
-/// Reads alone do not extend its TTL.
+// Read the permanent receipt, including a recorded zero-cash settlement.
+// Reads alone do not extend its TTL.
 pub fn get(env: &Env, id: BytesN<32>) -> Result<EnrollmentRefund, Error> {
     env.storage()
         .persistent()
@@ -147,8 +165,8 @@ pub fn get(env: &Env, id: BytesN<32>) -> Result<EnrollmentRefund, Error> {
         .ok_or(Error::EnrollmentRefundNotFound)
 }
 
-/// Permissionless bounded maintenance of one receipt and its enrollment state.
-/// Archived persistent records must be restored; they cannot reset settlement.
+// Permissionless bounded maintenance of one receipt and its enrollment state.
+// Archived persistent records must be restored; they cannot reset settlement.
 pub fn maintain(env: &Env, id: BytesN<32>) -> Result<(), Error> {
     get(env, id.clone())?;
     let key = StorageKey::EnrollmentRefund(id.clone());

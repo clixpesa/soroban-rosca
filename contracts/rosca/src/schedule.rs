@@ -1,11 +1,11 @@
-use soroban_sdk::{contracttype, Env, Vec};
+use soroban_sdk::{Env, Vec};
 
 use crate::{calendar::RoundDates, rules, Error, SlotTerms};
 
-/// One scheduled contribution period, before any late/default charges.
-/// The period identifies when payment is due; the member's slot identifies
-/// their payout order and fee/reward rate. Both are numbered from one.
-#[contracttype]
+// One scheduled contribution period, before any late/default charges.
+// The period identifies when payment is due; the member's slot identifies
+// their payout order and fee/reward rate. Both are numbered from one.
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Installment {
     pub period: u32,
@@ -13,19 +13,19 @@ pub struct Installment {
     pub fee_amount: i128,
     pub reward_amount: i128,
     pub member_amount: i128,
-}
+}}
 
-/// A stored circle's installment terms paired with its explicit round dates.
-#[contracttype]
+// A stored circle's installment terms paired with its explicit round dates.
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DatedInstallment {
     pub installment: Installment,
     pub dates: RoundDates,
-}
+}}
 
-/// Allocate a nonnegative atomic-unit total across one-based periods.
-/// The earliest `total % periods` periods receive one extra atomic unit.
-/// Summing all periods reproduces the total exactly, without floating point.
+// Allocate a nonnegative atomic-unit total across one-based periods.
+// The earliest `total % periods` periods receive one extra atomic unit.
+// Summing all periods reproduces the total exactly, without floating point.
 pub fn allocate(total: i128, periods: u32, period: u32) -> Result<i128, Error> {
     if total < 0 {
         return Err(Error::InvalidAmount);
@@ -57,7 +57,7 @@ pub fn installment(
     installment_from_terms(&terms, period)
 }
 
-/// Return all regular installments. Dates and payment status are not assigned.
+// Return all regular installments. Dates and payment status are not assigned.
 pub fn schedule(
     env: &Env,
     duration_months: u32,

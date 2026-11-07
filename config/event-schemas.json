@@ -1,0 +1,353 @@
+{
+  "administrator_handover_changed": {
+    "data": [
+      "outgoing",
+      "incoming",
+      "status",
+      "changed_at"
+    ],
+    "identities": [
+      "id"
+    ]
+  },
+  "arrears_episode_cured": {
+    "data": [
+      "episode",
+      "cured_at"
+    ],
+    "identities": [
+      "enrollment_id"
+    ]
+  },
+  "arrears_paid": {
+    "data": [
+      "receipt"
+    ],
+    "identities": [
+      "id",
+      "enrollment_id"
+    ]
+  },
+  "assessment_revoked": {
+    "data": [
+      "by",
+      "revoked_at"
+    ],
+    "identities": [
+      "member",
+      "version"
+    ]
+  },
+  "assessment_submitted": {
+    "data": [
+      "issuer",
+      "claim_hash",
+      "supersedes",
+      "issued_at",
+      "expires_at",
+      "submitted_at"
+    ],
+    "identities": [
+      "member",
+      "version"
+    ]
+  },
+  "asset_configured": {
+    "data": [
+      "config"
+    ],
+    "identities": [
+      "token"
+    ]
+  },
+  "circle_activated": {
+    "data": [
+      "by",
+      "join_cutoff",
+      "activated_at",
+      "enrolled_members",
+      "pool_positions",
+      "released_member_cash",
+      "pending_rewards"
+    ],
+    "identities": [
+      "circle_id"
+    ]
+  },
+  "circle_created": {
+    "data": [
+      "duration_months",
+      "payout_amount",
+      "cohort",
+      "created_at",
+      "opens_at",
+      "join_cutoff",
+      "policy_version",
+      "schema_version"
+    ],
+    "identities": [
+      "id"
+    ]
+  },
+  "coverage_recorded": {
+    "data": [
+      "period",
+      "advances",
+      "subsidies",
+      "vacancies"
+    ],
+    "identities": [
+      "circle_id"
+    ]
+  },
+  "daily_fee_accrued": {
+    "data": [
+      "episode",
+      "from_day",
+      "day",
+      "due_at",
+      "amount"
+    ],
+    "identities": [
+      "enrollment_id"
+    ]
+  },
+  "default_refund_assigned": {
+    "data": [
+      "assignment"
+    ],
+    "identities": [
+      "enrollment_id"
+    ]
+  },
+  "default_refund_settled": {
+    "data": [
+      "receipt"
+    ],
+    "identities": [
+      "enrollment_id",
+      "member"
+    ]
+  },
+  "enrollment_ended": {
+    "data": [
+      "circle_id",
+      "status",
+      "ended_at",
+      "refund_due"
+    ],
+    "identities": [
+      "enrollment_id",
+      "member"
+    ]
+  },
+  "enrollment_escrow_released": {
+    "data": [
+      "member_cash",
+      "payout_cash",
+      "collected_fees",
+      "pending_rewards",
+      "released_at"
+    ],
+    "identities": [
+      "enrollment_id",
+      "circle_id"
+    ]
+  },
+  "enrollment_pause_changed": {
+    "data": [
+      "paused"
+    ],
+    "identities": [
+      "guardian"
+    ]
+  },
+  "enrollment_refund_settled": {
+    "data": [
+      "token",
+      "amount",
+      "settled_at"
+    ],
+    "identities": [
+      "enrollment_id",
+      "circle_id",
+      "member"
+    ]
+  },
+  "enrollment_suspended": {
+    "data": [
+      "episode",
+      "frozen_base",
+      "daily_starts_at",
+      "default_at"
+    ],
+    "identities": [
+      "enrollment_id"
+    ]
+  },
+  "formal_default_recorded": {
+    "data": [
+      "default_at",
+      "pre_payout",
+      "principal",
+      "refund_amount",
+      "waived_service_fees"
+    ],
+    "identities": [
+      "enrollment_id",
+      "circle_id"
+    ]
+  },
+  "funding_progress": {
+    "data": [
+      "complete",
+      "required",
+      "pool_required",
+      "shortfall",
+      "original_payout_at"
+    ],
+    "identities": [
+      "deadline"
+    ]
+  },
+  "loan_interest_accrued": {
+    "data": [
+      "from_period",
+      "through_period",
+      "principal_base",
+      "amount"
+    ],
+    "identities": [
+      "enrollment_id"
+    ]
+  },
+  "loan_repaid": {
+    "data": [
+      "receipt",
+      "remaining_principal"
+    ],
+    "identities": [
+      "enrollment_id"
+    ]
+  },
+  "member_completed_circle": {
+    "data": [
+      "completed_circles",
+      "completed_at"
+    ],
+    "identities": [
+      "enrollment_id",
+      "circle_id",
+      "member"
+    ]
+  },
+  "member_enrolled": {
+    "data": [
+      "slot",
+      "joined_at",
+      "exit_deadline",
+      "binding",
+      "assessment_version",
+      "assessment_hash"
+    ],
+    "identities": [
+      "enrollment_id",
+      "circle_id",
+      "member"
+    ]
+  },
+  "missed_deadline_assessed": {
+    "data": [
+      "episode",
+      "period",
+      "deadline",
+      "installment_arrears",
+      "penalty",
+      "assessment"
+    ],
+    "identities": [
+      "enrollment_id"
+    ]
+  },
+  "operator_configured": {
+    "data": [
+      "operator"
+    ],
+    "identities": []
+  },
+  "partial_installment_paid": {
+    "data": [
+      "receipt"
+    ],
+    "identities": [
+      "id",
+      "enrollment_id"
+    ]
+  },
+  "payout_executed": {
+    "data": [
+      "period",
+      "recipient",
+      "amount",
+      "scheduled_at",
+      "executed_at"
+    ],
+    "identities": [
+      "circle_id"
+    ]
+  },
+  "refund_funding_progress": {
+    "data": [
+      "batch",
+      "stage",
+      "required",
+      "reserved",
+      "shortfall",
+      "blocked_by_normal"
+    ],
+    "identities": []
+  },
+  "reserve_topped_up": {
+    "data": [
+      "amount",
+      "paid_at",
+      "controlled_cash",
+      "pool_cash"
+    ],
+    "identities": [
+      "id",
+      "payer"
+    ]
+  },
+  "role_holder_changed": {
+    "data": [
+      "administrator",
+      "previous",
+      "replacement"
+    ],
+    "identities": [
+      "role"
+    ]
+  },
+  "roles_configured": {
+    "data": [
+      "assessor",
+      "guardian"
+    ],
+    "identities": [
+      "administrator_operator"
+    ]
+  },
+  "underfilled_circle_cancelled": {
+    "data": [
+      "by",
+      "cancelled_at",
+      "enrolled_members",
+      "vacant_slots",
+      "refund_due"
+    ],
+    "identities": [
+      "circle_id"
+    ]
+  }
+}

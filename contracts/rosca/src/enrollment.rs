@@ -2,11 +2,10 @@
 //! Circle catalogue terms remain immutable. Activation and pool-owned vacancy
 //! schedules are stored separately from actual member rosters.
 
-use soroban_sdk::{contractevent, contracttype, Address, BytesN, Env, Map};
+use soroban_sdk::IntoVal;
+use soroban_sdk::{contracttype, Address, BytesN, Env, Map};
 
-use crate::{
-    access, attestation, calendar, circle, payment::InstallmentPayment, schedule, Circle, Error,
-};
+use crate::{access, attestation, calendar, circle, schedule, Circle, Error};
 
 const EXIT_LEAD_SECONDS: u64 = 172_800;
 
@@ -16,7 +15,7 @@ pub struct JoinRequest {
     pub circle_id: BytesN<32>,
     pub member: Address,
     pub slot: u32,
-    /// Must be true when joining strictly after the inclusive exit deadline.
+    // Must be true when joining strictly after the inclusive exit deadline.
     pub accept_binding: bool,
 }
 
@@ -28,7 +27,7 @@ pub enum EnrollmentStatus {
     Cancelled,
 }
 
-#[contracttype]
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Enrollment {
     pub id: BytesN<32>,
@@ -42,68 +41,67 @@ pub struct Enrollment {
     pub monthly_capacity_at_join: i128,
     pub status: EnrollmentStatus,
     pub ended_at: u64,
-    pub payments: Map<u32, InstallmentPayment>,
     pub actual_member_paid: i128,
-    /// Current member-paid escrow, reduced on activation or refund settlement.
-    /// Original receipt flags and actual_member_paid remain historical totals.
+    // Current member-paid escrow, reduced on activation or refund settlement.
+    // Original receipt flags and actual_member_paid remain historical totals.
     pub refundable_paid: i128,
-    /// Outstanding protected enrollment-exit/cancellation liability.
+    // Outstanding protected enrollment-exit/cancellation liability.
     pub refund_due: i128,
-    /// Cumulative actual enrollment refund cash transferred to this member.
+    // Cumulative actual enrollment refund cash transferred to this member.
     pub refund_paid: i128,
     pub completed: bool,
-}
+}}
 
-#[contracttype]
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SlotEnrollment {
     pub member: Address,
     pub enrollment_id: BytesN<32>,
-}
+}}
 
-#[contracttype]
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CircleEnrollment {
     pub circle_id: BytesN<32>,
-    /// Actual members only; cancelled rosters remain for authorization/history.
+    // Actual members only; cancelled rosters remain for authorization/history.
     pub slots: Map<u32, SlotEnrollment>,
     pub cancelled: bool,
     pub cancelled_at: u64,
     pub cancelled_by: Option<Address>,
     pub member_paid_cash: i128,
     pub escrow_cash: i128,
-    /// A subset of escrow_cash, never an additional cash bucket.
+    // A subset of escrow_cash, never an additional cash bucket.
     pub refund_due: i128,
-    /// Cumulative settled enrollment refunds; never subtract from payment history.
+    // Cumulative settled enrollment refunds; never subtract from payment history.
     pub refunds_paid: i128,
     pub payout_cash: i128,
     pub fees_collected: i128,
     pub rewards_funded: i128,
-    /// Unfunded discounts for collected/released member installments, by period.
-    /// These are noncash funding requirements, never additional member debt.
+    // Unfunded discounts for collected/released member installments, by period.
+    // These are noncash funding requirements, never additional member debt.
     pub pending_rewards: Map<u32, i128>,
-}
+}}
 
-#[contracttype]
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MonthlyReservation {
     pub year: u32,
     pub month: u32,
     pub ends_at: u64,
     pub amount: i128,
-}
+}}
 
-#[contracttype]
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MemberProfile {
     pub member: Address,
     pub completed_circles: u32,
-    /// Key = nominal year * 12 + nominal month - 1; paid schedules stay reserved.
-    /// Elapsed months can be pruned; assessment updates never alter this map.
+    // Key = nominal year * 12 + nominal month - 1; paid schedules stay reserved.
+    // Elapsed months can be pruned; assessment updates never alter this map.
     pub months: Map<u32, MonthlyReservation>,
-    /// Counts of unpaid installments by explicit stored contribution deadline.
+    // Counts of unpaid installments by explicit stored contribution deadline.
     pub unpaid_deadlines: Map<u64, u32>,
-}
+}}
 
 #[contracttype]
 #[derive(Clone)]
@@ -113,13 +111,11 @@ enum StorageKey {
     EnrollmentMember(Address),
 }
 
-#[contractevent]
 pub struct MemberEnrolled {
-    #[topic]
     pub enrollment_id: BytesN<32>,
-    #[topic]
+
     pub circle_id: BytesN<32>,
-    #[topic]
+
     pub member: Address,
     pub slot: u32,
     pub joined_at: u64,
@@ -128,22 +124,61 @@ pub struct MemberEnrolled {
     pub assessment_version: u64,
     pub assessment_hash: BytesN<32>,
 }
+impl MemberEnrolled {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "member_enrolled",
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.enrollment_id, env),
+                soroban_sdk::IntoVal::into_val(&self.circle_id, env),
+                soroban_sdk::IntoVal::into_val(&self.member, env)
+            ],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.slot, env),
+                soroban_sdk::IntoVal::into_val(&self.joined_at, env),
+                soroban_sdk::IntoVal::into_val(&self.exit_deadline, env),
+                soroban_sdk::IntoVal::into_val(&self.binding, env),
+                soroban_sdk::IntoVal::into_val(&self.assessment_version, env),
+                soroban_sdk::IntoVal::into_val(&self.assessment_hash, env)
+            ],
+        );
+    }
+}
 
-#[contractevent]
 pub struct EnrollmentEnded {
-    #[topic]
     pub enrollment_id: BytesN<32>,
-    #[topic]
+
     pub member: Address,
     pub circle_id: BytesN<32>,
-    pub status: EnrollmentStatus,
+    pub status: soroban_sdk::Val,
     pub ended_at: u64,
     pub refund_due: i128,
 }
+impl EnrollmentEnded {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "enrollment_ended",
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.enrollment_id, env),
+                soroban_sdk::IntoVal::into_val(&self.member, env)
+            ],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.circle_id, env),
+                soroban_sdk::IntoVal::into_val(&self.status, env),
+                soroban_sdk::IntoVal::into_val(&self.ended_at, env),
+                soroban_sdk::IntoVal::into_val(&self.refund_due, env)
+            ],
+        );
+    }
+}
 
-#[contractevent]
 pub struct UnderfilledCircleCancelled {
-    #[topic]
     pub circle_id: BytesN<32>,
     pub by: Address,
     pub cancelled_at: u64,
@@ -151,9 +186,26 @@ pub struct UnderfilledCircleCancelled {
     pub vacant_slots: u32,
     pub refund_due: i128,
 }
+impl UnderfilledCircleCancelled {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "underfilled_circle_cancelled",
+            soroban_sdk::vec![env, soroban_sdk::IntoVal::into_val(&self.circle_id, env)],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.by, env),
+                soroban_sdk::IntoVal::into_val(&self.cancelled_at, env),
+                soroban_sdk::IntoVal::into_val(&self.enrolled_members, env),
+                soroban_sdk::IntoVal::into_val(&self.vacant_slots, env),
+                soroban_sdk::IntoVal::into_val(&self.refund_due, env)
+            ],
+        );
+    }
+}
 
-/// A persistent request ID identifies one join forever, including after exit.
-/// An authenticated exact retry returns history without recreating membership.
+// A persistent request ID identifies one join forever, including after exit.
+// An authenticated exact retry returns history without recreating membership.
 pub fn join(env: &Env, id: BytesN<32>, request: JoinRequest) -> Result<Enrollment, Error> {
     request.member.require_auth();
     let key = StorageKey::EnrollmentRecord(id.clone());
@@ -268,7 +320,6 @@ pub fn join(env: &Env, id: BytesN<32>, request: JoinRequest) -> Result<Enrollmen
         monthly_capacity_at_join: assessment.request.monthly_capacity,
         status: EnrollmentStatus::Enrolled,
         ended_at: 0,
-        payments: Map::new(env),
         actual_member_paid: 0,
         refundable_paid: 0,
         refund_due: 0,
@@ -345,8 +396,8 @@ pub fn state(env: &Env, circle_id: BytesN<32>) -> Result<CircleEnrollment, Error
         }))
 }
 
-/// Voluntary exit remains available during guardian enrollment pause.
-/// Capacity is released; actual member-paid cash stays in protected escrow.
+// Voluntary exit remains available during guardian enrollment pause.
+// Capacity is released; actual member-paid cash stays in protected escrow.
 pub fn exit(env: &Env, id: BytesN<32>) -> Result<Enrollment, Error> {
     let mut record = get(env, id)?;
     record.request.member.require_auth();
@@ -382,8 +433,8 @@ pub fn exit(env: &Env, id: BytesN<32>) -> Result<Enrollment, Error> {
     Ok(record)
 }
 
-/// Mandatory cancellation cannot be overridden or substituted with pool slots.
-/// Roster/history and all refund cash survive, including delayed finalization.
+// Mandatory cancellation cannot be overridden or substituted with pool slots.
+// Roster/history and all refund cash survive, including delayed finalization.
 pub fn cancel_underfilled(
     env: &Env,
     circle_id: BytesN<32>,
@@ -460,7 +511,7 @@ pub(crate) fn cancel_underfilled_authorized(
     Ok(roster)
 }
 
-/// Derived cutoff enforcement does not depend on a timely cancellation call.
+// Derived cutoff enforcement does not depend on a timely cancellation call.
 pub(crate) fn require_contributable(
     env: &Env,
     circle: &Circle,
@@ -563,8 +614,8 @@ pub(crate) fn save_state(env: &Env, roster: &CircleEnrollment) -> Result<(), Err
     Ok(())
 }
 
-/// Bounded maintenance of one enrollment, its member aggregate, and its circle.
-/// Receipts are embedded in this record (at most twelve), never temporary data.
+// Bounded maintenance of one enrollment, its member aggregate, and its circle.
+// Receipts are embedded in this record (at most twelve), never temporary data.
 pub fn maintain(env: &Env, id: BytesN<32>) -> Result<(), Error> {
     let record = get(env, id.clone())?;
     let member_key = StorageKey::EnrollmentMember(record.request.member.clone());
@@ -630,7 +681,7 @@ fn release_schedule(
         } else if month_end(dates.nominal_year, dates.nominal_month)? > env.ledger().timestamp() {
             return Err(Error::AccountingInvariant);
         }
-        if !record.payments.contains_key(dates.period) {
+        if !crate::obligation::get(env, record.id.clone(), dates.period)?.deadline_cleared {
             remove_due(member, dates.contribution_deadline)?;
         }
     }
@@ -674,7 +725,7 @@ fn ended_event(env: &Env, record: &Enrollment) {
         enrollment_id: record.id.clone(),
         member: record.request.member.clone(),
         circle_id: record.request.circle_id.clone(),
-        status: record.status,
+        status: (record.status).into_val(env),
         ended_at: record.ended_at,
         refund_due: record.refund_due,
     }

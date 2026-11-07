@@ -1334,6 +1334,14 @@ dependencies = [
 name = "rosca"
 version = "0.1.0"
 dependencies = [
+ "rosca-reserve",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "rosca-reserve"
+version = "0.1.0"
+dependencies = [
  "soroban-sdk",
 ]
 

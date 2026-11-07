@@ -3,7 +3,8 @@
 //! These records support future enrollment checks. They do not enroll a member,
 //! grant completion history, change circle terms, or move any tokens.
 
-use soroban_sdk::{contractevent, contracttype, xdr::ToXdr, Address, BytesN, Env};
+use soroban_sdk::IntoVal;
+use soroban_sdk::{contracttype, xdr::ToXdr, Address, BytesN, Env};
 
 use crate::{access, Error};
 
@@ -26,8 +27,8 @@ pub enum EvidenceCategory {
     Both,
 }
 
-/// No statements, identity documents, transaction history, or detailed scores.
-/// Audit references must be opaque and must not encode personal information.
+// No statements, identity documents, transaction history, or detailed scores.
+// Audit references must be opaque and must not encode personal information.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AssessmentRequest {
@@ -49,8 +50,8 @@ pub struct AssessmentRevocation {
     pub revoked_at: u64,
 }
 
-/// Explicit optional state avoids SDK 28's testutils XDR conversion failure for
-/// `Option<AssessmentRevocation>`. This uses a tagged enum in storage and the ABI.
+// Explicit optional state avoids SDK 28's testutils XDR conversion failure for
+// `Option<AssessmentRevocation>`. This uses a tagged enum in storage and the ABI.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum RevocationStatus {
@@ -58,9 +59,9 @@ pub enum RevocationStatus {
     Revoked(AssessmentRevocation),
 }
 
-/// The issuer is stamped after native account authorization at submission.
-/// A future assessor rotation must not rewrite that issuance provenance.
-#[contracttype]
+// The issuer is stamped after native account authorization at submission.
+// A future assessor rotation must not rewrite that issuance provenance.
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AssessmentRecord {
     pub request: AssessmentRequest,
@@ -69,10 +70,10 @@ pub struct AssessmentRecord {
     pub schema_version: u32,
     pub claim_hash: BytesN<32>,
     pub revocation: RevocationStatus,
-}
+}}
 
-/// Domain separation for audit hashes; authorization uses require_auth instead
-/// of treating this digest as a detached signature-verification protocol.
+// Domain separation for audit hashes; authorization uses require_auth instead
+// of treating this digest as a detached signature-verification protocol.
 #[contracttype]
 #[derive(Clone)]
 struct AssessmentHashPayload {
@@ -89,33 +90,69 @@ enum StorageKey {
     MemberAssessment(Address),
 }
 
-#[contractevent]
 pub struct AssessmentSubmitted {
-    #[topic]
     pub member: Address,
-    #[topic]
+
     pub version: u64,
     pub issuer: Address,
     pub claim_hash: BytesN<32>,
-    pub supersedes: Option<u64>,
+    pub supersedes: soroban_sdk::Val,
     pub issued_at: u64,
     pub expires_at: u64,
     pub submitted_at: u64,
 }
+impl AssessmentSubmitted {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "assessment_submitted",
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.member, env),
+                soroban_sdk::IntoVal::into_val(&self.version, env)
+            ],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.issuer, env),
+                soroban_sdk::IntoVal::into_val(&self.claim_hash, env),
+                soroban_sdk::IntoVal::into_val(&self.supersedes, env),
+                soroban_sdk::IntoVal::into_val(&self.issued_at, env),
+                soroban_sdk::IntoVal::into_val(&self.expires_at, env),
+                soroban_sdk::IntoVal::into_val(&self.submitted_at, env)
+            ],
+        );
+    }
+}
 
-#[contractevent]
 pub struct AssessmentRevoked {
-    #[topic]
     pub member: Address,
-    #[topic]
+
     pub version: u64,
     pub by: Address,
     pub revoked_at: u64,
 }
+impl AssessmentRevoked {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "assessment_revoked",
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.member, env),
+                soroban_sdk::IntoVal::into_val(&self.version, env)
+            ],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.by, env),
+                soroban_sdk::IntoVal::into_val(&self.revoked_at, env)
+            ],
+        );
+    }
+}
 
-/// Submit the next assessment through the currently authorized assessor.
-/// An identical current-version retry returns its historical record, including
-/// any later revocation, and cannot renew expiry or restore eligibility.
+// Submit the next assessment through the currently authorized assessor.
+// An identical current-version retry returns its historical record, including
+// any later revocation, and cannot renew expiry or restore eligibility.
 pub fn submit(env: &Env, request: AssessmentRequest) -> Result<AssessmentRecord, Error> {
     let issuer = access::get(env)?.assessor;
     issuer.require_auth();
@@ -168,7 +205,7 @@ pub fn submit(env: &Env, request: AssessmentRequest) -> Result<AssessmentRecord,
         version: record.request.version,
         issuer,
         claim_hash,
-        supersedes,
+        supersedes: (supersedes).into_val(env),
         issued_at: record.request.issued_at,
         expires_at: record.request.expires_at,
         submitted_at: record.submitted_at,
@@ -177,8 +214,8 @@ pub fn submit(env: &Env, request: AssessmentRequest) -> Result<AssessmentRecord,
     Ok(record)
 }
 
-/// Read the single current record, even if it has expired or been revoked.
-/// Older assessment hashes/event references remain historical, never fallback.
+// Read the single current record, even if it has expired or been revoked.
+// Older assessment hashes/event references remain historical, never fallback.
 pub fn get(env: &Env, member: Address) -> Result<AssessmentRecord, Error> {
     env.storage()
         .persistent()
@@ -186,8 +223,8 @@ pub fn get(env: &Env, member: Address) -> Result<AssessmentRecord, Error> {
         .ok_or(Error::AssessmentNotFound)
 }
 
-/// Validate assessment status only; this does not establish slot availability,
-/// combined contribution capacity, completion history, or permission to enroll.
+// Validate assessment status only; this does not establish slot availability,
+// combined contribution capacity, completion history, or permission to enroll.
 pub fn eligible(env: &Env, member: Address) -> Result<AssessmentRecord, Error> {
     let record = get(env, member)?;
     if matches!(record.revocation, RevocationStatus::Revoked(_)) {
@@ -208,8 +245,8 @@ pub fn eligible(env: &Env, member: Address) -> Result<AssessmentRecord, Error> {
     Ok(record)
 }
 
-/// Revoke exactly the expected current version. An authorized repeat preserves
-/// the first revoker/timestamp rather than publishing a duplicate event.
+// Revoke exactly the expected current version. An authorized repeat preserves
+// the first revoker/timestamp rather than publishing a duplicate event.
 pub fn revoke(
     env: &Env,
     member: Address,
@@ -248,8 +285,8 @@ pub fn revoke(
     Ok(record)
 }
 
-/// Permissionless, bounded maintenance preserves one current record and the
-/// instance/code TTL. Retrieval alone does not extend either TTL.
+// Permissionless, bounded maintenance preserves one current record and the
+// instance/code TTL. Retrieval alone does not extend either TTL.
 pub fn maintain(env: &Env, member: Address) -> Result<(), Error> {
     let key = StorageKey::MemberAssessment(member);
     if !env.storage().persistent().has(&key) {

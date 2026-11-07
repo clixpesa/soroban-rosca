@@ -1,10 +1,11 @@
 //! Noncompounding fixed-period interest and original-obligation repayments.
 use crate::{arrears, circle, enrollment, formal_default, groups, obligation, reserve, Error};
-use soroban_sdk::{contractevent, contracttype, Address, BytesN, Env};
+use soroban_sdk::IntoVal;
+use soroban_sdk::{contracttype, Address, BytesN, Env};
 const PERIOD: u64 = 30 * 86_400;
 const MAX_WORK: u32 = 24;
 
-#[contracttype]
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct InterestCharge {
     pub period: u64,
@@ -12,8 +13,8 @@ pub struct InterestCharge {
     pub base: i128,
     pub amount: i128,
     pub paid: i128,
-}
-#[contracttype]
+}}
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Loan {
     pub enrollment_id: BytesN<32>,
@@ -26,8 +27,8 @@ pub struct Loan {
     pub interest_cursor: u64,
     pub principal_paid: i128,
     pub charges_paid: i128,
-}
-#[contracttype]
+}}
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LoanRepayment {
     pub id: BytesN<32>,
@@ -39,7 +40,7 @@ pub struct LoanRepayment {
     pub daily_fees: i128,
     pub interest: i128,
     pub paid_at: u64,
-}
+}}
 #[contracttype]
 #[derive(Clone)]
 enum Key {
@@ -48,21 +49,54 @@ enum Key {
     Receipt(BytesN<32>),
     MemberDebt(Address),
 }
-#[contractevent]
 pub struct LoanInterestAccrued {
-    #[topic]
     pub enrollment_id: BytesN<32>,
     pub from_period: u64,
     pub through_period: u64,
     pub principal_base: i128,
     pub amount: i128,
 }
-#[contractevent]
+impl LoanInterestAccrued {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "loan_interest_accrued",
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.enrollment_id, env)
+            ],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.from_period, env),
+                soroban_sdk::IntoVal::into_val(&self.through_period, env),
+                soroban_sdk::IntoVal::into_val(&self.principal_base, env),
+                soroban_sdk::IntoVal::into_val(&self.amount, env)
+            ],
+        );
+    }
+}
+
 pub struct LoanRepaid {
-    #[topic]
     pub enrollment_id: BytesN<32>,
-    pub receipt: LoanRepayment,
+    pub receipt: soroban_sdk::Val,
     pub remaining_principal: i128,
+}
+impl LoanRepaid {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "loan_repaid",
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.enrollment_id, env)
+            ],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.receipt, env),
+                soroban_sdk::IntoVal::into_val(&self.remaining_principal, env)
+            ],
+        );
+    }
 }
 
 pub fn get(env: &Env, id: BytesN<32>) -> Result<Loan, Error> {
@@ -177,8 +211,8 @@ pub(crate) fn catch_up(env: &Env, id: BytesN<32>, limit: u32) -> Result<Loan, Er
     Ok(l)
 }
 
-/// Repay principal first; then select the oldest economic charge across types.
-/// A very old loan can be caught up in separate bounded process_loan calls.
+// Repay principal first; then select the oldest economic charge across types.
+// A very old loan can be caught up in separate bounded process_loan calls.
 pub fn repay(
     env: &Env,
     id: BytesN<32>,
@@ -360,7 +394,7 @@ pub fn repay(
     groups::put(env, &Key::Receipt(id), &value);
     LoanRepaid {
         enrollment_id,
-        receipt: value.clone(),
+        receipt: (value.clone()).into_val(env),
         remaining_principal: l.principal,
     }
     .publish(env);

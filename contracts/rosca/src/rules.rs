@@ -1,4 +1,4 @@
-use soroban_sdk::{contracttype, Env, Vec};
+use soroban_sdk::{Env, Vec};
 
 use crate::Error;
 
@@ -15,9 +15,9 @@ const TWELVE_MONTH_BPS: [i32; 12] = [
     1_600, 1_400, 1_100, 700, 400, 100, 0, 0, -200, -400, -600, -800,
 ];
 
-/// Full-circle scheduled amounts, before any late/default charges.
-/// Rewards reduce the member's scheduled pay-in; they are not a second cash payment.
-#[contracttype]
+// Full-circle scheduled amounts, before any late/default charges.
+// Rewards reduce the member's scheduled pay-in; they are not a second cash payment.
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SlotTerms {
     pub duration_months: u32,
@@ -28,15 +28,15 @@ pub struct SlotTerms {
     pub fee_total: i128,
     pub reward_total: i128,
     pub member_total: i128,
-}
+}}
 
-/// Launch catalogue entry only; dates, enrollment, and circle IDs are not assigned.
-#[contracttype]
+// Launch catalogue entry only; dates, enrollment, and circle IDs are not assigned.
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CircleTemplate {
     pub duration_months: u32,
     pub payout_amount: i128,
-}
+}}
 
 pub fn terms(duration_months: u32, payout_amount: i128, slot: u32) -> Result<SlotTerms, Error> {
     let rates: &[i32] = match duration_months {
@@ -77,7 +77,7 @@ pub fn terms(duration_months: u32, payout_amount: i128, slot: u32) -> Result<Slo
     })
 }
 
-/// Duration-major ordering: $180, $240, $300 for each of 6, 10, and 12 months.
+// Duration-major ordering: $180, $240, $300 for each of 6, 10, and 12 months.
 pub fn launch_templates(env: &Env) -> Vec<CircleTemplate> {
     let mut templates = Vec::new(env);
     for duration_months in [6, 10, 12] {

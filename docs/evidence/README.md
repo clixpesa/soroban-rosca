@@ -44,3 +44,5 @@ Keep capability and acceptance evidence separate from sensitive operational logs
 - [0031: Phase 13 default refund funding groups](0031-phase-13-default-refund-groups.md)
 
 - [0032: Phase 14 operations and Testnet preparation](0032-phase-14-operations-preparation.md)
+
+- [0033: Phase 15 compact release verification](0033-phase-15-compact-release.md)

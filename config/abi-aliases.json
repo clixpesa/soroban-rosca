@@ -1,0 +1,704 @@
+{
+  "accounting": {
+    "argument_types": [],
+    "arguments": [],
+    "entrypoint": "read",
+    "response_type": "AccountingSnapshot",
+    "selector": 36,
+    "variant": "Accounting"
+  },
+  "arrears": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "enrollment_id"
+    ],
+    "entrypoint": "read",
+    "response_type": "ArrearsState",
+    "selector": 33,
+    "variant": "Arrears"
+  },
+  "arrears_payment": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "id"
+    ],
+    "entrypoint": "read",
+    "response_type": "ArrearsPayment",
+    "selector": 32,
+    "variant": "ArrearsPayment"
+  },
+  "assessment": {
+    "argument_types": [
+      "Address"
+    ],
+    "arguments": [
+      "member"
+    ],
+    "entrypoint": "read",
+    "response_type": "AssessmentRecord",
+    "selector": 23,
+    "variant": "Assessment"
+  },
+  "asset": {
+    "argument_types": [],
+    "arguments": [],
+    "entrypoint": "read",
+    "response_type": "AssetConfig",
+    "selector": 34,
+    "variant": "Asset"
+  },
+  "circle": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "id"
+    ],
+    "entrypoint": "read",
+    "response_type": "Circle",
+    "selector": 39,
+    "variant": "Circle"
+  },
+  "circle_activation": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "circle_id"
+    ],
+    "entrypoint": "read",
+    "response_type": "CircleActivation",
+    "selector": 28,
+    "variant": "CircleActivation"
+  },
+  "circle_at": {
+    "argument_types": [
+      "u32"
+    ],
+    "arguments": [
+      "index"
+    ],
+    "entrypoint": "read",
+    "response_type": "BytesN<32>",
+    "selector": 13,
+    "variant": "CircleAt"
+  },
+  "circle_count": {
+    "argument_types": [],
+    "arguments": [],
+    "entrypoint": "read",
+    "response_type": "u32",
+    "selector": 12,
+    "variant": "CircleCount"
+  },
+  "circle_enrollment": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "circle_id"
+    ],
+    "entrypoint": "read",
+    "response_type": "CircleEnrollment",
+    "selector": 27,
+    "variant": "CircleEnrollment"
+  },
+  "circle_funding": {
+    "argument_types": [
+      "BytesN<32>",
+      "u32"
+    ],
+    "arguments": [
+      "circle_id",
+      "period"
+    ],
+    "entrypoint": "read",
+    "response_type": "CircleFunding",
+    "selector": 17,
+    "variant": "CircleFunding"
+  },
+  "custody": {
+    "argument_types": [],
+    "arguments": [],
+    "entrypoint": "read",
+    "response_type": "CustodyStatus",
+    "selector": 37,
+    "variant": "Custody"
+  },
+  "default_at": {
+    "argument_types": [
+      "u32"
+    ],
+    "arguments": [
+      "index"
+    ],
+    "entrypoint": "read",
+    "response_type": "BytesN<32>",
+    "selector": 10,
+    "variant": "DefaultAt"
+  },
+  "default_count": {
+    "argument_types": [],
+    "arguments": [],
+    "entrypoint": "read",
+    "response_type": "u32",
+    "selector": 9,
+    "variant": "DefaultCount"
+  },
+  "default_record": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "enrollment_id"
+    ],
+    "entrypoint": "read",
+    "response_type": "DefaultRecord",
+    "selector": 8,
+    "variant": "DefaultRecord"
+  },
+  "default_refund_receipt": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "enrollment_id"
+    ],
+    "entrypoint": "read",
+    "response_type": "DefaultRefundReceipt",
+    "selector": 3,
+    "variant": "DefaultRefundReceipt"
+  },
+  "due_circle": {
+    "argument_types": [
+      "u64",
+      "u32"
+    ],
+    "arguments": [
+      "deadline",
+      "index"
+    ],
+    "entrypoint": "read",
+    "response_type": "DueCircle",
+    "selector": 15,
+    "variant": "DueCircle"
+  },
+  "due_count": {
+    "argument_types": [
+      "u64"
+    ],
+    "arguments": [
+      "deadline"
+    ],
+    "entrypoint": "read",
+    "response_type": "u32",
+    "selector": 14,
+    "variant": "DueCount"
+  },
+  "eligible_assessment": {
+    "argument_types": [
+      "Address"
+    ],
+    "arguments": [
+      "member"
+    ],
+    "entrypoint": "read",
+    "response_type": "AssessmentRecord",
+    "selector": 24,
+    "variant": "EligibleAssessment"
+  },
+  "enrollment": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "id"
+    ],
+    "entrypoint": "read",
+    "response_type": "Enrollment",
+    "selector": 25,
+    "variant": "Enrollment"
+  },
+  "enrollment_paused": {
+    "argument_types": [],
+    "arguments": [],
+    "entrypoint": "read",
+    "response_type": "bool",
+    "selector": 22,
+    "variant": "EnrollmentPaused"
+  },
+  "enrollment_refund": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "id"
+    ],
+    "entrypoint": "read",
+    "response_type": "EnrollmentRefund",
+    "selector": 29,
+    "variant": "EnrollmentRefund"
+  },
+  "extend_activation": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "circle_id"
+    ],
+    "entrypoint": "maintain",
+    "response_type": "()",
+    "selector": 12,
+    "variant": "ExtendActivation"
+  },
+  "extend_arrears": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "enrollment_id"
+    ],
+    "entrypoint": "maintain",
+    "response_type": "()",
+    "selector": 16,
+    "variant": "ExtendArrears"
+  },
+  "extend_assessment": {
+    "argument_types": [
+      "Address"
+    ],
+    "arguments": [
+      "member"
+    ],
+    "entrypoint": "maintain",
+    "response_type": "()",
+    "selector": 11,
+    "variant": "ExtendAssessment"
+  },
+  "extend_circle": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "id"
+    ],
+    "entrypoint": "maintain",
+    "response_type": "()",
+    "selector": 19,
+    "variant": "ExtendCircle"
+  },
+  "extend_circle_index": {
+    "argument_types": [
+      "u32"
+    ],
+    "arguments": [
+      "index"
+    ],
+    "entrypoint": "maintain",
+    "response_type": "()",
+    "selector": 1,
+    "variant": "ExtendCircleIndex"
+  },
+  "extend_default": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "enrollment_id"
+    ],
+    "entrypoint": "maintain",
+    "response_type": "()",
+    "selector": 3,
+    "variant": "ExtendDefault"
+  },
+  "extend_default_index": {
+    "argument_types": [
+      "u32"
+    ],
+    "arguments": [
+      "index"
+    ],
+    "entrypoint": "maintain",
+    "response_type": "()",
+    "selector": 4,
+    "variant": "ExtendDefaultIndex"
+  },
+  "extend_default_refund": {
+    "argument_types": [
+      "RefundBatchKey",
+      "u32"
+    ],
+    "arguments": [
+      "key",
+      "index"
+    ],
+    "entrypoint": "maintain",
+    "response_type": "()",
+    "selector": 9,
+    "variant": "ExtendDefaultRefund"
+  },
+  "extend_enrollment": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "id"
+    ],
+    "entrypoint": "maintain",
+    "response_type": "()",
+    "selector": 17,
+    "variant": "ExtendEnrollment"
+  },
+  "extend_enrollment_refund": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "id"
+    ],
+    "entrypoint": "maintain",
+    "response_type": "()",
+    "selector": 13,
+    "variant": "ExtendEnrollmentRefund"
+  },
+  "extend_group": {
+    "argument_types": [
+      "u64",
+      "u32"
+    ],
+    "arguments": [
+      "deadline",
+      "index"
+    ],
+    "entrypoint": "maintain",
+    "response_type": "()",
+    "selector": 0,
+    "variant": "ExtendGroup"
+  },
+  "extend_handover": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "id"
+    ],
+    "entrypoint": "maintain",
+    "response_type": "()",
+    "selector": 10,
+    "variant": "ExtendHandover"
+  },
+  "extend_interest": {
+    "argument_types": [
+      "BytesN<32>",
+      "u64"
+    ],
+    "arguments": [
+      "enrollment_id",
+      "period"
+    ],
+    "entrypoint": "maintain",
+    "response_type": "()",
+    "selector": 6,
+    "variant": "ExtendInterest"
+  },
+  "extend_loan": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "enrollment_id"
+    ],
+    "entrypoint": "maintain",
+    "response_type": "()",
+    "selector": 5,
+    "variant": "ExtendLoan"
+  },
+  "extend_loan_repayment": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "id"
+    ],
+    "entrypoint": "maintain",
+    "response_type": "()",
+    "selector": 7,
+    "variant": "ExtendLoanRepayment"
+  },
+  "extend_obligation": {
+    "argument_types": [
+      "BytesN<32>",
+      "u32"
+    ],
+    "arguments": [
+      "enrollment_id",
+      "period"
+    ],
+    "entrypoint": "maintain",
+    "response_type": "()",
+    "selector": 15,
+    "variant": "ExtendObligation"
+  },
+  "extend_payment": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "id"
+    ],
+    "entrypoint": "maintain",
+    "response_type": "()",
+    "selector": 14,
+    "variant": "ExtendPayment"
+  },
+  "extend_payout": {
+    "argument_types": [
+      "BytesN<32>",
+      "u32"
+    ],
+    "arguments": [
+      "circle_id",
+      "period"
+    ],
+    "entrypoint": "maintain",
+    "response_type": "()",
+    "selector": 2,
+    "variant": "ExtendPayout"
+  },
+  "extend_refund_batch": {
+    "argument_types": [
+      "RefundBatchKey"
+    ],
+    "arguments": [
+      "key"
+    ],
+    "entrypoint": "maintain",
+    "response_type": "()",
+    "selector": 8,
+    "variant": "ExtendRefundBatch"
+  },
+  "extend_top_up": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "id"
+    ],
+    "entrypoint": "maintain",
+    "response_type": "()",
+    "selector": 18,
+    "variant": "ExtendTopUp"
+  },
+  "funding_group": {
+    "argument_types": [
+      "u64"
+    ],
+    "arguments": [
+      "deadline"
+    ],
+    "entrypoint": "read",
+    "response_type": "FundingGroup",
+    "selector": 16,
+    "variant": "FundingGroup"
+  },
+  "funding_status": {
+    "argument_types": [
+      "u64"
+    ],
+    "arguments": [
+      "deadline"
+    ],
+    "entrypoint": "read",
+    "response_type": "GroupFundingStatus",
+    "selector": 0,
+    "variant": "FundingStatus"
+  },
+  "handover": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "id"
+    ],
+    "entrypoint": "read",
+    "response_type": "AdministratorHandover",
+    "selector": 20,
+    "variant": "Handover"
+  },
+  "interest_charge": {
+    "argument_types": [
+      "BytesN<32>",
+      "u64"
+    ],
+    "arguments": [
+      "enrollment_id",
+      "period"
+    ],
+    "entrypoint": "read",
+    "response_type": "InterestCharge",
+    "selector": 6,
+    "variant": "InterestCharge"
+  },
+  "loan": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "enrollment_id"
+    ],
+    "entrypoint": "read",
+    "response_type": "Loan",
+    "selector": 5,
+    "variant": "Loan"
+  },
+  "loan_repayment": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "id"
+    ],
+    "entrypoint": "read",
+    "response_type": "LoanRepayment",
+    "selector": 7,
+    "variant": "LoanRepayment"
+  },
+  "member_profile": {
+    "argument_types": [
+      "Address"
+    ],
+    "arguments": [
+      "member"
+    ],
+    "entrypoint": "read",
+    "response_type": "MemberProfile",
+    "selector": 26,
+    "variant": "MemberProfile"
+  },
+  "obligation": {
+    "argument_types": [
+      "BytesN<32>",
+      "u32"
+    ],
+    "arguments": [
+      "enrollment_id",
+      "period"
+    ],
+    "entrypoint": "read",
+    "response_type": "Obligation",
+    "selector": 31,
+    "variant": "Obligation"
+  },
+  "operator": {
+    "argument_types": [],
+    "arguments": [],
+    "entrypoint": "read",
+    "response_type": "Address",
+    "selector": 18,
+    "variant": "Operator"
+  },
+  "payment_receipt": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "id"
+    ],
+    "entrypoint": "read",
+    "response_type": "PaymentReceipt",
+    "selector": 30,
+    "variant": "PaymentReceipt"
+  },
+  "payout": {
+    "argument_types": [
+      "BytesN<32>",
+      "u32"
+    ],
+    "arguments": [
+      "circle_id",
+      "period"
+    ],
+    "entrypoint": "read",
+    "response_type": "PayoutSettlement",
+    "selector": 11,
+    "variant": "Payout"
+  },
+  "pending_handover": {
+    "argument_types": [],
+    "arguments": [],
+    "entrypoint": "read",
+    "response_type": "PendingHandover",
+    "selector": 21,
+    "variant": "PendingHandover"
+  },
+  "refund_assignment": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "enrollment_id"
+    ],
+    "entrypoint": "read",
+    "response_type": "RefundAssignment",
+    "selector": 2,
+    "variant": "RefundAssignment"
+  },
+  "refund_batch": {
+    "argument_types": [
+      "RefundBatchKey"
+    ],
+    "arguments": [
+      "key"
+    ],
+    "entrypoint": "read",
+    "response_type": "RefundBatch",
+    "selector": 1,
+    "variant": "RefundBatch"
+  },
+  "refund_batch_item": {
+    "argument_types": [
+      "RefundBatchKey",
+      "u32"
+    ],
+    "arguments": [
+      "key",
+      "index"
+    ],
+    "entrypoint": "read",
+    "response_type": "BytesN<32>",
+    "selector": 4,
+    "variant": "RefundBatchItem"
+  },
+  "reserve_address": {
+    "argument_types": [],
+    "arguments": [],
+    "entrypoint": "read",
+    "response_type": "Address",
+    "selector": 35,
+    "variant": "ReserveAddress"
+  },
+  "roles": {
+    "argument_types": [],
+    "arguments": [],
+    "entrypoint": "read",
+    "response_type": "RoleConfig",
+    "selector": 19,
+    "variant": "Roles"
+  },
+  "top_up_receipt": {
+    "argument_types": [
+      "BytesN<32>"
+    ],
+    "arguments": [
+      "id"
+    ],
+    "entrypoint": "read",
+    "response_type": "ReserveTopUp",
+    "selector": 38,
+    "variant": "TopUpReceipt"
+  }
+}

@@ -8,7 +8,7 @@ use soroban_sdk::contracttype;
 
 use crate::Error;
 
-/// Seven-decimal USDC atomic-unit amounts for a pre-payout default refund.
+// Seven-decimal USDC atomic-unit amounts for a pre-payout default refund.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RefundQuote {
@@ -21,13 +21,13 @@ pub struct RefundQuote {
     pub charges_exceed_credit: i128,
 }
 
-/// Start refund credit with the member's actual installment cash, including
-/// any embedded service-fee component. Exclude pool advances, discount
-/// subsidies, and reserve top-ups; a discount only reduces the member's pay-in.
-///
-/// Deductible charges must exclude charges already settled separately, so the
-/// caller cannot deduct the same charge twice. Any excess is a calculation
-/// result only; this quote does not establish a collectible debt.
+// Start refund credit with the member's actual installment cash, including
+// any embedded service-fee component. Exclude pool advances, discount
+// subsidies, and reserve top-ups; a discount only reduces the member's pay-in.
+//
+// Deductible charges must exclude charges already settled separately, so the
+// caller cannot deduct the same charge twice. Any excess is a calculation
+// result only; this quote does not establish a collectible debt.
 pub fn quote(
     paid_contributions: i128,
     service_fees: i128,

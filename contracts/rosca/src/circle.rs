@@ -1,4 +1,5 @@
-use soroban_sdk::{contractevent, contracttype, Address, BytesN, Env, Vec};
+use soroban_sdk::IntoVal;
+use soroban_sdk::{contracttype, Address, BytesN, Env, Vec};
 
 use crate::{
     calendar::{self, CalendarDate, CircleCalendar},
@@ -7,7 +8,7 @@ use crate::{
 
 pub const CIRCLE_SCHEMA_VERSION: u32 = 1;
 
-/// Original creation parameters, also used to recognize an identical retry.
+// Original creation parameters, also used to recognize an identical retry.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CircleRequest {
@@ -16,9 +17,9 @@ pub struct CircleRequest {
     pub cohort: CalendarDate,
 }
 
-/// An immutable catalogue record; no member, token balance, or payout state.
-/// Future circle-specific calculations must use the stored slot snapshots.
-#[contracttype]
+// An immutable catalogue record; no member, token balance, or payout state.
+// Future circle-specific calculations must use the stored slot snapshots.
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Circle {
     pub id: BytesN<32>,
@@ -27,7 +28,7 @@ pub struct Circle {
     pub request: CircleRequest,
     pub calendar: CircleCalendar,
     pub slots: Vec<SlotTerms>,
-}
+}}
 
 #[contracttype]
 #[derive(Clone)]
@@ -36,26 +37,53 @@ enum StorageKey {
     Circle(BytesN<32>),
 }
 
-#[contractevent]
 pub struct OperatorConfigured {
     pub operator: Address,
 }
+impl OperatorConfigured {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "operator_configured",
+            soroban_sdk::Vec::<soroban_sdk::Val>::new(env),
+            soroban_sdk::vec![env, soroban_sdk::IntoVal::into_val(&self.operator, env)],
+        );
+    }
+}
 
-#[contractevent]
 pub struct CircleCreated {
-    #[topic]
     pub id: BytesN<32>,
     pub duration_months: u32,
     pub payout_amount: i128,
-    pub cohort: CalendarDate,
+    pub cohort: soroban_sdk::Val,
     pub created_at: u64,
     pub opens_at: u64,
     pub join_cutoff: u64,
     pub policy_version: u32,
     pub schema_version: u32,
 }
+impl CircleCreated {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "circle_created",
+            soroban_sdk::vec![env, soroban_sdk::IntoVal::into_val(&self.id, env)],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.duration_months, env),
+                soroban_sdk::IntoVal::into_val(&self.payout_amount, env),
+                soroban_sdk::IntoVal::into_val(&self.cohort, env),
+                soroban_sdk::IntoVal::into_val(&self.created_at, env),
+                soroban_sdk::IntoVal::into_val(&self.opens_at, env),
+                soroban_sdk::IntoVal::into_val(&self.join_cutoff, env),
+                soroban_sdk::IntoVal::into_val(&self.policy_version, env),
+                soroban_sdk::IntoVal::into_val(&self.schema_version, env)
+            ],
+        );
+    }
+}
 
-/// Constructor-only bootstrap, consumed when the complete role config is set.
+// Constructor-only bootstrap, consumed when the complete role config is set.
 pub fn initialize(env: &Env, operator: Address) -> Result<(), Error> {
     if env.storage().instance().has(&StorageKey::Operator) || crate::access::get(env).is_ok() {
         return Err(Error::AlreadyInitialized);
@@ -72,7 +100,7 @@ pub fn operator(env: &Env) -> Result<Address, Error> {
     Ok(crate::access::get(env)?.administrator_operator)
 }
 
-/// Constructor bootstrap is not an alternate runtime source of operator power.
+// Constructor bootstrap is not an alternate runtime source of operator power.
 pub(crate) fn take_initial_operator(env: &Env) -> Result<Address, Error> {
     let initial = env
         .storage()
@@ -83,8 +111,8 @@ pub(crate) fn take_initial_operator(env: &Env) -> Result<Address, Error> {
     Ok(initial)
 }
 
-/// The caller chooses an opaque ID; distinct IDs can share the same terms.
-/// Every call requires the current operator's authorization, including retries.
+// The caller chooses an opaque ID; distinct IDs can share the same terms.
+// Every call requires the current operator's authorization, including retries.
 pub fn create(env: &Env, id: BytesN<32>, request: CircleRequest) -> Result<Circle, Error> {
     operator(env)?.require_auth();
     let key = StorageKey::Circle(id.clone());
@@ -133,7 +161,7 @@ pub fn create(env: &Env, id: BytesN<32>, request: CircleRequest) -> Result<Circl
         id,
         duration_months: circle.request.duration_months,
         payout_amount: circle.request.payout_amount,
-        cohort: circle.request.cohort.clone(),
+        cohort: (circle.request.cohort.clone()).into_val(env),
         created_at,
         opens_at: circle.calendar.opens_at,
         join_cutoff: circle.calendar.join_cutoff,
@@ -144,7 +172,7 @@ pub fn create(env: &Env, id: BytesN<32>, request: CircleRequest) -> Result<Circl
     Ok(circle)
 }
 
-/// Read-only: retrieval does not change the record or extend its TTL.
+// Read-only: retrieval does not change the record or extend its TTL.
 pub fn get(env: &Env, id: BytesN<32>) -> Result<Circle, Error> {
     env.storage()
         .persistent()
@@ -152,10 +180,10 @@ pub fn get(env: &Env, id: BytesN<32>) -> Result<Circle, Error> {
         .ok_or(Error::CircleNotFound)
 }
 
-/// Anyone may pay to maintain one existing circle and the instance/code TTL.
-/// This touches a bounded footprint and cannot alter financial dates or terms.
-/// Archived persistent entries must be restored by the network before access;
-/// expiration does not permit recreating a circle with different terms.
+// Anyone may pay to maintain one existing circle and the instance/code TTL.
+// This touches a bounded footprint and cannot alter financial dates or terms.
+// Archived persistent entries must be restored by the network before access;
+// expiration does not permit recreating a circle with different terms.
 pub fn maintain(env: &Env, id: BytesN<32>) -> Result<(), Error> {
     let key = StorageKey::Circle(id);
     if !env.storage().persistent().has(&key) {

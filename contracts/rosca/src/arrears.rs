@@ -4,7 +4,7 @@
 //! charge episode is capped at thirty entries. Charge due times are economic
 //! timestamps, independent of the transaction that materializes them.
 
-use soroban_sdk::{contractevent, contracttype, Address, BytesN, Env, Vec};
+use soroban_sdk::{contracttype, Address, BytesN, Env, Vec};
 
 use crate::{
     access, circle,
@@ -30,21 +30,21 @@ pub enum ChargeKind {
     DailyFee,
 }
 
-#[contracttype]
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ArrearsCharge {
     pub episode: u32,
     pub kind: ChargeKind,
-    /// For stable same-time ordering, penalty precedes daily fee, then ordinal.
+    // For stable same-time ordering, penalty precedes daily fee, then ordinal.
     pub ordinal: u32,
     pub due_at: u64,
     pub amount: i128,
     pub paid: i128,
-    /// An actual-cash refund credit can extinguish a charge once at default.
+    // An actual-cash refund credit can extinguish a charge once at default.
     pub offset: i128,
-}
+}}
 
-#[contracttype]
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ArrearsEpisode {
     pub number: u32,
@@ -54,7 +54,7 @@ pub struct ArrearsEpisode {
     pub last_missed_period: u32,
     pub last_period_missed: bool,
     pub penalty_assessments: u32,
-    /// Numerator modulo 100, retained across assessments in this episode.
+    // Numerator modulo 100, retained across assessments in this episode.
     pub penalty_carry: i128,
     pub suspended: bool,
     pub daily_base: i128,
@@ -62,9 +62,9 @@ pub struct ArrearsEpisode {
     pub daily_days: u32,
     pub daily_carry: i128,
     pub resolved_at: u64,
-}
+}}
 
-#[contracttype]
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ArrearsState {
     pub enrollment_id: BytesN<32>,
@@ -73,7 +73,7 @@ pub struct ArrearsState {
     pub charges: Vec<ArrearsCharge>,
     pub default_finalized: bool,
     pub processed_at: u64,
-}
+}}
 
 #[contracttype]
 #[derive(Clone)]
@@ -82,9 +82,7 @@ enum StorageKey {
     MemberArrears(Address),
 }
 
-#[contractevent]
 pub struct MissedDeadlineAssessed {
-    #[topic]
     pub enrollment_id: BytesN<32>,
     pub episode: u32,
     pub period: u32,
@@ -93,20 +91,56 @@ pub struct MissedDeadlineAssessed {
     pub penalty: i128,
     pub assessment: u32,
 }
+impl MissedDeadlineAssessed {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "missed_deadline_assessed",
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.enrollment_id, env)
+            ],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.episode, env),
+                soroban_sdk::IntoVal::into_val(&self.period, env),
+                soroban_sdk::IntoVal::into_val(&self.deadline, env),
+                soroban_sdk::IntoVal::into_val(&self.installment_arrears, env),
+                soroban_sdk::IntoVal::into_val(&self.penalty, env),
+                soroban_sdk::IntoVal::into_val(&self.assessment, env)
+            ],
+        );
+    }
+}
 
-#[contractevent]
 pub struct EnrollmentSuspended {
-    #[topic]
     pub enrollment_id: BytesN<32>,
     pub episode: u32,
     pub frozen_base: i128,
     pub daily_starts_at: u64,
     pub default_at: u64,
 }
+impl EnrollmentSuspended {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "enrollment_suspended",
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.enrollment_id, env)
+            ],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.episode, env),
+                soroban_sdk::IntoVal::into_val(&self.frozen_base, env),
+                soroban_sdk::IntoVal::into_val(&self.daily_starts_at, env),
+                soroban_sdk::IntoVal::into_val(&self.default_at, env)
+            ],
+        );
+    }
+}
 
-#[contractevent]
 pub struct DailyFeeAccrued {
-    #[topic]
     pub enrollment_id: BytesN<32>,
     pub episode: u32,
     pub from_day: u32,
@@ -114,13 +148,48 @@ pub struct DailyFeeAccrued {
     pub due_at: u64,
     pub amount: i128,
 }
+impl DailyFeeAccrued {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "daily_fee_accrued",
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.enrollment_id, env)
+            ],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.episode, env),
+                soroban_sdk::IntoVal::into_val(&self.from_day, env),
+                soroban_sdk::IntoVal::into_val(&self.day, env),
+                soroban_sdk::IntoVal::into_val(&self.due_at, env),
+                soroban_sdk::IntoVal::into_val(&self.amount, env)
+            ],
+        );
+    }
+}
 
-#[contractevent]
 pub struct ArrearsEpisodeCured {
-    #[topic]
     pub enrollment_id: BytesN<32>,
     pub episode: u32,
     pub cured_at: u64,
+}
+impl ArrearsEpisodeCured {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "arrears_episode_cured",
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.enrollment_id, env)
+            ],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.episode, env),
+                soroban_sdk::IntoVal::into_val(&self.cured_at, env)
+            ],
+        );
+    }
 }
 
 impl ArrearsCharge {
@@ -157,8 +226,8 @@ fn load(env: &Env, enrollment_id: BytesN<32>) -> ArrearsState {
         })
 }
 
-/// Current-operator processing shares exactly the same internal financial path
-/// used before a payment or funding snapshot. It cannot alter any stored clock.
+// Current-operator processing shares exactly the same internal financial path
+// used before a payment or funding snapshot. It cannot alter any stored clock.
 pub fn process(env: &Env, id: BytesN<32>) -> Result<ArrearsState, Error> {
     access::get(env)?.administrator_operator.require_auth();
     let record = enrollment::get(env, id)?;
@@ -169,8 +238,8 @@ pub fn process(env: &Env, id: BytesN<32>) -> Result<ArrearsState, Error> {
     catch_up(env, &record, &circle, env.ledger().timestamp())
 }
 
-/// All cash-changing callers must invoke this before applying a new payment.
-/// The call is bounded by the immutable twelve-period schedule and daily cap.
+// All cash-changing callers must invoke this before applying a new payment.
+// The call is bounded by the immutable twelve-period schedule and daily cap.
 pub(crate) fn catch_up(
     env: &Env,
     record: &Enrollment,
@@ -281,7 +350,7 @@ pub(crate) fn catch_up(
     Ok(state)
 }
 
-/// Sum scheduled balances at an economic boundary, including its own installment.
+// Sum scheduled balances at an economic boundary, including its own installment.
 fn scheduled_overdue(
     env: &Env,
     record: &Enrollment,
@@ -357,13 +426,13 @@ pub fn outstanding(state: &ArrearsState) -> Result<i128, Error> {
     Ok(total)
 }
 
-/// The caller has already allocated to overdue installments. Amount is exact:
-/// unused cash must never be silently retained or counted as a member payment.
+// The caller has already allocated to overdue installments. Amount is exact:
+// unused cash must never be silently retained or counted as a member payment.
 pub(crate) fn allocate_charges(state: &mut ArrearsState, amount: i128) -> Result<(), Error> {
     allocate(state, amount, false)
 }
 
-/// Default offsets extinguish receivables without inventing received token cash.
+// Default offsets extinguish receivables without inventing received token cash.
 pub(crate) fn offset_charges(state: &mut ArrearsState, amount: i128) -> Result<(), Error> {
     allocate(state, amount, true)
 }
@@ -394,7 +463,7 @@ fn allocate(state: &mut ArrearsState, amount: i128, offset: bool) -> Result<(), 
     Ok(())
 }
 
-/// Explicit ordering is also used by post-conversion cross-category allocation.
+// Explicit ordering is also used by post-conversion cross-category allocation.
 pub(crate) fn oldest_charge(state: &ArrearsState) -> Result<Option<u32>, Error> {
     let mut selected: Option<(u32, (u64, u32, u32, u32))> = None;
     for (index, charge) in state.charges.iter().enumerate() {
@@ -480,8 +549,8 @@ pub(crate) fn blocked(env: &Env, id: BytesN<32>) -> Result<bool, Error> {
     Ok(active_episode(&state).is_some() || outstanding(&state)? > 0)
 }
 
-/// A charge-only episode still blocks new enrollment after its scheduled
-/// installment deadlines have been removed. This aggregate needs no history scan.
+// A charge-only episode still blocks new enrollment after its scheduled
+// installment deadlines have been removed. This aggregate needs no history scan.
 pub(crate) fn member_blocked(env: &Env, member: Address) -> bool {
     env.storage()
         .persistent()
@@ -551,7 +620,7 @@ fn replace_episode(state: &mut ArrearsState, episode: ArrearsEpisode) -> Result<
     Ok(())
 }
 
-/// Cumulative category carry makes repeated processing invariant to rounding.
+// Cumulative category carry makes repeated processing invariant to rounding.
 fn percentage(base: i128, rate: i128, carry: i128) -> Result<(i128, i128), Error> {
     if base < 0 || rate < 0 || !(0..100).contains(&carry) {
         return Err(Error::AccountingInvariant);

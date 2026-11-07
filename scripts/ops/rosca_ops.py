@@ -65,6 +65,16 @@ def usdc_sac() -> str:
     return encode_address(hashlib.sha256(preimage).digest())
 
 
+def contract_id(deployer: str, salt: str) -> str:
+    """Derive FromAddress contract identity, without account/network access."""
+    account = base64.b32decode(public_address(deployer, "account"))[1:33]
+    if not HEX32.fullmatch(salt):
+        raise ValueError("deployment salt must be 32-byte lowercase hexadecimal")
+    preimage = struct.pack(">I", 8) + hashlib.sha256(TESTNET_PASSPHRASE.encode()).digest()
+    preimage += struct.pack(">III", 0, 0, 0) + account + bytes.fromhex(salt)
+    return encode_address(hashlib.sha256(preimage).digest())
+
+
 def integer(value: Any, label: str, minimum: int = 0) -> int:
     if isinstance(value, bool) or not isinstance(value, (str, int)):
         raise ValueError(f"{label} must be an integer")
@@ -138,8 +148,8 @@ def network_url(value: str) -> str:
 
 
 def validate_manifest(value: dict[str, Any], deployed: bool = True) -> dict[str, Any]:
-    if value.get("schema_version") != 1 or value.get("network") != "testnet":
-        raise ValueError("only the Testnet manifest schema 1 is supported")
+    if value.get("schema_version") not in (1, 2) or value.get("network") != "testnet":
+        raise ValueError("only Testnet manifest schemas 1 and 2 are supported")
     if value.get("network_passphrase") != TESTNET_PASSPHRASE:
         raise ValueError("unexpected Testnet passphrase")
     network_url(value["rpc_url"])
@@ -154,7 +164,45 @@ def validate_manifest(value: dict[str, Any], deployed: bool = True) -> dict[str,
         public_address(value["contract_id"], "contract")
     if not HEX32.fullmatch(value.get("wasm_sha256", "")):
         raise ValueError("manifest needs the exact release WASM SHA-256")
+    if value["schema_version"] == 2:
+        for prefix in ("core", "reserve"):
+            expected = contract_id(value["deployer"], value[prefix + "_salt"])
+            identity = value["contract_id" if prefix == "core" else "reserve_id"]
+            if identity != expected:
+                raise ValueError(f"{prefix} identity does not match deployer and salt")
+        if value["contract_id"] == value["reserve_id"]:
+            raise ValueError("core and reserve must be distinct contracts")
+        if not HEX32.fullmatch(value.get("reserve_wasm_sha256", "")):
+            raise ValueError("manifest needs the exact reserve WASM SHA-256")
     return value
+
+
+def deployment_draft(manifest: dict[str, Any], wasm: str, reserve_wasm: str) -> dict[str, Any]:
+    validate_manifest(manifest, deployed=False)
+    if manifest["schema_version"] != 2:
+        raise ValueError("fresh deployments require the two-contract schema 2")
+    for name, expected in manifest.get("abi_sidecar_sha256", {}).items():
+        if name not in ABI_SIDECARS or hashlib.sha256((CONFIG_ROOT / name).read_bytes()).hexdigest() != expected:
+            raise ValueError("ABI sidecar differs from the reviewed release manifest")
+    commands = []
+    for prefix, path, hash_key in (("reserve", reserve_wasm, "reserve_wasm_sha256"), ("core", wasm, "wasm_sha256")):
+        artifact = Path(path).read_bytes()
+        if len(artifact) > 131072 or hashlib.sha256(artifact).hexdigest() != manifest[hash_key]:
+            raise ValueError(f"{prefix} WASM differs from reviewed hash or exceeds code-size limit")
+        common = ["--rpc-url", manifest["rpc_url"], "--network-passphrase", TESTNET_PASSPHRASE,
+                  "--source-account", manifest["deployer"], "--build-only", "--optimize=false"]
+        upload = ["stellar", "contract", "upload", "--wasm", path, *common]
+        argv = ["stellar", "contract", "deploy", "--wasm", path, "--optimize=false", "--rpc-url", manifest["rpc_url"],
+                "--network-passphrase", TESTNET_PASSPHRASE, "--source-account", manifest["deployer"],
+                "--salt", manifest[prefix + "_salt"], "--build-only", "--"]
+        if prefix == "reserve":
+            argv += ["--core", manifest["contract_id"], "--usdc", manifest["asset_contract"]]
+        else:
+            argv += ["--operator", manifest["roles"]["administrator_operator"], "--assessor", manifest["roles"]["assessor"],
+                     "--guardian", manifest["roles"]["guardian"], "--usdc", manifest["asset_contract"], "--reserve", manifest["reserve_id"]]
+        commands.append({"contract": prefix, "expected_id": manifest["reserve_id" if prefix == "reserve" else "contract_id"],
+                         "wasm_sha256": manifest[hash_key], "upload_argv": upload, "argv": argv})
+    return {"mode": "unsigned build only", "deployment_order": commands, "broadcast": False}
 
 
 def abi_functions(spec: Any) -> dict[str, list[str]]:
@@ -170,10 +218,86 @@ def abi_functions(spec: Any) -> dict[str, list[str]]:
     return result
 
 
+CONFIG_ROOT = Path(__file__).resolve().parents[2] / "config"
+ABI_SIDECARS = ("abi-aliases.json", "abi-results.json", "record-schemas.json", "event-schemas.json", "error-codes.json")
+
+
+def compact_aliases() -> dict[str, Any]:
+    return load_json(CONFIG_ROOT / "abi-aliases.json")
+
+
+def typed_scval(value: Any, type_name: str) -> Any:
+    """The pinned CLI parses Val inputs using stellar-xdr's tagged JSON."""
+    if type_name in ("u32", "u64"):
+        number = integer(value, type_name)
+        return {type_name: number if type_name == "u32" else str(number)}
+    if type_name == "BytesN<32>":
+        if not isinstance(value, str) or not HEX32.fullmatch(value):
+            raise ValueError("expected a 32-byte hexadecimal identity")
+        return {"bytes": value}
+    if type_name == "Address":
+        kind = "account" if value.startswith("G") else "contract"
+        return {"address": public_address(value, kind)}
+    if type_name == "RefundBatchKey":
+        case = enum_case(value)
+        payload = value[case] if isinstance(value, dict) else value[1:]
+        payload = payload[0] if isinstance(payload, list) else payload
+        if case not in ("Normal", "Standalone"):
+            raise ValueError("invalid refund batch kind")
+        inner_type = "u64" if case == "Normal" else "BytesN<32>"
+        return {"vec": [{"symbol": case}, typed_scval(payload, inner_type)]}
+    raise ValueError(f"unsupported compact argument type {type_name}")
+
+
+def decode_record(type_name: str, value: Any, schemas: dict[str, Any] | None = None) -> Any:
+    schemas = schemas if schemas is not None else load_json(CONFIG_ROOT / "record-schemas.json")
+    type_name = re.sub(r"(?:\w+::)+", "", type_name)
+    if type_name in schemas:
+        fields = schemas[type_name]
+        if not isinstance(value, list) or len(value) != len(fields):
+            raise ValueError(f"invalid positional {type_name} record")
+        return {field["name"]: decode_record(field["type"], part, schemas) for field, part in zip(fields, value)}
+    if type_name.startswith("Vec<") and type_name.endswith(">"):
+        if not isinstance(value, list):
+            raise ValueError("expected a vector")
+        return [decode_record(type_name[4:-1].strip(), item, schemas) for item in value]
+    if type_name.startswith("Option<") and type_name.endswith(">"):
+        return None if value is None else decode_record(type_name[7:-1].strip(), value, schemas)
+    if type_name.startswith("Map<") and type_name.endswith(">"):
+        # Map keys are primitive months, periods, slots or public identities.
+        inner = type_name[4:-1]
+        depth = 0
+        for index, char in enumerate(inner):
+            depth += (char == "<") - (char == ">")
+            if char == "," and depth == 0:
+                subtype = inner[index + 1:].strip()
+                break
+        else:
+            raise ValueError("invalid map type")
+        if not isinstance(value, dict):
+            raise ValueError("expected a map")
+        return {key: decode_record(subtype, item, schemas) for key, item in value.items()}
+    return value
+
+
+def decode_response(function: str, value: Any) -> Any:
+    results = load_json(CONFIG_ROOT / "abi-results.json")
+    if function not in results:
+        raise ValueError("unknown named response schema")
+    return decode_record(results[function], value)
+
+
 def invocation(manifest: dict[str, Any], source: str, function: str, arguments: dict[str, Any],
                abi: dict[str, list[str]], simulate: bool = False) -> list[str]:
     validate_manifest(manifest)
     public_address(source, "account")
+    if function not in abi and function in compact_aliases():
+        alias = compact_aliases()[function]
+        if sorted(arguments) != sorted(alias["arguments"]):
+            raise ValueError("arguments do not match compact named alias")
+        encoded = [typed_scval(arguments[name], type_name) for name, type_name in zip(alias["arguments"], alias["argument_types"])]
+        arguments = {"request": [{"u32": alias["selector"]}, *encoded, *(["void"] * (2 - len(encoded)))]}
+        function = alias["entrypoint"]
     if function not in abi or sorted(arguments) != sorted(abi[function]):
         raise ValueError(f"arguments do not match release ABI for {function}")
     if not IDENTIFIER.fullmatch(function) or any(not IDENTIFIER.fullmatch(key) for key in arguments):
@@ -215,7 +339,9 @@ class Journal:
                 id TEXT PRIMARY KEY, ledger INTEGER NOT NULL, tx_hash TEXT, payload TEXT NOT NULL);
             """)
         binding = canonical({"network": manifest["network"], "contract_id": manifest["contract_id"],
-                             "wasm_sha256": manifest["wasm_sha256"], "rpc_url": manifest["rpc_url"]})
+                             "wasm_sha256": manifest["wasm_sha256"], "rpc_url": manifest["rpc_url"],
+                             "reserve_id": manifest.get("reserve_id"),
+                             "reserve_wasm_sha256": manifest.get("reserve_wasm_sha256")})
         existing = self.meta("binding")
         if existing and existing != binding:
             self.db.close()
@@ -398,7 +524,7 @@ def plan_actions(manifest: dict[str, Any], snapshot: dict[str, Any],
     actions, warnings, retire, refresh_at = [], [], [], []
 
     def add(kind: str, key: str, function: str, arguments: dict[str, Any], due: int, economic: int) -> None:
-        if function not in abi:
+        if function not in abi and function not in compact_aliases():
             warnings.append(f"{function} unavailable in release ABI; {kind}:{key} needs manual review")
             return
         # Fail rather than silently constructing a guessed method signature.
@@ -609,7 +735,7 @@ def main(argv: list[str] | None = None) -> int:
     deploy = commands.add_parser("deploy-draft", help="prepare exact unsigned fresh deployment argv; never execute")
     deploy.add_argument("--manifest", required=True)
     deploy.add_argument("--wasm", required=True)
-    deploy.add_argument("--salt", required=True, help="reviewed 32-byte lowercase hexadecimal deployment salt")
+    deploy.add_argument("--reserve-wasm", required=True)
     queue = commands.add_parser("queue", help="persist exact action identities and original timestamps")
     queue.add_argument("--manifest", required=True)
     queue.add_argument("--abi", required=True)
@@ -641,22 +767,38 @@ def main(argv: list[str] | None = None) -> int:
     events.add_argument("--db", required=True)
     events.add_argument("--start-ledger", type=int)
     events.add_argument("--limit", type=int, default=100)
+    decode = commands.add_parser("decode", help="decode a compact response using its named schema")
+    decode.add_argument("--function", required=True)
+    decode.add_argument("--input", required=True)
     report = commands.add_parser("report", help="reconcile exported custody and lifecycle views; emit JSON alerts")
     report.add_argument("--snapshot", required=True)
     manifest_cmd = commands.add_parser("manifest", help="hash a release artifact and prepare an undeployed public Testnet template")
     manifest_cmd.add_argument("--wasm", required=True)
+    manifest_cmd.add_argument("--reserve-wasm", required=True)
+    manifest_cmd.add_argument("--roles", required=True, help="public role inventory JSON; never private identity files")
+    manifest_cmd.add_argument("--namespace", required=True)
     manifest_cmd.add_argument("--commit", required=True)
     parsed = parser.parse_args(argv)
     journal = None
     try:
-        if parsed.command == "manifest":
-            result = {"schema_version": 1, "network": "testnet", "network_passphrase": TESTNET_PASSPHRASE,
+        if parsed.command == "decode":
+            result = decode_response(parsed.function, load_json(parsed.input))
+        elif parsed.command == "manifest":
+            inventory = load_json(parsed.roles)
+            salts = {prefix: digest(["rosca-testnet-deployment-v2", parsed.namespace, prefix]) for prefix in ("core", "reserve")}
+            result = {"schema_version": 2, "network": "testnet", "network_passphrase": TESTNET_PASSPHRASE,
                       "rpc_url": "https://soroban-testnet.stellar.org", "asset_code": "USDC", "asset_issuer": USDC_ISSUER,
                       "asset_contract": usdc_sac(), "wasm_sha256": hashlib.sha256(Path(parsed.wasm).read_bytes()).hexdigest(),
-                      "source_commit": parsed.commit, "contract_id": None, "deployer": None,
-                      "roles": {"administrator_operator": None, "assessor": None, "guardian": None},
+                      "reserve_wasm_sha256": hashlib.sha256(Path(parsed.reserve_wasm).read_bytes()).hexdigest(),
+                      "abi_sidecar_sha256": {name: hashlib.sha256((CONFIG_ROOT / name).read_bytes()).hexdigest() for name in ABI_SIDECARS},
+                      "source_commit": parsed.commit, "contract_id": contract_id(inventory["deployer"], salts["core"]),
+                      "reserve_id": contract_id(inventory["deployer"], salts["reserve"]),
+                      "core_salt": salts["core"], "reserve_salt": salts["reserve"],
+                      "deployer": inventory["deployer"], "roles": inventory["roles"],
                       "release_status": "draft; local verification and specific deployment authorization required",
+                      "deployment_authorization": "pending", "deployment_transactions": [],
                       "asset_reverification": "pending immediately before public Testnet deployment"}
+            validate_manifest(result, deployed=False)
         elif parsed.command == "successor":
             selected = successor(parsed.after, parsed.now)
             result = {"cohort": selected.isoformat(), "calendar": circle_calendar(selected, parsed.duration),
@@ -664,16 +806,7 @@ def main(argv: list[str] | None = None) -> int:
         elif parsed.command == "report":
             result = reconcile(load_json(parsed.snapshot))
         elif parsed.command == "deploy-draft":
-            manifest = validate_manifest(load_json(parsed.manifest), deployed=False)
-            if not HEX32.fullmatch(parsed.salt):
-                raise ValueError("deployment salt must be 32-byte lowercase hexadecimal")
-            if hashlib.sha256(Path(parsed.wasm).read_bytes()).hexdigest() != manifest["wasm_sha256"]:
-                raise ValueError("WASM differs from the reviewed manifest hash")
-            result = {"mode": "unsigned build only", "argv": ["stellar", "contract", "deploy", "--wasm", parsed.wasm,
-                      "--rpc-url", manifest["rpc_url"], "--network-passphrase", TESTNET_PASSPHRASE,
-                      "--source-account", manifest["deployer"], "--salt", parsed.salt, "--build-only", "--",
-                      "--operator", manifest["roles"]["administrator_operator"], "--assessor", manifest["roles"]["assessor"],
-                      "--guardian", manifest["roles"]["guardian"], "--usdc", manifest["asset_contract"]]}
+            result = deployment_draft(load_json(parsed.manifest), parsed.wasm, parsed.reserve_wasm)
         else:
             manifest = validate_manifest(load_json(parsed.manifest))
             if parsed.command == "seed":

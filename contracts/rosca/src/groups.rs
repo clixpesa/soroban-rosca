@@ -1,14 +1,14 @@
 //! Complete, cursor-bounded deadline discovery and uniquely encumbered funding.
 use crate::{circle, enrollment, lifecycle, obligation, reserve, schedule, Error};
-use soroban_sdk::{contractevent, contracttype, BytesN, Env};
+use soroban_sdk::{contracttype, BytesN, Env};
 
-#[contracttype]
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DueCircle {
     pub circle_id: BytesN<32>,
     pub period: u32,
-}
-#[contracttype]
+}}
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FundingGroup {
     pub deadline: u64,
@@ -22,8 +22,8 @@ pub struct FundingGroup {
     pub reserved: i128,
     pub settled: i128,
     pub complete: bool,
-}
-#[contracttype]
+}}
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GroupFundingStatus {
     pub group: FundingGroup,
@@ -33,8 +33,8 @@ pub struct GroupFundingStatus {
     pub remaining_pool_required: i128,
     pub shortfall: i128,
     pub fully_funded: bool,
-}
-#[contracttype]
+}}
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CircleFunding {
     pub deadline: u64,
@@ -47,7 +47,7 @@ pub struct CircleFunding {
     pub advances: i128,
     pub subsidies: i128,
     pub vacancies: i128,
-}
+}}
 #[contracttype]
 #[derive(Clone)]
 enum Key {
@@ -58,9 +58,7 @@ enum Key {
     CircleCount,
     CircleAt(u32),
 }
-#[contractevent]
 pub struct FundingProgress {
-    #[topic]
     pub deadline: u64,
     pub complete: bool,
     pub required: i128,
@@ -68,14 +66,46 @@ pub struct FundingProgress {
     pub shortfall: i128,
     pub original_payout_at: u64,
 }
-#[contractevent]
+impl FundingProgress {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "funding_progress",
+            soroban_sdk::vec![env, soroban_sdk::IntoVal::into_val(&self.deadline, env)],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.complete, env),
+                soroban_sdk::IntoVal::into_val(&self.required, env),
+                soroban_sdk::IntoVal::into_val(&self.pool_required, env),
+                soroban_sdk::IntoVal::into_val(&self.shortfall, env),
+                soroban_sdk::IntoVal::into_val(&self.original_payout_at, env)
+            ],
+        );
+    }
+}
+
 pub struct CoverageRecorded {
-    #[topic]
     pub circle_id: BytesN<32>,
     pub period: u32,
     pub advances: i128,
     pub subsidies: i128,
     pub vacancies: i128,
+}
+impl CoverageRecorded {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "coverage_recorded",
+            soroban_sdk::vec![env, soroban_sdk::IntoVal::into_val(&self.circle_id, env)],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.period, env),
+                soroban_sdk::IntoVal::into_val(&self.advances, env),
+                soroban_sdk::IntoVal::into_val(&self.subsidies, env),
+                soroban_sdk::IntoVal::into_val(&self.vacancies, env)
+            ],
+        );
+    }
 }
 
 pub(crate) fn register(env: &Env, c: &crate::Circle) -> Result<(), Error> {
@@ -145,7 +175,7 @@ pub fn funding(env: &Env, circle: BytesN<32>, period: u32) -> Result<CircleFundi
         .ok_or(Error::GroupIncomplete)
 }
 
-/// Discover a fixed, complete onchain deadline index, never a caller-picked list.
+// Discover a fixed, complete onchain deadline index, never a caller-picked list.
 pub fn discover(env: &Env, deadline: u64, limit: u32) -> Result<FundingGroup, Error> {
     circle::operator(env)?.require_auth();
     if env.ledger().timestamp() <= deadline {
@@ -250,8 +280,8 @@ fn circle_need(env: &Env, c: &crate::Circle, period: u32) -> Result<i128, Error>
     }
     Ok(need)
 }
-/// One bounded circle reservation; no settlement is permitted until all circles
-/// in the complete group are reserved. Existing commitments stay encumbered.
+// One bounded circle reservation; no settlement is permitted until all circles
+// in the complete group are reserved. Existing commitments stay encumbered.
 pub fn fund(env: &Env, deadline: u64, index: u32) -> Result<FundingGroup, Error> {
     circle::operator(env)?.require_auth();
     let mut g = get(env, deadline)?;
@@ -449,7 +479,7 @@ fn sub(a: i128, b: i128) -> Result<i128, Error> {
     }
 }
 
-/// One index item and its group, without financial mutation.
+// One index item and its group, without financial mutation.
 pub fn maintain(env: &Env, deadline: u64, index: u32) -> Result<(), Error> {
     get(env, deadline)?;
     let item = due(env, deadline, index)?;

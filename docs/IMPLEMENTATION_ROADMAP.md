@@ -18,6 +18,16 @@ It proposes implementation order and acceptance criteria. It does not authorize
 tests, signing, deployment, or live transactions. Those activities below are
 future work, not work performed by this analysis.
 
+## Progress as of 2026-11-07
+
+Phases 07–14 have separate implementation commits. Phase 15 replaces the oversized
+artifact with the user-authorized compact core/reserve pair and records native
+and exact-WASM evidence. Phase 16 preparation supplies public identities and
+unsigned deployment drafts; public signing, deployment, live simulation and real
+calendar soak observations remain pending. See [status](status.md) and the latest
+numbered evidence for actual results. The sections below retain the acceptance
+criteria; they are not claims that every live release gate has passed.
+
 ## Current capability and important gaps
 
 | Area | Present in source | Remaining work |

@@ -1,0 +1,1166 @@
+{
+  "ArrearsCharge": [
+    {
+      "name": "episode",
+      "type": "u32"
+    },
+    {
+      "name": "kind",
+      "type": "ChargeKind"
+    },
+    {
+      "name": "ordinal",
+      "type": "u32"
+    },
+    {
+      "name": "due_at",
+      "type": "u64"
+    },
+    {
+      "name": "amount",
+      "type": "i128"
+    },
+    {
+      "name": "paid",
+      "type": "i128"
+    },
+    {
+      "name": "offset",
+      "type": "i128"
+    }
+  ],
+  "ArrearsEpisode": [
+    {
+      "name": "number",
+      "type": "u32"
+    },
+    {
+      "name": "status",
+      "type": "EpisodeStatus"
+    },
+    {
+      "name": "first_missed_at",
+      "type": "u64"
+    },
+    {
+      "name": "default_at",
+      "type": "u64"
+    },
+    {
+      "name": "last_missed_period",
+      "type": "u32"
+    },
+    {
+      "name": "last_period_missed",
+      "type": "bool"
+    },
+    {
+      "name": "penalty_assessments",
+      "type": "u32"
+    },
+    {
+      "name": "penalty_carry",
+      "type": "i128"
+    },
+    {
+      "name": "suspended",
+      "type": "bool"
+    },
+    {
+      "name": "daily_base",
+      "type": "i128"
+    },
+    {
+      "name": "daily_starts_at",
+      "type": "u64"
+    },
+    {
+      "name": "daily_days",
+      "type": "u32"
+    },
+    {
+      "name": "daily_carry",
+      "type": "i128"
+    },
+    {
+      "name": "resolved_at",
+      "type": "u64"
+    }
+  ],
+  "ArrearsPayment": [
+    {
+      "name": "id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "enrollment_id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "amount",
+      "type": "i128"
+    },
+    {
+      "name": "installments",
+      "type": "Map<u32, i128>"
+    },
+    {
+      "name": "principal",
+      "type": "i128"
+    },
+    {
+      "name": "service_fee",
+      "type": "i128"
+    },
+    {
+      "name": "charges",
+      "type": "i128"
+    },
+    {
+      "name": "paid_at",
+      "type": "u64"
+    }
+  ],
+  "ArrearsState": [
+    {
+      "name": "enrollment_id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "processed_periods",
+      "type": "u32"
+    },
+    {
+      "name": "episodes",
+      "type": "Vec<ArrearsEpisode>"
+    },
+    {
+      "name": "charges",
+      "type": "Vec<ArrearsCharge>"
+    },
+    {
+      "name": "default_finalized",
+      "type": "bool"
+    },
+    {
+      "name": "processed_at",
+      "type": "u64"
+    }
+  ],
+  "AssessmentRecord": [
+    {
+      "name": "request",
+      "type": "AssessmentRequest"
+    },
+    {
+      "name": "issuer",
+      "type": "Address"
+    },
+    {
+      "name": "submitted_at",
+      "type": "u64"
+    },
+    {
+      "name": "schema_version",
+      "type": "u32"
+    },
+    {
+      "name": "claim_hash",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "revocation",
+      "type": "RevocationStatus"
+    }
+  ],
+  "Circle": [
+    {
+      "name": "id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "schema_version",
+      "type": "u32"
+    },
+    {
+      "name": "created_at",
+      "type": "u64"
+    },
+    {
+      "name": "request",
+      "type": "CircleRequest"
+    },
+    {
+      "name": "calendar",
+      "type": "CircleCalendar"
+    },
+    {
+      "name": "slots",
+      "type": "Vec<SlotTerms>"
+    }
+  ],
+  "CircleActivation": [
+    {
+      "name": "circle_id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "join_cutoff",
+      "type": "u64"
+    },
+    {
+      "name": "activated_at",
+      "type": "u64"
+    },
+    {
+      "name": "activated_by",
+      "type": "Address"
+    },
+    {
+      "name": "actual_members",
+      "type": "Map<u32, SlotEnrollment>"
+    },
+    {
+      "name": "pool_positions",
+      "type": "Map<u32, PoolPosition>"
+    },
+    {
+      "name": "released_member_cash",
+      "type": "i128"
+    },
+    {
+      "name": "pending_rewards",
+      "type": "Map<u32, i128>"
+    }
+  ],
+  "CircleCalendar": [
+    {
+      "name": "policy_version",
+      "type": "u32"
+    },
+    {
+      "name": "cohort",
+      "type": "CalendarDate"
+    },
+    {
+      "name": "opens_at",
+      "type": "u64"
+    },
+    {
+      "name": "starts_at",
+      "type": "u64"
+    },
+    {
+      "name": "join_cutoff",
+      "type": "u64"
+    },
+    {
+      "name": "rounds",
+      "type": "Vec<RoundDates>"
+    }
+  ],
+  "CircleEnrollment": [
+    {
+      "name": "circle_id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "slots",
+      "type": "Map<u32, SlotEnrollment>"
+    },
+    {
+      "name": "cancelled",
+      "type": "bool"
+    },
+    {
+      "name": "cancelled_at",
+      "type": "u64"
+    },
+    {
+      "name": "cancelled_by",
+      "type": "Option<Address>"
+    },
+    {
+      "name": "member_paid_cash",
+      "type": "i128"
+    },
+    {
+      "name": "escrow_cash",
+      "type": "i128"
+    },
+    {
+      "name": "refund_due",
+      "type": "i128"
+    },
+    {
+      "name": "refunds_paid",
+      "type": "i128"
+    },
+    {
+      "name": "payout_cash",
+      "type": "i128"
+    },
+    {
+      "name": "fees_collected",
+      "type": "i128"
+    },
+    {
+      "name": "rewards_funded",
+      "type": "i128"
+    },
+    {
+      "name": "pending_rewards",
+      "type": "Map<u32, i128>"
+    }
+  ],
+  "CircleFunding": [
+    {
+      "name": "deadline",
+      "type": "u64"
+    },
+    {
+      "name": "circle_id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "period",
+      "type": "u32"
+    },
+    {
+      "name": "required",
+      "type": "i128"
+    },
+    {
+      "name": "pool_needed",
+      "type": "i128"
+    },
+    {
+      "name": "funded",
+      "type": "bool"
+    },
+    {
+      "name": "cancelled",
+      "type": "bool"
+    },
+    {
+      "name": "advances",
+      "type": "i128"
+    },
+    {
+      "name": "subsidies",
+      "type": "i128"
+    },
+    {
+      "name": "vacancies",
+      "type": "i128"
+    }
+  ],
+  "CircleTemplate": [
+    {
+      "name": "duration_months",
+      "type": "u32"
+    },
+    {
+      "name": "payout_amount",
+      "type": "i128"
+    }
+  ],
+  "CustodyStatus": [
+    {
+      "name": "accounting",
+      "type": "AccountingSnapshot"
+    },
+    {
+      "name": "actual_token_balance",
+      "type": "i128"
+    },
+    {
+      "name": "unallocated_cash",
+      "type": "i128"
+    },
+    {
+      "name": "backing_shortfall",
+      "type": "i128"
+    }
+  ],
+  "DatedInstallment": [
+    {
+      "name": "installment",
+      "type": "Installment"
+    },
+    {
+      "name": "dates",
+      "type": "RoundDates"
+    }
+  ],
+  "DefaultRecord": [
+    {
+      "name": "enrollment_id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "circle_id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "slot",
+      "type": "u32"
+    },
+    {
+      "name": "default_at",
+      "type": "u64"
+    },
+    {
+      "name": "processed_at",
+      "type": "u64"
+    },
+    {
+      "name": "pre_payout",
+      "type": "bool"
+    },
+    {
+      "name": "principal",
+      "type": "i128"
+    },
+    {
+      "name": "replaced_principal",
+      "type": "i128"
+    },
+    {
+      "name": "actual_cash_credit",
+      "type": "i128"
+    },
+    {
+      "name": "refund_amount",
+      "type": "i128"
+    },
+    {
+      "name": "retained_service_fees",
+      "type": "i128"
+    },
+    {
+      "name": "retained_penalties",
+      "type": "i128"
+    },
+    {
+      "name": "retained_daily_fees",
+      "type": "i128"
+    },
+    {
+      "name": "waived_service_fees",
+      "type": "i128"
+    },
+    {
+      "name": "service_fee_offsets",
+      "type": "i128"
+    },
+    {
+      "name": "penalty_offsets",
+      "type": "i128"
+    },
+    {
+      "name": "daily_fee_offsets",
+      "type": "i128"
+    },
+    {
+      "name": "reclassified_advances",
+      "type": "i128"
+    }
+  ],
+  "DefaultRefundReceipt": [
+    {
+      "name": "enrollment_id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "batch",
+      "type": "RefundBatchKey"
+    },
+    {
+      "name": "member",
+      "type": "Address"
+    },
+    {
+      "name": "amount",
+      "type": "i128"
+    },
+    {
+      "name": "default_at",
+      "type": "u64"
+    },
+    {
+      "name": "settled_at",
+      "type": "u64"
+    }
+  ],
+  "DueCircle": [
+    {
+      "name": "circle_id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "period",
+      "type": "u32"
+    }
+  ],
+  "Enrollment": [
+    {
+      "name": "id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "request",
+      "type": "JoinRequest"
+    },
+    {
+      "name": "joined_at",
+      "type": "u64"
+    },
+    {
+      "name": "exit_deadline",
+      "type": "u64"
+    },
+    {
+      "name": "binding_at_join",
+      "type": "bool"
+    },
+    {
+      "name": "assessment_version",
+      "type": "u64"
+    },
+    {
+      "name": "assessment_hash",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "assessment_issuer",
+      "type": "Address"
+    },
+    {
+      "name": "monthly_capacity_at_join",
+      "type": "i128"
+    },
+    {
+      "name": "status",
+      "type": "EnrollmentStatus"
+    },
+    {
+      "name": "ended_at",
+      "type": "u64"
+    },
+    {
+      "name": "actual_member_paid",
+      "type": "i128"
+    },
+    {
+      "name": "refundable_paid",
+      "type": "i128"
+    },
+    {
+      "name": "refund_due",
+      "type": "i128"
+    },
+    {
+      "name": "refund_paid",
+      "type": "i128"
+    },
+    {
+      "name": "completed",
+      "type": "bool"
+    }
+  ],
+  "EnrollmentRefund": [
+    {
+      "name": "enrollment_id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "circle_id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "member",
+      "type": "Address"
+    },
+    {
+      "name": "token",
+      "type": "Address"
+    },
+    {
+      "name": "amount",
+      "type": "i128"
+    },
+    {
+      "name": "settled_at",
+      "type": "u64"
+    }
+  ],
+  "FundingGroup": [
+    {
+      "name": "deadline",
+      "type": "u64"
+    },
+    {
+      "name": "created_at",
+      "type": "u64"
+    },
+    {
+      "name": "payout_at",
+      "type": "u64"
+    },
+    {
+      "name": "count",
+      "type": "u32"
+    },
+    {
+      "name": "cursor",
+      "type": "u32"
+    },
+    {
+      "name": "funded_circles",
+      "type": "u32"
+    },
+    {
+      "name": "required",
+      "type": "i128"
+    },
+    {
+      "name": "pool_required",
+      "type": "i128"
+    },
+    {
+      "name": "reserved",
+      "type": "i128"
+    },
+    {
+      "name": "settled",
+      "type": "i128"
+    },
+    {
+      "name": "complete",
+      "type": "bool"
+    }
+  ],
+  "GroupFundingStatus": [
+    {
+      "name": "group",
+      "type": "FundingGroup"
+    },
+    {
+      "name": "refunds",
+      "type": "soroban_sdk::Vec<crate::refunds::RefundBatch>"
+    },
+    {
+      "name": "snapshot_complete",
+      "type": "bool"
+    },
+    {
+      "name": "total_required",
+      "type": "i128"
+    },
+    {
+      "name": "remaining_pool_required",
+      "type": "i128"
+    },
+    {
+      "name": "shortfall",
+      "type": "i128"
+    },
+    {
+      "name": "fully_funded",
+      "type": "bool"
+    }
+  ],
+  "Installment": [
+    {
+      "name": "period",
+      "type": "u32"
+    },
+    {
+      "name": "base_amount",
+      "type": "i128"
+    },
+    {
+      "name": "fee_amount",
+      "type": "i128"
+    },
+    {
+      "name": "reward_amount",
+      "type": "i128"
+    },
+    {
+      "name": "member_amount",
+      "type": "i128"
+    }
+  ],
+  "InterestCharge": [
+    {
+      "name": "period",
+      "type": "u64"
+    },
+    {
+      "name": "due_at",
+      "type": "u64"
+    },
+    {
+      "name": "base",
+      "type": "i128"
+    },
+    {
+      "name": "amount",
+      "type": "i128"
+    },
+    {
+      "name": "paid",
+      "type": "i128"
+    }
+  ],
+  "Loan": [
+    {
+      "name": "enrollment_id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "default_at",
+      "type": "u64"
+    },
+    {
+      "name": "initial_principal",
+      "type": "i128"
+    },
+    {
+      "name": "principal",
+      "type": "i128"
+    },
+    {
+      "name": "periods",
+      "type": "u64"
+    },
+    {
+      "name": "interest_carry",
+      "type": "i128"
+    },
+    {
+      "name": "interest_owed",
+      "type": "i128"
+    },
+    {
+      "name": "interest_cursor",
+      "type": "u64"
+    },
+    {
+      "name": "principal_paid",
+      "type": "i128"
+    },
+    {
+      "name": "charges_paid",
+      "type": "i128"
+    }
+  ],
+  "LoanRepayment": [
+    {
+      "name": "id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "enrollment_id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "amount",
+      "type": "i128"
+    },
+    {
+      "name": "principal",
+      "type": "i128"
+    },
+    {
+      "name": "service_fees",
+      "type": "i128"
+    },
+    {
+      "name": "penalties",
+      "type": "i128"
+    },
+    {
+      "name": "daily_fees",
+      "type": "i128"
+    },
+    {
+      "name": "interest",
+      "type": "i128"
+    },
+    {
+      "name": "paid_at",
+      "type": "u64"
+    }
+  ],
+  "MemberProfile": [
+    {
+      "name": "member",
+      "type": "Address"
+    },
+    {
+      "name": "completed_circles",
+      "type": "u32"
+    },
+    {
+      "name": "months",
+      "type": "Map<u32, MonthlyReservation>"
+    },
+    {
+      "name": "unpaid_deadlines",
+      "type": "Map<u64, u32>"
+    }
+  ],
+  "MonthlyReservation": [
+    {
+      "name": "year",
+      "type": "u32"
+    },
+    {
+      "name": "month",
+      "type": "u32"
+    },
+    {
+      "name": "ends_at",
+      "type": "u64"
+    },
+    {
+      "name": "amount",
+      "type": "i128"
+    }
+  ],
+  "Obligation": [
+    {
+      "name": "enrollment_id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "period",
+      "type": "u32"
+    },
+    {
+      "name": "principal_due",
+      "type": "i128"
+    },
+    {
+      "name": "service_fee_due",
+      "type": "i128"
+    },
+    {
+      "name": "promised_discount",
+      "type": "i128"
+    },
+    {
+      "name": "principal_paid",
+      "type": "i128"
+    },
+    {
+      "name": "service_fee_paid",
+      "type": "i128"
+    },
+    {
+      "name": "actual_cash_paid",
+      "type": "i128"
+    },
+    {
+      "name": "principal_covered",
+      "type": "i128"
+    },
+    {
+      "name": "principal_recovered",
+      "type": "i128"
+    },
+    {
+      "name": "principal_replaced",
+      "type": "i128"
+    },
+    {
+      "name": "discount_funded",
+      "type": "i128"
+    },
+    {
+      "name": "fee_waived",
+      "type": "i128"
+    },
+    {
+      "name": "fee_offset",
+      "type": "i128"
+    },
+    {
+      "name": "fee_recorded",
+      "type": "i128"
+    },
+    {
+      "name": "escrow_principal",
+      "type": "i128"
+    },
+    {
+      "name": "escrow_fee",
+      "type": "i128"
+    },
+    {
+      "name": "discount_pending",
+      "type": "bool"
+    },
+    {
+      "name": "deadline_cleared",
+      "type": "bool"
+    }
+  ],
+  "PaymentReceipt": [
+    {
+      "name": "id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "enrollment_id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "period",
+      "type": "u32"
+    },
+    {
+      "name": "amount",
+      "type": "i128"
+    },
+    {
+      "name": "principal",
+      "type": "i128"
+    },
+    {
+      "name": "service_fee",
+      "type": "i128"
+    },
+    {
+      "name": "paid_at",
+      "type": "u64"
+    },
+    {
+      "name": "refundable",
+      "type": "bool"
+    }
+  ],
+  "PoolPosition": [
+    {
+      "name": "slot",
+      "type": "u32"
+    },
+    {
+      "name": "payout_period",
+      "type": "u32"
+    },
+    {
+      "name": "payout_amount",
+      "type": "i128"
+    },
+    {
+      "name": "scheduled_funding",
+      "type": "Map<u32, i128>"
+    }
+  ],
+  "RefundAssignment": [
+    {
+      "name": "enrollment_id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "batch",
+      "type": "RefundBatchKey"
+    },
+    {
+      "name": "index",
+      "type": "u32"
+    },
+    {
+      "name": "default_at",
+      "type": "u64"
+    },
+    {
+      "name": "amount",
+      "type": "i128"
+    }
+  ],
+  "RefundBatch": [
+    {
+      "name": "key",
+      "type": "RefundBatchKey"
+    },
+    {
+      "name": "snapshot_at",
+      "type": "u64"
+    },
+    {
+      "name": "circle_count",
+      "type": "u32"
+    },
+    {
+      "name": "catch_up_cursor",
+      "type": "u32"
+    },
+    {
+      "name": "catch_up_slot",
+      "type": "u32"
+    },
+    {
+      "name": "default_count",
+      "type": "u32"
+    },
+    {
+      "name": "default_cursor",
+      "type": "u32"
+    },
+    {
+      "name": "candidate_cursor",
+      "type": "u32"
+    },
+    {
+      "name": "candidate_deadline",
+      "type": "u64"
+    },
+    {
+      "name": "planned_count",
+      "type": "u32"
+    },
+    {
+      "name": "assignment_cursor",
+      "type": "u32"
+    },
+    {
+      "name": "stage",
+      "type": "RefundDiscoveryStage"
+    },
+    {
+      "name": "blocked_by_normal",
+      "type": "u64"
+    },
+    {
+      "name": "required",
+      "type": "i128"
+    },
+    {
+      "name": "reserved",
+      "type": "i128"
+    },
+    {
+      "name": "settled",
+      "type": "i128"
+    },
+    {
+      "name": "cancelled",
+      "type": "i128"
+    },
+    {
+      "name": "settled_claims",
+      "type": "u32"
+    }
+  ],
+  "ReserveTopUp": [
+    {
+      "name": "id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "schema_version",
+      "type": "u32"
+    },
+    {
+      "name": "payer",
+      "type": "Address"
+    },
+    {
+      "name": "token",
+      "type": "Address"
+    },
+    {
+      "name": "amount",
+      "type": "i128"
+    },
+    {
+      "name": "paid_at",
+      "type": "u64"
+    }
+  ],
+  "RoleConfig": [
+    {
+      "name": "administrator_operator",
+      "type": "Address"
+    },
+    {
+      "name": "assessor",
+      "type": "Address"
+    },
+    {
+      "name": "guardian",
+      "type": "Address"
+    }
+  ],
+  "RoundDates": [
+    {
+      "name": "period",
+      "type": "u32"
+    },
+    {
+      "name": "nominal_year",
+      "type": "u32"
+    },
+    {
+      "name": "nominal_month",
+      "type": "u32"
+    },
+    {
+      "name": "contribution_deadline",
+      "type": "u64"
+    },
+    {
+      "name": "payout_at",
+      "type": "u64"
+    }
+  ],
+  "SlotEnrollment": [
+    {
+      "name": "member",
+      "type": "Address"
+    },
+    {
+      "name": "enrollment_id",
+      "type": "BytesN<32>"
+    }
+  ],
+  "SlotTerms": [
+    {
+      "name": "duration_months",
+      "type": "u32"
+    },
+    {
+      "name": "slot",
+      "type": "u32"
+    },
+    {
+      "name": "payout_amount",
+      "type": "i128"
+    },
+    {
+      "name": "adjustment_bps",
+      "type": "i32"
+    },
+    {
+      "name": "base_total",
+      "type": "i128"
+    },
+    {
+      "name": "fee_total",
+      "type": "i128"
+    },
+    {
+      "name": "reward_total",
+      "type": "i128"
+    },
+    {
+      "name": "member_total",
+      "type": "i128"
+    }
+  ]
+}

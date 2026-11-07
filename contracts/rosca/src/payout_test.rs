@@ -22,14 +22,14 @@ fn vacancy_payout_is_one_internal_pool_recovery() {
     f.client().fund_group_circle(&r.contribution_deadline, &0);
     f.ready_refunds(r.contribution_deadline);
     let before = f.client().accounting();
-    let balance = f.balance(&f.contract);
+    let balance = f.balance(&f.vault);
     let p = f.client().execute_payout(&f.circle, &1);
     assert_eq!(p.recipient, None);
     assert_eq!(p.amount, 180 * UNIT);
     let after = f.client().accounting();
     assert_eq!(before.controlled_cash, after.controlled_cash);
     assert_eq!(before.payout_cash - after.payout_cash, 180 * UNIT);
-    assert_eq!(f.balance(&f.contract), balance);
+    assert_eq!(f.balance(&f.vault), balance);
     assert_eq!(f.client().execute_payout(&f.circle, &1), p);
     assert_eq!(f.client().accounting(), after);
 }

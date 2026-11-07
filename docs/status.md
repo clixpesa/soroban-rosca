@@ -2,6 +2,17 @@
 
 Updated: 2026-11-07 (Africa/Nairobi)
 
+## Current position
+
+Phases 07–14 are committed individually. Phase 15 now fits Testnet's observed
+code-size limit using the user-authorized compact policy core and immutable
+core-bound reserve. Native and exact-WASM cases exercise payments, arrears,
+groups, payouts, defaults, loans and refunds. Live protocol-30 simulation,
+archival/restoration, real account signatures and public Testnet deployment
+remain outstanding. Formal-default payout restoration remains unavailable;
+exact-day-90 full cure is supported. Older phase boundaries below are historical.
+Mainnet, withdrawals, upgrades and additional role powers remain disabled.
+
 ## Phase 01 — foundation complete
 
 Phase 01 covers the initial contract scaffold, confirmed read-only product terms,
@@ -655,3 +666,27 @@ Added a public-data SQLite scheduler and exact request journal, unsigned ABI-val
 Validation: 37 native contract tests and 27 standard-library operations tests passed. Formatting and whitespace checks passed. Testnet settings were read without signing; observed code-size limit 131,072 bytes and protocol 30. The current ABI/artifact needs size reduction and reviewed protocol compatibility before a release candidate. Public account selection, signing, deployment and live scenarios remain unperformed.
 
 Records: [decision 0034](decisions/0034-phase-14-operations-preparation.md), [evidence 0032](evidence/0032-phase-14-operations-preparation.md).
+
+## Phase 15 — compact artifacts and integrated local verification (2026-11-07)
+
+The user-authorized fresh deployment uses one policy core and an immutable
+core-bound reserve holding separately reconciled controlled cash. Numeric
+read/maintenance requests, positional records/events and stable error/schema
+sidecars reduce the core to 128,755 bytes; reserve is 13,447 bytes. Both fit the
+observed 131,072-byte code limit. Constructor bindings and deployment ordering
+are explicit; no migration, role withdrawal or financial-rule change was added.
+
+Validation: 43 native cases passed; 42 regression cases passed with release-WASM
+fixtures; the ignored release case passed all six full-duration/cohort histories.
+31 operations cases passed. ABI sidecars, formatting and whitespace checks passed.
+The substantial 12-member activation used 160 writes and 86,188 write bytes,
+within known returned Testnet limits. Exact hashes/resources and test-only
+shadow-budget limits are recorded in evidence. Local fixtures use a token double.
+
+Live protocol-30 simulation with actual SAC/signatures, archival recovery and
+larger lifetime history resources remain unverified. Formal-default entitlement
+restoration remains unavailable. These are explicit remaining gates, not an
+assertion that compilation or local cases fully approve a public release.
+
+Records: [decision 0035](decisions/0035-phase-15-compact-release.md),
+[evidence 0033](evidence/0033-phase-15-compact-release.md).

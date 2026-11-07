@@ -3,12 +3,12 @@ use soroban_sdk::{contracttype, BytesN, Env};
 
 use crate::{circle, enrollment, schedule, Error};
 
-#[contracttype]
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Obligation {
     pub enrollment_id: BytesN<32>,
     pub period: u32,
-    /// Net scheduled member principal; promised discounts are never borrower debt.
+    // Net scheduled member principal; promised discounts are never borrower debt.
     pub principal_due: i128,
     pub service_fee_due: i128,
     pub promised_discount: i128,
@@ -17,20 +17,20 @@ pub struct Obligation {
     pub actual_cash_paid: i128,
     pub principal_covered: i128,
     pub principal_recovered: i128,
-    /// Noncash pre-payout default replacement, never a member payment.
+    // Noncash pre-payout default replacement, never a member payment.
     pub principal_replaced: i128,
     pub discount_funded: i128,
     pub fee_waived: i128,
-    /// Unpaid due fee extinguished against actual default-refund credit once.
+    // Unpaid due fee extinguished against actual default-refund credit once.
     pub fee_offset: i128,
-    /// Outstanding, already posted service-fee receivable.
+    // Outstanding, already posted service-fee receivable.
     pub fee_recorded: i128,
     pub escrow_principal: i128,
     pub escrow_fee: i128,
     pub discount_pending: bool,
-    /// Scheduled deadline aggregate cleanup is separate from payment receipts.
+    // Scheduled deadline aggregate cleanup is separate from payment receipts.
     pub deadline_cleared: bool,
-}
+}}
 
 impl Obligation {
     pub fn remaining_principal(&self) -> Result<i128, Error> {
@@ -51,8 +51,8 @@ impl Obligation {
         add(self.remaining_principal()?, self.remaining_fee()?)
     }
 
-    /// Cumulative proportional allocation makes splitting requests rounding-neutral.
-    /// Principal rounds down cumulatively; the fee receives the residual atom.
+    // Cumulative proportional allocation makes splitting requests rounding-neutral.
+    // Principal rounds down cumulatively; the fee receives the residual atom.
     pub fn allocate(&mut self, amount: i128) -> Result<(i128, i128), Error> {
         if amount <= 0 || amount > self.remaining()? {
             return Err(Error::InvalidAmount);

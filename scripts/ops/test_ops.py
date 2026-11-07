@@ -2,6 +2,8 @@
 
 import copy
 import datetime as dt
+import hashlib
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -30,6 +32,56 @@ def action(manifest, key="reserve-1"):
 
 
 class ConfigurationTests(unittest.TestCase):
+    def test_from_address_derivation_matches_pinned_cli(self):
+        self.assertEqual(ops.contract_id("GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX", "01" * 32),
+                         "CCQP2USUZSIU2PQSFLUDYBNWJ4NBWZWWQTK2KUIRTQDSOWRVZVFY6BBX")
+
+    def test_compact_alias_encodes_tagged_scvals_and_void_padding(self):
+        manifest = fixture()
+        argv = ops.invocation(manifest, manifest["deployer"], "obligation", {"enrollment_id": "b" * 64, "period": 2}, {"read": ["request"]})
+        self.assertEqual(argv[-3], "read")
+        request = json.loads(argv[-1])
+        self.assertEqual(request, [{"u32": ops.compact_aliases()["obligation"]["selector"]}, {"bytes": "b" * 64}, {"u32": 2}])
+        argv = ops.invocation(manifest, manifest["deployer"], "roles", {}, {"read": ["request"]})
+        self.assertEqual(json.loads(argv[-1])[1:], ["void", "void"])
+        self.assertEqual(ops.typed_scval({"Normal": [123]}, "RefundBatchKey"), {"vec": [{"symbol": "Normal"}, {"u64": "123"}]})
+
+    def test_packed_record_decoder_preserves_atomic_values_and_nested_records(self):
+        schemas = {"Inner": [{"name": "amount", "type": "i128"}], "Outer": [
+            {"name": "items", "type": "Map<u32, Vec<Inner>>"}, {"name": "optional", "type": "Option<Inner>"}]}
+        self.assertEqual(ops.decode_record("Outer", [{"1": [["123456789"]]}, None], schemas),
+                         {"items": {"1": [{"amount": "123456789"}]}, "optional": None})
+        with self.assertRaises(ValueError):
+            ops.decode_record("Outer", [], schemas)
+
+    def test_deployment_pair_is_immutable_bound_and_hash_checked(self):
+        manifest = fixture()
+        manifest.update(schema_version=2, core_salt="01" * 32, reserve_salt="02" * 32)
+        manifest["contract_id"] = ops.contract_id(manifest["deployer"], manifest["core_salt"])
+        manifest["reserve_id"] = ops.contract_id(manifest["deployer"], manifest["reserve_salt"])
+        with tempfile.TemporaryDirectory() as directory:
+            core, reserve = Path(directory) / "core.wasm", Path(directory) / "reserve.wasm"
+            core.write_bytes(b"reviewed core")
+            reserve.write_bytes(b"reviewed reserve")
+            manifest["wasm_sha256"] = hashlib.sha256(core.read_bytes()).hexdigest()
+            manifest["reserve_wasm_sha256"] = hashlib.sha256(reserve.read_bytes()).hexdigest()
+            draft = ops.deployment_draft(manifest, str(core), str(reserve))
+            commands = draft["deployment_order"]
+            self.assertEqual([item["contract"] for item in commands], ["reserve", "core"])
+            self.assertIn(manifest["contract_id"], commands[0]["argv"])
+            self.assertEqual(commands[1]["argv"][-2:], ["--reserve", manifest["reserve_id"]])
+            for item in commands:
+                self.assertIn("--build-only", item["argv"])
+                self.assertIn("--build-only", item["upload_argv"])
+                self.assertIn("--optimize=false", item["upload_argv"])
+                self.assertEqual(item["upload_argv"][2], "upload")
+            core.write_bytes(b"changed")
+            with self.assertRaises(ValueError):
+                ops.deployment_draft(manifest, str(core), str(reserve))
+        manifest["reserve_id"] = manifest["contract_id"]
+        with self.assertRaises(ValueError):
+            ops.validate_manifest(manifest)
+
     def test_sac_derivation_matches_pinned_cli_output(self):
         # Independently observed using stellar-cli 28.1.0 contract id asset.
         self.assertEqual(ops.usdc_sac(), "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA")

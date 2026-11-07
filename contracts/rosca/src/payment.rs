@@ -5,62 +5,47 @@
 //! lifecycle operations; no assessment renewal or enrollment pause check belongs
 //! on an existing member's payment path.
 
-use soroban_sdk::{contractevent, contracttype, Address, BytesN, Env, Map};
+use soroban_sdk::IntoVal;
+use soroban_sdk::{contracttype, Address, BytesN, Env, Map};
 
 use crate::{
-    asset,
     circle::{self, Circle},
     enrollment::{self, Enrollment, MemberProfile},
-    reserve, schedule, Error, Installment,
+    reserve, Error,
 };
 
-/// A single full payment keyed by its enrollment identity and period.
-/// `refundable` records whether this receipt entered enrollment refund escrow;
-/// current refund rights and liabilities belong to the enrollment record.
-#[contracttype]
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct InstallmentPayment {
-    pub enrollment_id: BytesN<32>,
-    pub circle_id: BytesN<32>,
-    pub member: Address,
-    pub slot: u32,
-    pub period: u32,
-    pub token: Address,
-    pub installment: Installment,
-    pub paid_at: u64,
-    pub refundable: bool,
-}
-
-#[contractevent]
-pub struct InstallmentPaid {
-    #[topic]
-    pub enrollment_id: BytesN<32>,
-    #[topic]
-    pub circle_id: BytesN<32>,
-    #[topic]
-    pub member: Address,
-    pub slot: u32,
-    pub installment: Installment,
-    pub token: Address,
-    pub paid_at: u64,
-    pub refundable: bool,
-}
-
-#[contractevent]
 pub struct MemberCompletedCircle {
-    #[topic]
     pub enrollment_id: BytesN<32>,
-    #[topic]
+
     pub circle_id: BytesN<32>,
-    #[topic]
+
     pub member: Address,
     pub completed_circles: u32,
     pub completed_at: u64,
 }
+impl MemberCompletedCircle {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "member_completed_circle",
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.enrollment_id, env),
+                soroban_sdk::IntoVal::into_val(&self.circle_id, env),
+                soroban_sdk::IntoVal::into_val(&self.member, env)
+            ],
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.completed_circles, env),
+                soroban_sdk::IntoVal::into_val(&self.completed_at, env)
+            ],
+        );
+    }
+}
 
-/// A durable, member-authorized payment request identity. An installment may
-/// have any number of request receipts; those receipts do not establish payoff.
-#[contracttype]
+// A durable, member-authorized payment request identity. An installment may
+// have any number of request receipts; those receipts do not establish payoff.
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PaymentReceipt {
     pub id: BytesN<32>,
@@ -71,7 +56,7 @@ pub struct PaymentReceipt {
     pub service_fee: i128,
     pub paid_at: u64,
     pub refundable: bool,
-}
+}}
 
 #[contracttype]
 #[derive(Clone)]
@@ -80,13 +65,25 @@ enum StorageKey {
     ArrearsPayment(BytesN<32>),
 }
 
-#[contractevent]
 pub struct PartialInstallmentPaid {
-    #[topic]
     pub id: BytesN<32>,
-    #[topic]
+
     pub enrollment_id: BytesN<32>,
-    pub receipt: PaymentReceipt,
+    pub receipt: soroban_sdk::Val,
+}
+impl PartialInstallmentPaid {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "partial_installment_paid",
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.id, env),
+                soroban_sdk::IntoVal::into_val(&self.enrollment_id, env)
+            ],
+            soroban_sdk::vec![env, soroban_sdk::IntoVal::into_val(&self.receipt, env)],
+        );
+    }
 }
 
 pub fn receipt(env: &Env, id: BytesN<32>) -> Result<PaymentReceipt, Error> {
@@ -107,37 +104,8 @@ pub fn maintain_receipt(env: &Env, id: BytesN<32>) -> Result<(), Error> {
     }
 }
 
-/// Convenience route for the whole remaining installment, retaining its natural
-/// enrollment/period retry identity after payment, exit, or cutoff.
-pub fn contribute(
-    env: &Env,
-    enrollment_id: BytesN<32>,
-    period: u32,
-) -> Result<InstallmentPayment, Error> {
-    let record = enrollment::get(env, enrollment_id.clone())?;
-    if let Some(value) = record.payments.get(period) {
-        record.request.member.require_auth();
-        enrollment::maintain(env, enrollment_id)?;
-        return Ok(value);
-    }
-    let amount = crate::obligation::get(env, enrollment_id.clone(), period)?.remaining()?;
-    use soroban_sdk::xdr::ToXdr;
-    let payload = (
-        soroban_sdk::Symbol::new(env, "full_installment"),
-        enrollment_id.clone(),
-        period,
-    )
-        .to_xdr(env);
-    let id = env.crypto().sha256(&payload).to_bytes();
-    pay(env, id, enrollment_id.clone(), period, amount)?;
-    enrollment::get(env, enrollment_id)?
-        .payments
-        .get(period)
-        .ok_or(Error::AccountingInvariant)
-}
-
-/// Receive an exactly identified partial/full payment through the deadline,
-/// inclusive. Late acceptance is connected to ordered catch-up in Phase 08.
+// Receive an exactly identified partial/full payment through the deadline,
+// inclusive. Late acceptance is connected to ordered catch-up in Phase 08.
 pub fn pay(
     env: &Env,
     id: BytesN<32>,
@@ -228,7 +196,7 @@ pub fn pay(
     PartialInstallmentPaid {
         id,
         enrollment_id: record.id.clone(),
-        receipt: value.clone(),
+        receipt: (value.clone()).into_val(env),
     }
     .publish(env);
     if completed {
@@ -237,7 +205,7 @@ pub fn pay(
     Ok(value)
 }
 
-#[contracttype]
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ArrearsPayment {
     pub id: BytesN<32>,
@@ -248,15 +216,27 @@ pub struct ArrearsPayment {
     pub service_fee: i128,
     pub charges: i128,
     pub paid_at: u64,
-}
+}}
 
-#[contractevent]
 pub struct ArrearsPaid {
-    #[topic]
     pub id: BytesN<32>,
-    #[topic]
+
     pub enrollment_id: BytesN<32>,
-    pub receipt: ArrearsPayment,
+    pub receipt: soroban_sdk::Val,
+}
+impl ArrearsPaid {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "arrears_paid",
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.id, env),
+                soroban_sdk::IntoVal::into_val(&self.enrollment_id, env)
+            ],
+            soroban_sdk::vec![env, soroban_sdk::IntoVal::into_val(&self.receipt, env)],
+        );
+    }
 }
 
 pub fn arrears_receipt(env: &Env, id: BytesN<32>) -> Result<ArrearsPayment, Error> {
@@ -372,7 +352,7 @@ pub fn pay_arrears(
     ArrearsPaid {
         id,
         enrollment_id: record.id.clone(),
-        receipt: value.clone(),
+        receipt: (value.clone()).into_val(env),
     }
     .publish(env);
     if completed {
@@ -381,9 +361,9 @@ pub fn pay_arrears(
     Ok(value)
 }
 
-/// Apply one original-period allocation without transferring or persisting the
-/// aggregate ledger/record. The calling entry point must receive the total cash
-/// atomically and save those aggregates. Obligation writes roll back on failure.
+// Apply one original-period allocation without transferring or persisting the
+// aggregate ledger/record. The calling entry point must receive the total cash
+// atomically and save those aggregates. Obligation writes roll back on failure.
 pub(crate) fn apply_piece(
     env: &Env,
     record: &mut Enrollment,
@@ -441,40 +421,10 @@ pub(crate) fn apply_piece(
             .rounds
             .get(period - 1)
             .ok_or(Error::InvalidPeriod)?;
-        let terms = circle
-            .slots
-            .get(record.request.slot - 1)
-            .ok_or(Error::InvalidSlot)?;
-        let installment = schedule::installment_from_terms(&terms, period)?;
-        let token = asset::get(env)?.token;
-        record.payments.set(
-            period,
-            InstallmentPayment {
-                enrollment_id: record.id.clone(),
-                circle_id: circle.id.clone(),
-                member: record.request.member.clone(),
-                slot: record.request.slot,
-                period,
-                token: token.clone(),
-                installment: installment.clone(),
-                paid_at: now,
-                refundable,
-            },
-        );
         enrollment::remove_due(profile, dates.contribution_deadline)?;
         obligation.deadline_cleared = true;
-        InstallmentPaid {
-            enrollment_id: record.id.clone(),
-            circle_id: circle.id,
-            member: record.request.member.clone(),
-            slot: record.request.slot,
-            installment,
-            token,
-            paid_at: now,
-            refundable,
-        }
-        .publish(env);
     }
+
     crate::obligation::save(env, &obligation)?;
     Ok((principal, fee))
 }
@@ -486,9 +436,9 @@ fn extend_receipt(env: &Env, key: &StorageKey) {
         .extend_ttl(key, target / 2, target);
 }
 
-/// Finalize fully paid participation once enrollment can no longer be cancelled
-/// for underfilling. Capacity stays reserved in every original scheduled month.
-/// This also handles members who prepaid all installments before cutoff.
+// Finalize fully paid participation once enrollment can no longer be cancelled
+// for underfilling. Capacity stays reserved in every original scheduled month.
+// This also handles members who prepaid all installments before cutoff.
 pub fn complete(env: &Env, enrollment_id: BytesN<32>) -> Result<Enrollment, Error> {
     let mut record = enrollment::get(env, enrollment_id)?;
     record.request.member.require_auth();

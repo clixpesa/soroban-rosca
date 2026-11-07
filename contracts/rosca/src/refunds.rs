@@ -4,7 +4,8 @@
 //! registry. Candidate routes are computed onchain, never a caller's list. A
 //! single unfinished builder serializes snapshots; funded groups remain separate.
 use crate::{circle, enrollment, formal_default, groups, reserve, Error};
-use soroban_sdk::{contractevent, contracttype, Address, BytesN, Env};
+use soroban_sdk::IntoVal;
+use soroban_sdk::{contracttype, Address, BytesN, Env};
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -23,7 +24,7 @@ pub enum RefundDiscoveryStage {
     NormalAvailable,
 }
 
-#[contracttype]
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RefundBatch {
     pub key: RefundBatchKey,
@@ -38,17 +39,17 @@ pub struct RefundBatch {
     pub planned_count: u32,
     pub assignment_cursor: u32,
     pub stage: RefundDiscoveryStage,
-    /// Nonzero means a standalone attempt proved a normal route is available.
+    // Nonzero means a standalone attempt proved a normal route is available.
     pub blocked_by_normal: u64,
     pub required: i128,
     pub reserved: i128,
     pub settled: i128,
-    /// Fixed historical requirements extinguished by authorized pre-benefit restoration.
+    // Fixed historical requirements extinguished by authorized pre-benefit restoration.
     pub cancelled: i128,
     pub settled_claims: u32,
-}
+}}
 
-#[contracttype]
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RefundAssignment {
     pub enrollment_id: BytesN<32>,
@@ -56,9 +57,9 @@ pub struct RefundAssignment {
     pub index: u32,
     pub default_at: u64,
     pub amount: i128,
-}
+}}
 
-#[contracttype]
+crate::compact_record! {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DefaultRefundReceipt {
     pub enrollment_id: BytesN<32>,
@@ -67,7 +68,7 @@ pub struct DefaultRefundReceipt {
     pub amount: i128,
     pub default_at: u64,
     pub settled_at: u64,
-}
+}}
 
 #[contracttype]
 #[derive(Clone)]
@@ -80,28 +81,70 @@ enum Key {
     ActiveBuilder,
 }
 
-#[contractevent]
 pub struct DefaultRefundAssigned {
-    #[topic]
     pub enrollment_id: BytesN<32>,
-    pub assignment: RefundAssignment,
+    pub assignment: soroban_sdk::Val,
 }
-#[contractevent]
+impl DefaultRefundAssigned {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "default_refund_assigned",
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.enrollment_id, env)
+            ],
+            soroban_sdk::vec![env, soroban_sdk::IntoVal::into_val(&self.assignment, env)],
+        );
+    }
+}
+
 pub struct RefundFundingProgress {
-    pub batch: RefundBatchKey,
-    pub stage: RefundDiscoveryStage,
+    pub batch: soroban_sdk::Val,
+    pub stage: soroban_sdk::Val,
     pub required: i128,
     pub reserved: i128,
     pub shortfall: i128,
     pub blocked_by_normal: u64,
 }
-#[contractevent]
+impl RefundFundingProgress {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "refund_funding_progress",
+            soroban_sdk::Vec::<soroban_sdk::Val>::new(env),
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.batch, env),
+                soroban_sdk::IntoVal::into_val(&self.stage, env),
+                soroban_sdk::IntoVal::into_val(&self.required, env),
+                soroban_sdk::IntoVal::into_val(&self.reserved, env),
+                soroban_sdk::IntoVal::into_val(&self.shortfall, env),
+                soroban_sdk::IntoVal::into_val(&self.blocked_by_normal, env)
+            ],
+        );
+    }
+}
+
 pub struct DefaultRefundSettled {
-    #[topic]
     pub enrollment_id: BytesN<32>,
-    #[topic]
+
     pub member: Address,
-    pub receipt: DefaultRefundReceipt,
+    pub receipt: soroban_sdk::Val,
+}
+impl DefaultRefundSettled {
+    fn publish(self, env: &Env) {
+        crate::events::emit(
+            env,
+            "default_refund_settled",
+            soroban_sdk::vec![
+                env,
+                soroban_sdk::IntoVal::into_val(&self.enrollment_id, env),
+                soroban_sdk::IntoVal::into_val(&self.member, env)
+            ],
+            soroban_sdk::vec![env, soroban_sdk::IntoVal::into_val(&self.receipt, env)],
+        );
+    }
 }
 
 pub fn get(env: &Env, key: RefundBatchKey) -> Result<RefundBatch, Error> {
@@ -298,7 +341,7 @@ fn discover(
                 }
                 DefaultRefundAssigned {
                     enrollment_id: id,
-                    assignment,
+                    assignment: (assignment).into_val(env),
                 }
                 .publish(env);
                 batch.assignment_cursor += 1;
@@ -376,8 +419,8 @@ fn scan_candidate(
     Ok(())
 }
 
-/// Reserve only genuinely free pool cash, leaving protected enrollment refunds
-/// and all existing group commitments untouched. Partial reservation settles none.
+// Reserve only genuinely free pool cash, leaving protected enrollment refunds
+// and all existing group commitments untouched. Partial reservation settles none.
 pub fn fund(env: &Env, key: RefundBatchKey) -> Result<RefundBatch, Error> {
     circle::operator(env)?.require_auth();
     let mut batch = get(env, key)?;
@@ -475,15 +518,15 @@ pub fn settle(env: &Env, key: RefundBatchKey, index: u32) -> Result<DefaultRefun
     DefaultRefundSettled {
         enrollment_id: id,
         member,
-        receipt: value.clone(),
+        receipt: (value.clone()).into_val(env),
     }
     .publish(env);
     Ok(value)
 }
 
-/// Only the integrated restoration path can extinguish an unexecuted refund.
-/// The day-90 amount and historical group membership remain auditable. There is
-/// no public cancellation power; already-settled benefits cannot be undone here.
+// Only the integrated restoration path can extinguish an unexecuted refund.
+// The day-90 amount and historical group membership remain auditable. There is
+// no public cancellation power; already-settled benefits cannot be undone here.
 pub(crate) fn cancel_unsettled(env: &Env, id: BytesN<32>) -> Result<(), Error> {
     if !formal_default::restored(env, id.clone()) {
         return Err(Error::AccountingInvariant);
@@ -550,8 +593,8 @@ fn report(env: &Env, batch: &RefundBatch) -> Result<(), Error> {
     let unfunded = subtract(subtract(batch.required, batch.cancelled)?, batch.reserved)?;
     let free = reserve::accounting(env)?.pool_cash;
     RefundFundingProgress {
-        batch: batch.key.clone(),
-        stage: batch.stage,
+        batch: (batch.key.clone()).into_val(env),
+        stage: (batch.stage).into_val(env),
         required: batch.required,
         reserved: batch.reserved,
         shortfall: (unfunded - free).max(0),

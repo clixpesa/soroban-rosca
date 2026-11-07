@@ -8,6 +8,12 @@ Update [`status.md`](docs/status.md) with project status as development progress
 
 The initial asset is Circle-issued native USDC on Stellar. The project is intended to develop in VS Code, use Rust/Soroban and OpenZeppelin Stellar Contracts where appropriate, deploy to Testnet before any Mainnet release, and keep bank/mobile-money assessment offchain.
 
+The user confirmed the Phase 15 fresh-deployment pair: `contracts/rosca` retains
+all financial policy; `contracts/reserve` provides immutable core-authorized USDC
+custody and ledger commits. No role can directly withdraw from the reserve.
+Deploy the reserve against the prederived core ID before constructing the core.
+Keep both artifact hashes and compact ABI sidecars in the release inventory.
+
 ## Layout
 
 - `Cargo.toml` — workspace root; contract crates inherit `soroban-sdk` from here

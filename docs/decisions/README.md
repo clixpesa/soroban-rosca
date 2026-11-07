@@ -59,3 +59,5 @@ Record implementation decisions, not secrets or an invented history of user appr
 - [0033: Phase 13 default refund funding groups](0033-phase-13-default-refund-groups.md)
 
 - [0034: Phase 14 operations and Testnet preparation](0034-phase-14-operations-preparation.md)
+
+- [0035: Phase 15 compact core and immutable reserve](0035-phase-15-compact-release.md)
