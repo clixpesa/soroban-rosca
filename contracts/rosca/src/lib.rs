@@ -6,6 +6,7 @@
 
 pub mod access;
 pub mod accounting;
+pub mod arrears;
 pub mod asset;
 pub mod attestation;
 pub mod calendar;
@@ -28,6 +29,7 @@ pub use access::{
     AdministratorHandover, HandoverStatus, OperationalRole, PendingHandover, RoleConfig,
 };
 pub use accounting::AccountingSnapshot;
+pub use arrears::{ArrearsCharge, ArrearsEpisode, ArrearsState, ChargeKind, EpisodeStatus};
 pub use asset::AssetConfig;
 pub use attestation::{
     AssessmentRecord, AssessmentRequest, AssessmentRevocation, EligibilityStatus, EvidenceCategory,
@@ -44,7 +46,7 @@ pub use error::Error;
 pub use funding::{CoverageFunding, FundingQuote, PaymentFunding};
 pub use lifecycle::{CircleActivation, PoolPosition};
 pub use obligation::Obligation;
-pub use payment::{InstallmentPayment, PaymentReceipt};
+pub use payment::{ArrearsPayment, InstallmentPayment, PaymentReceipt};
 pub use refund::RefundQuote;
 pub use reserve::{CustodyStatus, ReserveTopUp};
 pub use rules::{CircleTemplate, SlotTerms};
@@ -280,6 +282,32 @@ impl RoscaContract {
         period: u32,
     ) -> Result<(), Error> {
         obligation::maintain(&env, enrollment_id, period)
+    }
+
+    /// Settle oldest overdue installments, then assessed penalties/daily fees.
+    pub fn pay_arrears(
+        env: Env,
+        id: BytesN<32>,
+        enrollment_id: BytesN<32>,
+        amount: i128,
+    ) -> Result<ArrearsPayment, Error> {
+        payment::pay_arrears(&env, id, enrollment_id, amount)
+    }
+
+    pub fn arrears_payment(env: Env, id: BytesN<32>) -> Result<ArrearsPayment, Error> {
+        payment::arrears_receipt(&env, id)
+    }
+
+    pub fn process_arrears(env: Env, enrollment_id: BytesN<32>) -> Result<ArrearsState, Error> {
+        arrears::process(&env, enrollment_id)
+    }
+
+    pub fn arrears(env: Env, enrollment_id: BytesN<32>) -> Result<ArrearsState, Error> {
+        arrears::get(&env, enrollment_id)
+    }
+
+    pub fn extend_arrears(env: Env, enrollment_id: BytesN<32>) -> Result<(), Error> {
+        arrears::maintain(&env, enrollment_id)
     }
 
     /// Count objectively fully paid participation once, retaining scheduled capacity.

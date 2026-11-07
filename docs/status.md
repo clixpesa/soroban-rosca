@@ -586,3 +586,17 @@ Phase 08 and later phases remain in progress; no network transaction occurred.
 
 Records: [decision 0027](decisions/0027-phase-07-cumulative-payments.md),
 [evidence 0025](evidence/0025-phase-07-cumulative-payments.md).
+
+## Phase 08 — arrears, suspension and cure (2026-11-07)
+
+Stored economic deadline catch-up, two-penalty episodes, consecutive-miss
+suspension, frozen daily-fee bases, completed-day accrual/cap and installment-first
+late settlement. Cure clears only its enrollment episode, including at exact day
+90, and required charges block completion and new joins.
+
+Validation: `cargo test -p rosca --locked` passed 16 tests; formatting and
+whitespace checks passed. Public transactions remain unperformed. Day-90
+conversion and outgoing group transfers are the next integration work.
+
+Records: [decision 0028](decisions/0028-phase-08-arrears-and-cure.md),
+[evidence 0026](evidence/0026-phase-08-arrears-and-cure.md).

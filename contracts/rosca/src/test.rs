@@ -319,3 +319,96 @@ fn delayed_underfilled_cancellation_preserves_partial_refund() {
     f.client().cancel_underfilled(&f.circle, &f.operator);
     assert_eq!(f.client().claim_enrollment_refund(&id).amount, 11 * UNIT);
 }
+
+#[test]
+fn late_payment_orders_installments_before_charges_and_keeps_retry_identity() {
+    let f = Fixture::new();
+    let id = f.viable();
+    let second = f.dates().rounds.get(1).unwrap();
+    f.time(second.contribution_deadline + 1);
+    let value = f.client().pay_arrears(&f.id(30), &id, &(34 * UNIT));
+    assert_eq!(value.installments.get(1), Some(33 * UNIT));
+    assert_eq!(value.installments.get(2), Some(UNIT));
+    assert_eq!(value.charges, 0);
+    let obligation = f.client().obligation(&id, &2);
+    assert_eq!(
+        obligation.principal_paid + obligation.service_fee_paid,
+        UNIT
+    );
+    assert_eq!(f.client().pay_arrears(&f.id(30), &id, &(34 * UNIT)), value);
+    assert_eq!(
+        f.client().try_pay_arrears(&f.id(30), &id, &UNIT),
+        Err(Ok(Error::PaymentConflict))
+    );
+    let state = f.client().arrears(&id);
+    assert!(arrears::active_episode(&state).unwrap().suspended);
+    assert_eq!(arrears::outstanding(&state).unwrap(), 29_700_000);
+}
+
+#[test]
+fn charge_only_episode_blocks_join_and_completion_until_full_cure() {
+    let f = Fixture::new();
+    let id = f.viable();
+    for period in 2..=6 {
+        f.client().contribute(&id, &period);
+    }
+    let member = f.client().enrollment(&id).request.member;
+    f.time(f.dates().join_cutoff);
+    f.client().activate_circle(&f.circle);
+    let first = f.dates().rounds.get(0).unwrap();
+    f.time(first.contribution_deadline + 1);
+    f.client().pay_arrears(&f.id(31), &id, &(33 * UNIT));
+    assert_eq!(f.client().member_profile(&member).unpaid_deadlines.len(), 0);
+    assert_eq!(f.client().member_profile(&member).completed_circles, 0);
+    assert_eq!(
+        f.client().try_complete_enrollment(&id),
+        Err(Ok(Error::InstallmentsOutstanding))
+    );
+    let other = f.id(90);
+    f.client().create_circle(
+        &other,
+        &CircleRequest {
+            duration_months: 6,
+            payout_amount: 180 * UNIT,
+            cohort: CalendarDate {
+                year: 2026,
+                month: 12,
+                day: 1,
+            },
+        },
+    );
+    assert_eq!(
+        f.client().try_join(
+            &f.id(91),
+            &JoinRequest {
+                circle_id: other,
+                member: member.clone(),
+                slot: 2,
+                accept_binding: false
+            }
+        ),
+        Err(Ok(Error::MemberInArrears))
+    );
+    let value = f.client().pay_arrears(&f.id(32), &id, &9_900_000);
+    assert_eq!(value.charges, 9_900_000);
+    assert_eq!(value.principal, 0);
+    assert_eq!(f.client().member_profile(&member).completed_circles, 1);
+    assert!(arrears::active_episode(&f.client().arrears(&id)).is_none());
+    assert_eq!(f.client().accounting().fees_collected, 18 * UNIT);
+    f.client().complete_enrollment(&id);
+    assert_eq!(f.client().member_profile(&member).completed_circles, 1);
+}
+
+#[test]
+fn exact_day_ninety_cash_cure_prevents_conversion() {
+    let f = Fixture::new();
+    let id = f.viable();
+    let first = f.dates().rounds.get(0).unwrap();
+    f.time(first.contribution_deadline + arrears::DEFAULT_SECONDS);
+    let value = f.client().pay_arrears(&f.id(33), &id, &1_217_700_000);
+    assert_eq!(value.principal, 90 * UNIT);
+    assert_eq!(value.service_fee, 9 * UNIT);
+    assert_eq!(value.charges, 227_700_000);
+    assert!(arrears::active_episode(&f.client().arrears(&id)).is_none());
+    assert!(!f.client().arrears(&id).default_finalized);
+}

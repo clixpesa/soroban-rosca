@@ -30,3 +30,5 @@ Keep capability and acceptance evidence separate from sensitive operational logs
 - [0024: Remaining-work analysis and Phase 07–16 roadmap](0024-phase-07-testnet-roadmap.md)
 
 - [0025: Phase 07 cumulative payments](0025-phase-07-cumulative-payments.md)
+
+- [0026: Phase 08 arrears and cure](0026-phase-08-arrears-and-cure.md)

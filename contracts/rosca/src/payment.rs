@@ -5,7 +5,7 @@
 //! lifecycle operations; no assessment renewal or enrollment pause check belongs
 //! on an existing member's payment path.
 
-use soroban_sdk::{contractevent, contracttype, Address, BytesN, Env};
+use soroban_sdk::{contractevent, contracttype, Address, BytesN, Env, Map};
 
 use crate::{
     asset,
@@ -77,6 +77,7 @@ pub struct PaymentReceipt {
 #[derive(Clone)]
 enum StorageKey {
     Payment(BytesN<32>),
+    ArrearsPayment(BytesN<32>),
 }
 
 #[contractevent]
@@ -96,9 +97,14 @@ pub fn receipt(env: &Env, id: BytesN<32>) -> Result<PaymentReceipt, Error> {
 }
 
 pub fn maintain_receipt(env: &Env, id: BytesN<32>) -> Result<(), Error> {
-    let value = receipt(env, id.clone())?;
-    extend_receipt(env, &StorageKey::Payment(id));
-    enrollment::maintain(env, value.enrollment_id)
+    if let Ok(value) = receipt(env, id.clone()) {
+        extend_receipt(env, &StorageKey::Payment(id));
+        enrollment::maintain(env, value.enrollment_id)
+    } else {
+        let value = arrears_receipt(env, id.clone())?;
+        extend_receipt(env, &StorageKey::ArrearsPayment(id));
+        enrollment::maintain(env, value.enrollment_id)
+    }
 }
 
 /// Convenience route for the whole remaining installment, retaining its natural
@@ -142,6 +148,13 @@ pub fn pay(
     let mut record = enrollment::get(env, enrollment_id.clone())?;
     record.request.member.require_auth();
     let key = StorageKey::Payment(id.clone());
+    if env
+        .storage()
+        .persistent()
+        .has(&StorageKey::ArrearsPayment(id.clone()))
+    {
+        return Err(Error::PaymentConflict);
+    }
     if let Some(existing) = env.storage().persistent().get::<_, PaymentReceipt>(&key) {
         if existing.enrollment_id != enrollment_id
             || existing.period != period
@@ -159,6 +172,14 @@ pub fn pay(
     let now = env.ledger().timestamp();
     if now < circle.calendar.starts_at {
         return Err(Error::ContributionsNotStarted);
+    }
+    let mut arrears = crate::arrears::catch_up(env, &record, &circle, now)?;
+    if crate::arrears::conversion_due(&arrears, now) {
+        return Err(Error::DeadlineProcessingRequired);
+    }
+    crate::arrears::maybe_cure(env, &record, &circle, &mut arrears, now)?;
+    if crate::arrears::outstanding(&arrears)? > 0 {
+        return Err(Error::DeadlineProcessingRequired);
     }
     for round in circle.calendar.rounds.iter() {
         if crate::obligation::get(env, record.id.clone(), round.period)?.remaining()? > 0
@@ -202,6 +223,147 @@ pub fn pay(
     extend_receipt(env, &key);
     circle::maintain(env, circle.id)?;
     PartialInstallmentPaid {
+        id,
+        enrollment_id: record.id.clone(),
+        receipt: value.clone(),
+    }
+    .publish(env);
+    if completed {
+        publish_completion(env, &record, &profile);
+    }
+    Ok(value)
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ArrearsPayment {
+    pub id: BytesN<32>,
+    pub enrollment_id: BytesN<32>,
+    pub amount: i128,
+    pub installments: Map<u32, i128>,
+    pub principal: i128,
+    pub service_fee: i128,
+    pub charges: i128,
+    pub paid_at: u64,
+}
+
+#[contractevent]
+pub struct ArrearsPaid {
+    #[topic]
+    pub id: BytesN<32>,
+    #[topic]
+    pub enrollment_id: BytesN<32>,
+    pub receipt: ArrearsPayment,
+}
+
+pub fn arrears_receipt(env: &Env, id: BytesN<32>) -> Result<ArrearsPayment, Error> {
+    env.storage()
+        .persistent()
+        .get(&StorageKey::ArrearsPayment(id))
+        .ok_or(Error::PaymentNotFound)
+}
+
+pub fn pay_arrears(
+    env: &Env,
+    id: BytesN<32>,
+    enrollment_id: BytesN<32>,
+    amount: i128,
+) -> Result<ArrearsPayment, Error> {
+    let mut record = enrollment::get(env, enrollment_id.clone())?;
+    record.request.member.require_auth();
+    let key = StorageKey::ArrearsPayment(id.clone());
+    if env
+        .storage()
+        .persistent()
+        .has(&StorageKey::Payment(id.clone()))
+    {
+        return Err(Error::PaymentConflict);
+    }
+    if let Some(existing) = env.storage().persistent().get::<_, ArrearsPayment>(&key) {
+        if existing.enrollment_id != enrollment_id || existing.amount != amount {
+            return Err(Error::PaymentConflict);
+        }
+        extend_receipt(env, &key);
+        return Ok(existing);
+    }
+    if amount <= 0 {
+        return Err(Error::InvalidAmount);
+    }
+    let circle = circle::get(env, record.request.circle_id.clone())?;
+    let mut state = enrollment::state(env, circle.id.clone())?;
+    enrollment::require_current(&record, &state)?;
+    enrollment::require_contributable(env, &circle, &state)?;
+    let now = env.ledger().timestamp();
+    if now < circle.calendar.starts_at {
+        return Err(Error::ContributionsNotStarted);
+    }
+    let mut arrears = crate::arrears::catch_up(env, &record, &circle, now)?;
+    if crate::arrears::conversion_due(&arrears, now) || arrears.default_finalized {
+        return Err(Error::DeadlineProcessingRequired);
+    }
+    let ledger = reserve::load_ledger(env)?;
+    let mut next = ledger.clone();
+    let mut profile = enrollment::profile(env, record.request.member.clone())?;
+    let mut remaining = amount;
+    let mut installments = Map::new(env);
+    let mut principal = 0i128;
+    let mut service_fee = 0i128;
+    for round in circle.calendar.rounds.iter() {
+        if remaining == 0 || round.contribution_deadline >= now {
+            break;
+        }
+        let obligation = crate::obligation::get(env, record.id.clone(), round.period)?;
+        let piece = core::cmp::min(remaining, obligation.remaining()?);
+        if piece == 0 {
+            continue;
+        }
+        let (part_principal, part_fee) = apply_piece(
+            env,
+            &mut record,
+            &mut state,
+            &mut profile,
+            &mut next,
+            round.period,
+            piece,
+            now,
+        )?;
+        principal = add(principal, part_principal)?;
+        service_fee = add(service_fee, part_fee)?;
+        installments.set(round.period, piece);
+        remaining -= piece;
+    }
+    let charges = remaining;
+    if charges > crate::arrears::outstanding(&arrears)? {
+        return Err(Error::InvalidAmount);
+    }
+    if charges > 0 {
+        crate::arrears::allocate_charges(&mut arrears, charges)?;
+        // Collected charges are pool cash, distinct from service-fee revenue.
+        next = next.top_up(charges)?;
+    }
+    crate::arrears::maybe_cure(env, &record, &circle, &mut arrears, now)?;
+    crate::arrears::save(env, &arrears)?;
+    let completed = now >= circle.calendar.join_cutoff
+        && all_paid(env, &circle, &record)?
+        && mark_completed(&mut record, &mut profile)?;
+    let value = ArrearsPayment {
+        id: id.clone(),
+        enrollment_id,
+        amount,
+        installments,
+        principal,
+        service_fee,
+        charges,
+        paid_at: now,
+    };
+    reserve::receive(env, &record.request.member, amount, &ledger, &next)?;
+    reserve::store_ledger(env, &next)?;
+    enrollment::save_record(env, &record)?;
+    enrollment::save_profile(env, &profile)?;
+    enrollment::save_state(env, &state)?;
+    env.storage().persistent().set(&key, &value);
+    extend_receipt(env, &key);
+    ArrearsPaid {
         id,
         enrollment_id: record.id.clone(),
         receipt: value.clone(),
@@ -314,6 +476,9 @@ pub fn complete(env: &Env, enrollment_id: BytesN<32>) -> Result<Enrollment, Erro
         return Err(Error::EnrollmentStillOpen);
     }
     enrollment::require_contributable(env, &circle, &state)?;
+    let now = env.ledger().timestamp();
+    let mut arrears = crate::arrears::catch_up(env, &record, &circle, now)?;
+    crate::arrears::maybe_cure(env, &record, &circle, &mut arrears, now)?;
     if !all_paid(env, &circle, &record)? {
         return Err(Error::InstallmentsOutstanding);
     }
@@ -329,6 +494,9 @@ pub fn complete(env: &Env, enrollment_id: BytesN<32>) -> Result<Enrollment, Erro
 }
 
 pub(crate) fn all_paid(env: &Env, circle: &Circle, record: &Enrollment) -> Result<bool, Error> {
+    if crate::arrears::blocked(env, record.id.clone())? {
+        return Ok(false);
+    }
     for period in 1..=circle.request.duration_months {
         if crate::obligation::get(env, record.id.clone(), period)?.remaining()? != 0 {
             return Ok(false);
