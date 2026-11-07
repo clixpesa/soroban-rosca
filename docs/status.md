@@ -570,3 +570,19 @@ establish runtime correctness, security, or release readiness.
 Git status is readable in Phases 02–04 and the working tree was clean before
 each phase's changes. The Phase 01 Git limitation is historical. No repository initialization,
 staging, or commit was performed. The evidence record lists this session's files.
+
+## Phase 07 — cumulative obligations (2026-11-07)
+
+Implemented cumulative original-period principal/fee balances, independent exact
+payment retries, partial installments and inclusive contribution deadlines.
+Partial enrollment escrow is released on activation; ended enrollment refunds
+remain protected. Completion reads obligations and preserves nominal capacity.
+Tracked the existing nonsecret build pins without changing dependency versions.
+
+Validation: `cargo check -p rosca --lib --locked` succeeded;
+`cargo test -p rosca --locked` passed 7 tests; formatting and whitespace checks
+passed. Tests use a token double at the reviewed Testnet identity, not a live SAC.
+Phase 08 and later phases remain in progress; no network transaction occurred.
+
+Records: [decision 0027](decisions/0027-phase-07-cumulative-payments.md),
+[evidence 0025](evidence/0025-phase-07-cumulative-payments.md).

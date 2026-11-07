@@ -1,4 +1,4 @@
-//! Member-authorized full on-time installments and fully paid completion.
+//! Member-authorized cumulative partial installments and fully paid completion.
 //!
 //! Pre-cutoff receipts stay in refund escrow, including installment fees.
 //! Deadline processing, pool coverage, and payouts are separate
@@ -58,20 +58,100 @@ pub struct MemberCompletedCircle {
     pub completed_at: u64,
 }
 
-/// Receive one stored installment amount from its enrolled member exactly once.
-/// Natural retries return the original receipt, even after expiry or exit.
+/// A durable, member-authorized payment request identity. An installment may
+/// have any number of request receipts; those receipts do not establish payoff.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PaymentReceipt {
+    pub id: BytesN<32>,
+    pub enrollment_id: BytesN<32>,
+    pub period: u32,
+    pub amount: i128,
+    pub principal: i128,
+    pub service_fee: i128,
+    pub paid_at: u64,
+    pub refundable: bool,
+}
+
+#[contracttype]
+#[derive(Clone)]
+enum StorageKey {
+    Payment(BytesN<32>),
+}
+
+#[contractevent]
+pub struct PartialInstallmentPaid {
+    #[topic]
+    pub id: BytesN<32>,
+    #[topic]
+    pub enrollment_id: BytesN<32>,
+    pub receipt: PaymentReceipt,
+}
+
+pub fn receipt(env: &Env, id: BytesN<32>) -> Result<PaymentReceipt, Error> {
+    env.storage()
+        .persistent()
+        .get(&StorageKey::Payment(id))
+        .ok_or(Error::PaymentNotFound)
+}
+
+pub fn maintain_receipt(env: &Env, id: BytesN<32>) -> Result<(), Error> {
+    let value = receipt(env, id.clone())?;
+    extend_receipt(env, &StorageKey::Payment(id));
+    enrollment::maintain(env, value.enrollment_id)
+}
+
+/// Convenience route for the whole remaining installment, retaining its natural
+/// enrollment/period retry identity after payment, exit, or cutoff.
 pub fn contribute(
     env: &Env,
     enrollment_id: BytesN<32>,
     period: u32,
 ) -> Result<InstallmentPayment, Error> {
-    let mut record = enrollment::get(env, enrollment_id)?;
-    record.request.member.require_auth();
-    if let Some(receipt) = record.payments.get(period) {
-        enrollment::maintain(env, record.id.clone())?;
-        return Ok(receipt);
+    let record = enrollment::get(env, enrollment_id.clone())?;
+    if let Some(value) = record.payments.get(period) {
+        record.request.member.require_auth();
+        enrollment::maintain(env, enrollment_id)?;
+        return Ok(value);
     }
+    let amount = crate::obligation::get(env, enrollment_id.clone(), period)?.remaining()?;
+    use soroban_sdk::xdr::ToXdr;
+    let payload = (
+        soroban_sdk::Symbol::new(env, "full_installment"),
+        enrollment_id.clone(),
+        period,
+    )
+        .to_xdr(env);
+    let id = env.crypto().sha256(&payload).to_bytes();
+    pay(env, id, enrollment_id.clone(), period, amount)?;
+    enrollment::get(env, enrollment_id)?
+        .payments
+        .get(period)
+        .ok_or(Error::AccountingInvariant)
+}
 
+/// Receive an exactly identified partial/full payment through the deadline,
+/// inclusive. Late acceptance is connected to ordered catch-up in Phase 08.
+pub fn pay(
+    env: &Env,
+    id: BytesN<32>,
+    enrollment_id: BytesN<32>,
+    period: u32,
+    amount: i128,
+) -> Result<PaymentReceipt, Error> {
+    let mut record = enrollment::get(env, enrollment_id.clone())?;
+    record.request.member.require_auth();
+    let key = StorageKey::Payment(id.clone());
+    if let Some(existing) = env.storage().persistent().get::<_, PaymentReceipt>(&key) {
+        if existing.enrollment_id != enrollment_id
+            || existing.period != period
+            || existing.amount != amount
+        {
+            return Err(Error::PaymentConflict);
+        }
+        extend_receipt(env, &key);
+        return Ok(existing);
+    }
     let circle = circle::get(env, record.request.circle_id.clone())?;
     let mut state = enrollment::state(env, circle.id.clone())?;
     enrollment::require_current(&record, &state)?;
@@ -80,100 +160,141 @@ pub fn contribute(
     if now < circle.calendar.starts_at {
         return Err(Error::ContributionsNotStarted);
     }
-    if record.request.slot == 0 {
-        return Err(Error::InvalidSlot);
-    }
-    let terms = circle
-        .slots
-        .get(record.request.slot - 1)
-        .ok_or(Error::InvalidSlot)?;
-    let installment = schedule::installment_from_terms(&terms, period)?;
-    let dates = circle
-        .calendar
-        .rounds
-        .get(period - 1)
-        .ok_or(Error::InvalidPeriod)?;
-
-    // A later installment cannot bypass unresolved arrears in this enrollment.
-    // Other circles' missed installments never block this existing payment path.
-    // Equality is deliberately outside this phase's on-time acceptance scope.
     for round in circle.calendar.rounds.iter() {
-        if !record.payments.contains_key(round.period) && now >= round.contribution_deadline {
+        if crate::obligation::get(env, record.id.clone(), round.period)?.remaining()? > 0
+            && now > round.contribution_deadline
+        {
             return Err(Error::DeadlineProcessingRequired);
         }
     }
-
-    let refundable = now < circle.calendar.join_cutoff;
     let ledger = reserve::load_ledger(env)?;
-    let next = if refundable {
-        ledger.escrow_installment(&installment)?
-    } else {
-        ledger.fund_member_installment(&installment)?
-    };
-    let token = asset::get(env)?.token;
-    let receipt = InstallmentPayment {
-        enrollment_id: record.id.clone(),
-        circle_id: circle.id.clone(),
-        member: record.request.member.clone(),
-        slot: record.request.slot,
-        period,
-        token: token.clone(),
-        installment: installment.clone(),
-        paid_at: now,
-        refundable,
-    };
-
-    record.actual_member_paid = add(record.actual_member_paid, installment.member_amount)?;
-    state.member_paid_cash = add(state.member_paid_cash, installment.member_amount)?;
-    if refundable {
-        record.refundable_paid = add(record.refundable_paid, installment.member_amount)?;
-        state.escrow_cash = add(state.escrow_cash, installment.member_amount)?;
-    } else {
-        let principal = installment
-            .base_amount
-            .checked_sub(installment.reward_amount)
-            .ok_or(Error::AccountingInvariant)?;
-        state.payout_cash = add(state.payout_cash, principal)?;
-        state.fees_collected = add(state.fees_collected, installment.fee_amount)?;
-        enrollment::add_pending_reward(&mut state, period, installment.reward_amount)?;
-    }
-    record.payments.set(period, receipt.clone());
+    let mut next = ledger.clone();
     let mut profile = enrollment::profile(env, record.request.member.clone())?;
-    enrollment::remove_due(&mut profile, dates.contribution_deadline)?;
-    let completed = now >= circle.calendar.join_cutoff
-        && all_paid(&circle, &record)
-        && mark_completed(&mut record, &mut profile)?;
-
-    // All accounting and identity checks precede the token call. Any subsequent
-    // failure rolls the transfer, accounting, member, and circle state back.
-    reserve::receive(
+    let (principal, service_fee) = apply_piece(
         env,
-        &record.request.member,
-        installment.member_amount,
-        &ledger,
-        &next,
+        &mut record,
+        &mut state,
+        &mut profile,
+        &mut next,
+        period,
+        amount,
+        now,
     )?;
+    let value = PaymentReceipt {
+        id: id.clone(),
+        enrollment_id,
+        period,
+        amount,
+        principal,
+        service_fee,
+        paid_at: now,
+        refundable: now < circle.calendar.join_cutoff,
+    };
+    let completed = now >= circle.calendar.join_cutoff
+        && all_paid(env, &circle, &record)?
+        && mark_completed(&mut record, &mut profile)?;
+    reserve::receive(env, &record.request.member, amount, &ledger, &next)?;
     reserve::store_ledger(env, &next)?;
     enrollment::save_record(env, &record)?;
     enrollment::save_profile(env, &profile)?;
     enrollment::save_state(env, &state)?;
-    circle::maintain(env, circle.id.clone())?;
-
-    InstallmentPaid {
+    env.storage().persistent().set(&key, &value);
+    extend_receipt(env, &key);
+    circle::maintain(env, circle.id)?;
+    PartialInstallmentPaid {
+        id,
         enrollment_id: record.id.clone(),
-        circle_id: circle.id.clone(),
-        member: record.request.member.clone(),
-        slot: record.request.slot,
-        installment,
-        token,
-        paid_at: now,
-        refundable,
+        receipt: value.clone(),
     }
     .publish(env);
     if completed {
         publish_completion(env, &record, &profile);
     }
-    Ok(receipt)
+    Ok(value)
+}
+
+/// Apply one original-period allocation without transferring or persisting the
+/// aggregate ledger/record. The calling entry point must receive the total cash
+/// atomically and save those aggregates. Obligation writes roll back on failure.
+pub(crate) fn apply_piece(
+    env: &Env,
+    record: &mut Enrollment,
+    state: &mut enrollment::CircleEnrollment,
+    profile: &mut MemberProfile,
+    next: &mut crate::accounting::Ledger,
+    period: u32,
+    amount: i128,
+    now: u64,
+) -> Result<(i128, i128), Error> {
+    let circle = circle::get(env, record.request.circle_id.clone())?;
+    let mut obligation = crate::obligation::get(env, record.id.clone(), period)?;
+    let (principal, fee) = obligation.allocate(amount)?;
+    let refundable = now < circle.calendar.join_cutoff;
+    record.actual_member_paid = add(record.actual_member_paid, amount)?;
+    state.member_paid_cash = add(state.member_paid_cash, amount)?;
+    if refundable {
+        *next = next.receive_components(principal, fee, true)?;
+        record.refundable_paid = add(record.refundable_paid, amount)?;
+        state.escrow_cash = add(state.escrow_cash, amount)?;
+        obligation.escrow_principal = add(obligation.escrow_principal, principal)?;
+        obligation.escrow_fee = add(obligation.escrow_fee, fee)?;
+    } else {
+        *next = next.receive_components(principal, fee, false)?;
+        state.payout_cash = add(state.payout_cash, principal)?;
+        state.fees_collected = add(state.fees_collected, fee)?;
+        if !obligation.discount_pending {
+            enrollment::add_pending_reward(state, period, obligation.promised_discount)?;
+            obligation.discount_pending = true;
+        }
+    }
+    if obligation.remaining()? == 0 && !record.payments.contains_key(period) {
+        let dates = circle
+            .calendar
+            .rounds
+            .get(period - 1)
+            .ok_or(Error::InvalidPeriod)?;
+        let terms = circle
+            .slots
+            .get(record.request.slot - 1)
+            .ok_or(Error::InvalidSlot)?;
+        let installment = schedule::installment_from_terms(&terms, period)?;
+        let token = asset::get(env)?.token;
+        record.payments.set(
+            period,
+            InstallmentPayment {
+                enrollment_id: record.id.clone(),
+                circle_id: circle.id.clone(),
+                member: record.request.member.clone(),
+                slot: record.request.slot,
+                period,
+                token: token.clone(),
+                installment: installment.clone(),
+                paid_at: now,
+                refundable,
+            },
+        );
+        enrollment::remove_due(profile, dates.contribution_deadline)?;
+        InstallmentPaid {
+            enrollment_id: record.id.clone(),
+            circle_id: circle.id,
+            member: record.request.member.clone(),
+            slot: record.request.slot,
+            installment,
+            token,
+            paid_at: now,
+            refundable,
+        }
+        .publish(env);
+    }
+    crate::obligation::save(env, &obligation)?;
+    Ok((principal, fee))
+}
+
+fn extend_receipt(env: &Env, key: &StorageKey) {
+    let target = env.storage().max_ttl();
+    env.storage()
+        .persistent()
+        .extend_ttl(key, target / 2, target);
 }
 
 /// Finalize fully paid participation once enrollment can no longer be cancelled
@@ -193,7 +314,7 @@ pub fn complete(env: &Env, enrollment_id: BytesN<32>) -> Result<Enrollment, Erro
         return Err(Error::EnrollmentStillOpen);
     }
     enrollment::require_contributable(env, &circle, &state)?;
-    if !all_paid(&circle, &record) {
+    if !all_paid(env, &circle, &record)? {
         return Err(Error::InstallmentsOutstanding);
     }
 
@@ -207,8 +328,13 @@ pub fn complete(env: &Env, enrollment_id: BytesN<32>) -> Result<Enrollment, Erro
     Ok(record)
 }
 
-fn all_paid(circle: &Circle, record: &Enrollment) -> bool {
-    (1..=circle.request.duration_months).all(|period| record.payments.contains_key(period))
+pub(crate) fn all_paid(env: &Env, circle: &Circle, record: &Enrollment) -> Result<bool, Error> {
+    for period in 1..=circle.request.duration_months {
+        if crate::obligation::get(env, record.id.clone(), period)?.remaining()? != 0 {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
 
 fn mark_completed(record: &mut Enrollment, profile: &mut MemberProfile) -> Result<bool, Error> {

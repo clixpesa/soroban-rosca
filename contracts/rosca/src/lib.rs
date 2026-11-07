@@ -15,6 +15,7 @@ pub mod enrollment_refund;
 pub mod error;
 pub mod funding;
 pub mod lifecycle;
+pub mod obligation;
 pub mod payment;
 pub mod refund;
 pub mod reserve;
@@ -42,7 +43,8 @@ pub use enrollment_refund::EnrollmentRefund;
 pub use error::Error;
 pub use funding::{CoverageFunding, FundingQuote, PaymentFunding};
 pub use lifecycle::{CircleActivation, PoolPosition};
-pub use payment::InstallmentPayment;
+pub use obligation::Obligation;
+pub use payment::{InstallmentPayment, PaymentReceipt};
 pub use refund::RefundQuote;
 pub use reserve::{CustodyStatus, ReserveTopUp};
 pub use rules::{CircleTemplate, SlotTerms};
@@ -235,14 +237,49 @@ impl RoscaContract {
         enrollment_refund::maintain(&env, id)
     }
 
-    /// Transfer exactly one stored full installment from its enrolled member.
-    /// Payments at/after an unpaid deadline require later-phase processing.
+    /// Pay the whole remaining installment through its inclusive deadline.
+    /// Late payments require ordered lifecycle catch-up.
     pub fn contribute(
         env: Env,
         enrollment_id: BytesN<32>,
         period: u32,
     ) -> Result<InstallmentPayment, Error> {
         payment::contribute(&env, enrollment_id, period)
+    }
+
+    /// Partial/full on-time payment with an independent durable retry identity.
+    pub fn pay_installment(
+        env: Env,
+        id: BytesN<32>,
+        enrollment_id: BytesN<32>,
+        period: u32,
+        amount: i128,
+    ) -> Result<PaymentReceipt, Error> {
+        payment::pay(&env, id, enrollment_id, period, amount)
+    }
+
+    pub fn payment_receipt(env: Env, id: BytesN<32>) -> Result<PaymentReceipt, Error> {
+        payment::receipt(&env, id)
+    }
+
+    pub fn obligation(
+        env: Env,
+        enrollment_id: BytesN<32>,
+        period: u32,
+    ) -> Result<Obligation, Error> {
+        obligation::get(&env, enrollment_id, period)
+    }
+
+    pub fn extend_payment(env: Env, id: BytesN<32>) -> Result<(), Error> {
+        payment::maintain_receipt(&env, id)
+    }
+
+    pub fn extend_obligation(
+        env: Env,
+        enrollment_id: BytesN<32>,
+        period: u32,
+    ) -> Result<(), Error> {
+        obligation::maintain(&env, enrollment_id, period)
     }
 
     /// Count objectively fully paid participation once, retaining scheduled capacity.
@@ -397,3 +434,6 @@ impl RoscaContract {
         refund::quote(paid_contributions, service_fees, penalties, daily_fees)
     }
 }
+
+#[cfg(test)]
+mod test;

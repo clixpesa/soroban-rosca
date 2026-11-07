@@ -216,7 +216,8 @@ pub(crate) fn receive(
     before_ledger: &Ledger,
     next_ledger: &Ledger,
 ) -> Result<(), Error> {
-    payer.require_auth();
+    // The member entry point authenticates once in this invocation frame.
+    // The nested token transfer authenticates its own frame.
     if amount <= 0 {
         return Err(Error::InvalidAmount);
     }

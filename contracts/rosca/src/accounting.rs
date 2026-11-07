@@ -95,6 +95,51 @@ impl Ledger {
         next.finish()
     }
 
+    /// Receive actual partial member components, including a zero-principal
+    /// rounding increment. Identity and cumulative allocation belong to caller.
+    pub(crate) fn receive_components(
+        &self,
+        principal: i128,
+        fee: i128,
+        refundable: bool,
+    ) -> Result<Self, Error> {
+        self.reconcile()?;
+        if principal < 0 || fee < 0 {
+            return Err(Error::InvalidAmount);
+        }
+        let cash = add(principal, fee)?;
+        positive(cash)?;
+        let mut next = self.clone();
+        next.balances.controlled_cash = add(next.balances.controlled_cash, cash)?;
+        if refundable {
+            next.balances.refund_reserved_cash = add(next.balances.refund_reserved_cash, cash)?;
+        } else {
+            next.balances.payout_cash = add(next.balances.payout_cash, principal)?;
+            next.balances.pool_cash = add(next.balances.pool_cash, fee)?;
+            next.balances.fees_collected = add(next.balances.fees_collected, fee)?;
+        }
+        next.finish()
+    }
+
+    /// Release identified actual escrow components once refund rights end.
+    pub(crate) fn release_components(&self, principal: i128, fee: i128) -> Result<Self, Error> {
+        self.reconcile()?;
+        if principal < 0 || fee < 0 {
+            return Err(Error::InvalidAmount);
+        }
+        let cash = add(principal, fee)?;
+        positive(cash)?;
+        if cash > self.balances.refund_reserved_cash {
+            return Err(Error::AccountingInvariant);
+        }
+        let mut next = self.clone();
+        next.balances.refund_reserved_cash = subtract(next.balances.refund_reserved_cash, cash)?;
+        next.balances.payout_cash = add(next.balances.payout_cash, principal)?;
+        next.balances.pool_cash = add(next.balances.pool_cash, fee)?;
+        next.balances.fees_collected = add(next.balances.fees_collected, fee)?;
+        next.finish()
+    }
+
     /// Receive one full installment while its actual member payment is refundable.
     ///
     /// All received cash, including the fee component, remains refund-reserved.

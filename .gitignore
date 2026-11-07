@@ -10,5 +10,9 @@ target
 .env.*
 *.env
 !.env.example
+!config/toolchain.env
 *.pem
 *.key
+
+# Soroban native-test snapshots are generated evidence, not source.
+test_snapshots/

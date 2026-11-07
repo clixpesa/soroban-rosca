@@ -64,7 +64,7 @@ pub struct EnrollmentEscrowReleased {
 }
 
 /// Current administrator/operator finalizes once, at or after stored cutoff.
-/// The at-most-twelve actual enrollments and their at-most-twelve receipts bound
+/// The at-most-twelve actual enrollments and their at-most-twelve obligations bound
 /// this operation. No reserve buffer, assessment renewal, or future prefunding
 /// is required. Exit/cancellation liabilities remain entirely in refund escrow.
 pub fn activate(env: &Env, circle_id: BytesN<32>) -> Result<CircleActivation, Error> {
@@ -105,38 +105,28 @@ pub fn activate(env: &Env, circle_id: BytesN<32>) -> Result<CircleActivation, Er
         {
             return Err(Error::AccountingInvariant);
         }
-        let terms = circle.slots.get(slot - 1).ok_or(Error::InvalidSlot)?;
         let mut member_cash = 0i128;
         let mut payout_cash = 0i128;
         let mut fees = 0i128;
         let mut rewards = 0i128;
-        for (period, receipt) in record.payments.iter() {
-            if !receipt.refundable {
+        for period in 1..=circle.request.duration_months {
+            let mut obligation = crate::obligation::get(env, record.id.clone(), period)?;
+            let cash = add(obligation.escrow_principal, obligation.escrow_fee)?;
+            if cash == 0 {
                 continue;
             }
-            let installment = schedule::installment_from_terms(&terms, period)?;
-            if receipt.enrollment_id != record.id
-                || receipt.circle_id != circle_id
-                || receipt.member != record.request.member
-                || receipt.slot != slot
-                || receipt.period != period
-                || receipt.installment != installment
-                || receipt.paid_at >= circle.calendar.join_cutoff
-            {
-                return Err(Error::AccountingInvariant);
+            next = next.release_components(obligation.escrow_principal, obligation.escrow_fee)?;
+            member_cash = add(member_cash, cash)?;
+            payout_cash = add(payout_cash, obligation.escrow_principal)?;
+            fees = add(fees, obligation.escrow_fee)?;
+            if !obligation.discount_pending {
+                rewards = add(rewards, obligation.promised_discount)?;
+                enrollment::add_pending_reward(&mut roster, period, obligation.promised_discount)?;
+                obligation.discount_pending = true;
             }
-            next = next.release_member_escrow(&installment)?;
-            member_cash = add(member_cash, installment.member_amount)?;
-            payout_cash = add(
-                payout_cash,
-                installment
-                    .base_amount
-                    .checked_sub(installment.reward_amount)
-                    .ok_or(Error::AccountingInvariant)?,
-            )?;
-            fees = add(fees, installment.fee_amount)?;
-            rewards = add(rewards, installment.reward_amount)?;
-            enrollment::add_pending_reward(&mut roster, period, installment.reward_amount)?;
+            obligation.escrow_principal = 0;
+            obligation.escrow_fee = 0;
+            crate::obligation::save(env, &obligation)?;
         }
         if member_cash != record.refundable_paid {
             return Err(Error::AccountingInvariant);

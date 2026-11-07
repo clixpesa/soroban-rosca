@@ -119,4 +119,8 @@ pub enum Error {
     CircleNotActive = 56,
     /// No enrollment refund settlement receipt exists under this identifier.
     EnrollmentRefundNotFound = 57,
+    /// A payment request ID is bound to different installment parameters.
+    PaymentConflict = 100,
+    /// No payment request exists under this identity.
+    PaymentNotFound = 101,
 }

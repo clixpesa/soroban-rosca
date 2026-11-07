@@ -210,7 +210,7 @@ pub fn join(env: &Env, id: BytesN<32>, request: JoinRequest) -> Result<Enrollmen
         .unpaid_deadlines
         .keys()
         .iter()
-        .any(|deadline| deadline <= now)
+        .any(|deadline| deadline < now)
     {
         return Err(Error::MemberInArrears);
     }

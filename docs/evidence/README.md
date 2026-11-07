@@ -28,3 +28,5 @@ Keep capability and acceptance evidence separate from sensitive operational logs
 - [0022: Standalone refund-only funding groups](0022-standalone-refund-only-funding-groups.md)
 - [0023: Phase 06 activation, escrow release, and enrollment refunds](0023-phase-06-activation-enrollment-refunds.md)
 - [0024: Remaining-work analysis and Phase 07–16 roadmap](0024-phase-07-testnet-roadmap.md)
+
+- [0025: Phase 07 cumulative payments](0025-phase-07-cumulative-payments.md)
