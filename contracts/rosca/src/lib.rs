@@ -15,6 +15,7 @@ pub mod enrollment;
 pub mod enrollment_refund;
 pub mod error;
 pub mod funding;
+pub mod groups;
 pub mod lifecycle;
 pub mod obligation;
 pub mod payment;
@@ -44,6 +45,7 @@ pub use enrollment::{
 pub use enrollment_refund::EnrollmentRefund;
 pub use error::Error;
 pub use funding::{CoverageFunding, FundingQuote, PaymentFunding};
+pub use groups::{CircleFunding, DueCircle, FundingGroup};
 pub use lifecycle::{CircleActivation, PoolPosition};
 pub use obligation::Obligation;
 pub use payment::{ArrearsPayment, InstallmentPayment, PaymentReceipt};
@@ -57,6 +59,35 @@ pub struct RoscaContract;
 
 #[contractimpl]
 impl RoscaContract {
+    pub fn circle_count(env: Env) -> u32 {
+        groups::circle_count(&env)
+    }
+    pub fn circle_at(env: Env, index: u32) -> Result<BytesN<32>, Error> {
+        groups::circle_at(&env, index)
+    }
+    pub fn due_count(env: Env, deadline: u64) -> u32 {
+        groups::count(&env, deadline)
+    }
+    pub fn due_circle(env: Env, deadline: u64, index: u32) -> Result<DueCircle, Error> {
+        groups::due(&env, deadline, index)
+    }
+    pub fn funding_group(env: Env, deadline: u64) -> Result<FundingGroup, Error> {
+        groups::get(&env, deadline)
+    }
+    pub fn circle_funding(
+        env: Env,
+        circle_id: BytesN<32>,
+        period: u32,
+    ) -> Result<CircleFunding, Error> {
+        groups::funding(&env, circle_id, period)
+    }
+    pub fn discover_group(env: Env, deadline: u64, limit: u32) -> Result<FundingGroup, Error> {
+        groups::discover(&env, deadline, limit)
+    }
+    pub fn fund_group_circle(env: Env, deadline: u64, index: u32) -> Result<FundingGroup, Error> {
+        groups::fund(&env, deadline, index)
+    }
+
     /// Set initial three role accounts and fix Testnet USDC for a fresh deployment.
     /// The operator also holds administrator authority; assessor/guardian are distinct.
     /// Later administrator handover requires incoming acceptance.
@@ -465,3 +496,6 @@ impl RoscaContract {
 
 #[cfg(test)]
 mod test;
+
+#[cfg(test)]
+mod group_test;

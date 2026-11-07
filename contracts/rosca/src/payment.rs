@@ -390,6 +390,7 @@ pub(crate) fn apply_piece(
 ) -> Result<(i128, i128), Error> {
     let circle = circle::get(env, record.request.circle_id.clone())?;
     let mut obligation = crate::obligation::get(env, record.id.clone(), period)?;
+    let fee_recorded_before = obligation.fee_recorded;
     let (principal, fee) = obligation.allocate(amount)?;
     let refundable = now < circle.calendar.join_cutoff;
     record.actual_member_paid = add(record.actual_member_paid, amount)?;
@@ -401,15 +402,34 @@ pub(crate) fn apply_piece(
         obligation.escrow_principal = add(obligation.escrow_principal, principal)?;
         obligation.escrow_fee = add(obligation.escrow_fee, fee)?;
     } else {
-        *next = next.receive_components(principal, fee, false)?;
+        let recovery = core::cmp::min(
+            principal,
+            obligation.principal_covered - obligation.principal_recovered,
+        );
+        let recorded_fee = core::cmp::min(fee, fee_recorded_before);
+        if recovery > 0 {
+            *next = next.recover_advance(recovery)?;
+            obligation.principal_recovered += recovery;
+        }
+        if recorded_fee > 0 {
+            *next = next.collect_fee_receivable(recorded_fee)?;
+        }
+        if principal > recovery || fee > recorded_fee {
+            *next = next.receive_components(principal - recovery, fee - recorded_fee, false)?;
+        }
+        crate::groups::payment_received(env, circle.id.clone(), period, principal - recovery)?;
         state.payout_cash = add(state.payout_cash, principal)?;
         state.fees_collected = add(state.fees_collected, fee)?;
         if !obligation.discount_pending {
-            enrollment::add_pending_reward(state, period, obligation.promised_discount)?;
+            enrollment::add_pending_reward(
+                state,
+                period,
+                obligation.promised_discount - obligation.discount_funded,
+            )?;
             obligation.discount_pending = true;
         }
     }
-    if obligation.remaining()? == 0 && !record.payments.contains_key(period) {
+    if obligation.remaining()? == 0 && !obligation.deadline_cleared {
         let dates = circle
             .calendar
             .rounds
@@ -436,6 +456,7 @@ pub(crate) fn apply_piece(
             },
         );
         enrollment::remove_due(profile, dates.contribution_deadline)?;
+        obligation.deadline_cleared = true;
         InstallmentPaid {
             enrollment_id: record.id.clone(),
             circle_id: circle.id,

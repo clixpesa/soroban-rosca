@@ -17,24 +17,33 @@ pub struct Obligation {
     pub actual_cash_paid: i128,
     pub principal_covered: i128,
     pub principal_recovered: i128,
+    /// Noncash pre-payout default replacement, never a member payment.
+    pub principal_replaced: i128,
     pub discount_funded: i128,
     pub fee_waived: i128,
+    /// Unpaid due fee extinguished against actual default-refund credit once.
+    pub fee_offset: i128,
     /// Outstanding, already posted service-fee receivable.
     pub fee_recorded: i128,
     pub escrow_principal: i128,
     pub escrow_fee: i128,
     pub discount_pending: bool,
+    /// Scheduled deadline aggregate cleanup is separate from payment receipts.
+    pub deadline_cleared: bool,
 }
 
 impl Obligation {
     pub fn remaining_principal(&self) -> Result<i128, Error> {
-        subtract(self.principal_due, self.principal_paid)
+        subtract(
+            subtract(self.principal_due, self.principal_paid)?,
+            self.principal_replaced,
+        )
     }
 
     pub fn remaining_fee(&self) -> Result<i128, Error> {
         subtract(
             subtract(self.service_fee_due, self.fee_waived)?,
-            self.service_fee_paid,
+            add(self.service_fee_paid, self.fee_offset)?,
         )
     }
 
@@ -48,7 +57,7 @@ impl Obligation {
         if amount <= 0 || amount > self.remaining()? {
             return Err(Error::InvalidAmount);
         }
-        if self.fee_waived != 0 {
+        if self.fee_waived != 0 || self.fee_offset != 0 || self.principal_replaced != 0 {
             // Converted/default allocation has its own principal-first route.
             return Err(Error::DeadlineProcessingRequired);
         }
@@ -63,6 +72,7 @@ impl Obligation {
         self.actual_cash_paid = cash;
         self.principal_paid = principal;
         self.service_fee_paid = add(self.service_fee_paid, fee_delta)?;
+        self.fee_recorded -= core::cmp::min(self.fee_recorded, fee_delta);
         self.validate()?;
         Ok((principal_delta, fee_delta))
     }
@@ -77,16 +87,21 @@ impl Obligation {
             self.actual_cash_paid,
             self.principal_covered,
             self.principal_recovered,
+            self.principal_replaced,
             self.discount_funded,
             self.fee_waived,
+            self.fee_offset,
             self.fee_recorded,
             self.escrow_principal,
             self.escrow_fee,
         ]
         .iter()
         .any(|value| *value < 0)
-            || self.principal_paid > self.principal_due
-            || add(self.service_fee_paid, self.fee_waived)? > self.service_fee_due
+            || add(self.principal_paid, self.principal_replaced)? > self.principal_due
+            || add(
+                add(self.service_fee_paid, self.fee_waived)?,
+                self.fee_offset,
+            )? > self.service_fee_due
             || self.principal_recovered > self.principal_covered
             || self.discount_funded > self.promised_discount
             || self.fee_recorded > self.remaining_fee()?
@@ -132,12 +147,15 @@ pub fn get(env: &Env, enrollment_id: BytesN<32>, period: u32) -> Result<Obligati
         actual_cash_paid: 0,
         principal_covered: 0,
         principal_recovered: 0,
+        principal_replaced: 0,
         discount_funded: 0,
         fee_waived: 0,
+        fee_offset: 0,
         fee_recorded: 0,
         escrow_principal: 0,
         escrow_fee: 0,
         discount_pending: false,
+        deadline_cleared: false,
     })
 }
 

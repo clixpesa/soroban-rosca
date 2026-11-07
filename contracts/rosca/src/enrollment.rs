@@ -387,6 +387,15 @@ pub fn cancel_underfilled(
     circle_id: BytesN<32>,
     by: Address,
 ) -> Result<CircleEnrollment, Error> {
+    by.require_auth();
+    cancel_underfilled_authorized(env, circle_id, by)
+}
+
+pub(crate) fn cancel_underfilled_authorized(
+    env: &Env,
+    circle_id: BytesN<32>,
+    by: Address,
+) -> Result<CircleEnrollment, Error> {
     let circle = circle::get(env, circle_id.clone())?;
     let mut roster = state(env, circle_id.clone())?;
     if by != circle::operator(env)?
@@ -398,7 +407,6 @@ pub fn cancel_underfilled(
     {
         return Err(Error::Unauthorized);
     }
-    by.require_auth();
     if roster.cancelled {
         maintain_state(env, &roster)?;
         return Ok(roster);

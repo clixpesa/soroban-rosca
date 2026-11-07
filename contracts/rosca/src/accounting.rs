@@ -393,6 +393,19 @@ impl Ledger {
         next.finish()
     }
 
+    /// Reclassify real pool cash for a vacancy or replaced slot, without debt.
+    pub(crate) fn move_pool_to_payout(&self, amount: i128) -> Result<Self, Error> {
+        self.reconcile()?;
+        positive(amount)?;
+        if amount > self.balances.pool_cash {
+            return Err(Error::InsufficientPool);
+        }
+        let mut next = self.clone();
+        next.balances.pool_cash = subtract(next.balances.pool_cash, amount)?;
+        next.balances.payout_cash = add(next.balances.payout_cash, amount)?;
+        next.finish()
+    }
+
     fn finish(self) -> Result<Self, Error> {
         self.reconcile()?;
         Ok(self)

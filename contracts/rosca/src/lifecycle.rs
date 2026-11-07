@@ -68,8 +68,15 @@ pub struct EnrollmentEscrowReleased {
 /// this operation. No reserve buffer, assessment renewal, or future prefunding
 /// is required. Exit/cancellation liabilities remain entirely in refund escrow.
 pub fn activate(env: &Env, circle_id: BytesN<32>) -> Result<CircleActivation, Error> {
+    circle::operator(env)?.require_auth();
+    activate_authorized(env, circle_id)
+}
+
+pub(crate) fn activate_authorized(
+    env: &Env,
+    circle_id: BytesN<32>,
+) -> Result<CircleActivation, Error> {
     let by = circle::operator(env)?;
-    by.require_auth();
     if let Some(existing) = find(env, circle_id.clone()) {
         maintain(env, circle_id)?;
         return Ok(existing);

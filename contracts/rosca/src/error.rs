@@ -5,6 +5,11 @@ use soroban_sdk::contracterror;
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
 pub enum Error {
+    GroupNotFound = 300,
+    GroupIncomplete = 301,
+    GroupUnderfunded = 302,
+    DeadlineNotElapsed = 303,
+    InvalidBatch = 304,
     /// Duration must be 6, 10, or 12 months.
     InvalidDuration = 1,
     /// Payout must be a whole $60 multiple from $180 through $24,000.

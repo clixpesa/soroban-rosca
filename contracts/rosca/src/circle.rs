@@ -126,6 +126,7 @@ pub fn create(env: &Env, id: BytesN<32>, request: CircleRequest) -> Result<Circl
         calendar,
         slots,
     };
+    crate::groups::register(env, &circle)?;
     env.storage().persistent().set(&key, &circle);
     extend_circle(env, &key);
     CircleCreated {
