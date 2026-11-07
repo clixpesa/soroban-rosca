@@ -5,6 +5,12 @@ use soroban_sdk::contracterror;
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
 pub enum Error {
+    RefundBatchNotFound = 500,
+    RefundUnassigned = 501,
+    RefundNotSettled = 502,
+    RefundDiscoveryBusy = 503,
+    RefundCancelled = 504,
+    RefundAlreadySettled = 505,
     LoanNotFound = 600,
     LoanCatchUpRequired = 601,
     LoanRepaymentBatchRequired = 602,

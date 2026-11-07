@@ -25,6 +25,17 @@ pub struct FundingGroup {
 }
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+pub struct GroupFundingStatus {
+    pub group: FundingGroup,
+    pub refunds: soroban_sdk::Vec<crate::refunds::RefundBatch>,
+    pub snapshot_complete: bool,
+    pub total_required: i128,
+    pub remaining_pool_required: i128,
+    pub shortfall: i128,
+    pub fully_funded: bool,
+}
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CircleFunding {
     pub deadline: u64,
     pub circle_id: BytesN<32>,
@@ -339,6 +350,11 @@ pub(crate) fn payment_received(
     Ok(())
 }
 pub(crate) fn require_funded(env: &Env, deadline: u64) -> Result<FundingGroup, Error> {
+    let g = circles_funded(env, deadline)?;
+    crate::refunds::require_normal_ready(env, deadline)?;
+    Ok(g)
+}
+pub(crate) fn circles_funded(env: &Env, deadline: u64) -> Result<FundingGroup, Error> {
     let g = get(env, deadline)?;
     if !g.complete || g.funded_circles != g.count || g.pool_required != 0 {
         return Err(Error::GroupUnderfunded);
@@ -355,19 +371,57 @@ pub(crate) fn record_settlement(env: &Env, deadline: u64, amount: i128) -> Resul
     save(env, &g);
     Ok(())
 }
+pub fn status(env: &Env, deadline: u64) -> Result<GroupFundingStatus, Error> {
+    let group = get(env, deadline)?;
+    let refunds = match crate::refunds::get(env, crate::refunds::RefundBatchKey::Normal(deadline)) {
+        Ok(batch) => Some(batch),
+        Err(Error::RefundBatchNotFound) => None,
+        Err(e) => return Err(e),
+    };
+    let snapshot_complete = group.complete
+        && refunds.as_ref().map_or(false, |b| {
+            b.stage == crate::refunds::RefundDiscoveryStage::Complete
+        });
+    let mut total_required = group.required;
+    let mut remaining_pool_required = group.pool_required;
+    if let Some(ref b) = refunds {
+        total_required = add(total_required, sub(b.required, b.cancelled)?)?;
+        remaining_pool_required = add(
+            remaining_pool_required,
+            sub(sub(b.required, b.cancelled)?, b.reserved)?,
+        )?;
+    }
+    let shortfall = (remaining_pool_required - reserve::accounting(env)?.pool_cash).max(0);
+    let fully_funded =
+        snapshot_complete && group.funded_circles == group.count && remaining_pool_required == 0;
+    let mut refund_list = soroban_sdk::Vec::new(env);
+    if let Some(b) = refunds {
+        refund_list.push_back(b);
+    }
+    Ok(GroupFundingStatus {
+        group,
+        refunds: refund_list,
+        snapshot_complete,
+        total_required,
+        remaining_pool_required,
+        shortfall,
+        fully_funded,
+    })
+}
 fn report(env: &Env, g: &FundingGroup) -> Result<(), Error> {
-    let free = reserve::accounting(env)?.pool_cash;
+    let s = status(env, g.deadline)?;
     FundingProgress {
         deadline: g.deadline,
-        complete: g.complete,
-        required: g.required,
-        pool_required: g.pool_required,
-        shortfall: (g.pool_required - free).max(0),
+        complete: s.snapshot_complete,
+        required: s.total_required,
+        pool_required: s.remaining_pool_required,
+        shortfall: s.shortfall,
         original_payout_at: g.payout_at,
     }
     .publish(env);
     Ok(())
 }
+
 pub(crate) fn save(env: &Env, g: &FundingGroup) {
     put(env, &Key::Group(g.deadline), g)
 }

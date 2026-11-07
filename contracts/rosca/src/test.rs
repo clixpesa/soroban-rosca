@@ -167,6 +167,17 @@ impl Fixture {
     pub fn time(&self, timestamp: u64) {
         self.env.ledger().set_timestamp(timestamp);
     }
+    pub fn ready_refunds(&self, deadline: u64) {
+        for _ in 0..1000 {
+            let b = self.client().discover_refunds(&deadline, &4);
+            if b.stage == RefundDiscoveryStage::Complete {
+                self.client()
+                    .fund_refunds(&RefundBatchKey::Normal(deadline));
+                return;
+            }
+        }
+        panic!("refund discovery did not finish");
+    }
     pub fn dates(&self) -> CircleCalendar {
         self.client().circle(&self.circle).calendar
     }

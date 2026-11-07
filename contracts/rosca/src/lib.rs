@@ -23,6 +23,7 @@ pub mod obligation;
 pub mod payment;
 pub mod payout;
 pub mod refund;
+pub mod refunds;
 pub mod reserve;
 pub mod rules;
 pub mod schedule;
@@ -49,13 +50,16 @@ pub use enrollment_refund::EnrollmentRefund;
 pub use error::Error;
 pub use formal_default::DefaultRecord;
 pub use funding::{CoverageFunding, FundingQuote, PaymentFunding};
-pub use groups::{CircleFunding, DueCircle, FundingGroup};
+pub use groups::{CircleFunding, DueCircle, FundingGroup, GroupFundingStatus};
 pub use lifecycle::{CircleActivation, PoolPosition};
 pub use loan::{InterestCharge, Loan, LoanRepayment};
 pub use obligation::Obligation;
 pub use payment::{ArrearsPayment, InstallmentPayment, PaymentReceipt};
 pub use payout::PayoutSettlement;
 pub use refund::RefundQuote;
+pub use refunds::{
+    DefaultRefundReceipt, RefundAssignment, RefundBatch, RefundBatchKey, RefundDiscoveryStage,
+};
 pub use reserve::{CustodyStatus, ReserveTopUp};
 pub use rules::{CircleTemplate, SlotTerms};
 pub use schedule::{DatedInstallment, Installment};
@@ -65,6 +69,59 @@ pub struct RoscaContract;
 
 #[contractimpl]
 impl RoscaContract {
+    pub fn funding_status(env: Env, deadline: u64) -> Result<GroupFundingStatus, Error> {
+        groups::status(&env, deadline)
+    }
+
+    pub fn refund_batch(env: Env, key: RefundBatchKey) -> Result<RefundBatch, Error> {
+        refunds::get(&env, key)
+    }
+    pub fn refund_assignment(
+        env: Env,
+        enrollment_id: BytesN<32>,
+    ) -> Result<RefundAssignment, Error> {
+        refunds::assignment(&env, enrollment_id)
+    }
+    pub fn default_refund_receipt(
+        env: Env,
+        enrollment_id: BytesN<32>,
+    ) -> Result<DefaultRefundReceipt, Error> {
+        refunds::receipt(&env, enrollment_id)
+    }
+    pub fn refund_batch_item(
+        env: Env,
+        key: RefundBatchKey,
+        index: u32,
+    ) -> Result<BytesN<32>, Error> {
+        refunds::item(&env, key, index)
+    }
+    pub fn discover_refunds(env: Env, deadline: u64, limit: u32) -> Result<RefundBatch, Error> {
+        refunds::discover_normal(&env, deadline, limit)
+    }
+    pub fn discover_refund_only(
+        env: Env,
+        id: BytesN<32>,
+        limit: u32,
+    ) -> Result<RefundBatch, Error> {
+        refunds::discover_standalone(&env, id, limit)
+    }
+    pub fn fund_refunds(env: Env, key: RefundBatchKey) -> Result<RefundBatch, Error> {
+        refunds::fund(&env, key)
+    }
+    pub fn settle_default_refund(
+        env: Env,
+        key: RefundBatchKey,
+        index: u32,
+    ) -> Result<DefaultRefundReceipt, Error> {
+        refunds::settle(&env, key, index)
+    }
+    pub fn extend_refund_batch(env: Env, key: RefundBatchKey) -> Result<(), Error> {
+        refunds::maintain(&env, key)
+    }
+    pub fn extend_default_refund(env: Env, key: RefundBatchKey, index: u32) -> Result<(), Error> {
+        refunds::maintain_claim(&env, key, index)
+    }
+
     pub fn process_loan(env: Env, enrollment_id: BytesN<32>, limit: u32) -> Result<Loan, Error> {
         loan::process(&env, enrollment_id, limit)
     }
@@ -560,3 +617,6 @@ mod payout_test;
 
 #[cfg(test)]
 mod loan_test;
+
+#[cfg(test)]
+mod refund_test;

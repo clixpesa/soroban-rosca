@@ -20,6 +20,7 @@ fn vacancy_payout_is_one_internal_pool_recovery() {
     );
     f.client().top_up(&f.id(60), &(180 * UNIT));
     f.client().fund_group_circle(&r.contribution_deadline, &0);
+    f.ready_refunds(r.contribution_deadline);
     let before = f.client().accounting();
     let balance = f.balance(&f.contract);
     let p = f.client().execute_payout(&f.circle, &1);
@@ -41,6 +42,7 @@ fn member_payout_transfers_once_with_original_dates() {
     f.time(r.contribution_deadline + 1);
     f.client().discover_group(&r.contribution_deadline, &1);
     f.client().fund_group_circle(&r.contribution_deadline, &0);
+    f.ready_refunds(r.contribution_deadline);
     let member = f.client().enrollment(&id).request.member;
     let before = f.balance(&member);
     f.time(r.payout_at + 100);

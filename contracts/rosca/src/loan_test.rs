@@ -14,6 +14,7 @@ fn post_payout() -> (Fixture, BytesN<32>, u64) {
     f.time(r.contribution_deadline + 1);
     f.client().discover_group(&r.contribution_deadline, &1);
     f.client().fund_group_circle(&r.contribution_deadline, &0);
+    f.ready_refunds(r.contribution_deadline);
     f.time(r.payout_at);
     f.client().execute_payout(&f.circle, &2);
     let cutoff = r.contribution_deadline + arrears::DEFAULT_SECONDS;

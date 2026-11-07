@@ -160,6 +160,7 @@ fn actual_member_payout_converts_remaining_principal_once_without_paid_fees() {
     fixture
         .client()
         .fund_group_circle(&second.contribution_deadline, &0);
+    fixture.ready_refunds(second.contribution_deadline);
     fixture.time(second.payout_at);
     let paid = fixture.client().execute_payout(&fixture.circle, &2);
     assert!(paid.recipient.is_some());
@@ -208,6 +209,7 @@ fn delayed_payout_catches_formal_default_before_selecting_original_member() {
     fixture
         .client()
         .fund_group_circle(&second.contribution_deadline, &0);
+    fixture.ready_refunds(second.contribution_deadline);
     let settlement = fixture.client().execute_payout(&fixture.circle, &2);
     assert_eq!(settlement.recipient, None);
     assert_eq!(settlement.scheduled_at, second.payout_at);
@@ -234,6 +236,7 @@ fn delayed_payout_catches_formal_default_before_selecting_original_member() {
     fixture
         .client()
         .fund_group_circle(&later.contribution_deadline, &0);
+    fixture.ready_refunds(later.contribution_deadline);
     let covered = fixture.client().obligation(&enrollment, &4);
     assert_eq!(covered.principal_covered, 30 * UNIT);
     assert_eq!(covered.principal_replaced, 30 * UNIT);

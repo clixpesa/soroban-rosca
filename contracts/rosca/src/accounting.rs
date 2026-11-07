@@ -447,6 +447,28 @@ impl Ledger {
         next.balances.advance_receivable = subtract(next.balances.advance_receivable, amount)?;
         next.finish()
     }
+    pub(crate) fn reserve_default_refund(&self, amount: i128) -> Result<Self, Error> {
+        self.reconcile()?;
+        positive(amount)?;
+        if amount > self.balances.pool_cash {
+            return Err(Error::InsufficientPool);
+        }
+        let mut next = self.clone();
+        next.balances.pool_cash = subtract(next.balances.pool_cash, amount)?;
+        next.balances.refund_reserved_cash = add(next.balances.refund_reserved_cash, amount)?;
+        next.finish()
+    }
+    pub(crate) fn release_default_refund(&self, amount: i128) -> Result<Self, Error> {
+        self.reconcile()?;
+        positive(amount)?;
+        if amount > self.balances.refund_reserved_cash {
+            return Err(Error::AccountingInvariant);
+        }
+        let mut next = self.clone();
+        next.balances.refund_reserved_cash = subtract(next.balances.refund_reserved_cash, amount)?;
+        next.balances.pool_cash = add(next.balances.pool_cash, amount)?;
+        next.finish()
+    }
     fn finish(self) -> Result<Self, Error> {
         self.reconcile()?;
         Ok(self)

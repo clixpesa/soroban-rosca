@@ -40,3 +40,5 @@ Keep capability and acceptance evidence separate from sensitive operational logs
 - [0029: Phase 11 formal default snapshots](0029-phase-11-formal-default-snapshots.md)
 
 - [0030: Phase 12 simple-interest loans and repayments](0030-phase-12-loans-repayments.md)
+
+- [0031: Phase 13 default refund funding groups](0031-phase-13-default-refund-groups.md)
