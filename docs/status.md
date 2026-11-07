@@ -494,17 +494,45 @@ Records: [confirmed lifecycle policy](decisions/0020-deadline-funding-default-po
 
 ## Next implementation scope
 
-Implement the confirmed lifecycle policy in bounded steps. The financial-policy
-items previously listed below are resolved for this scope. Phase 06 implements
-activation, member escrow release, vacancy ownership schedules, and protected
-enrollment refund settlement. Next are partial/inclusive/late payments, aggregate
-deadline groups and cash commitments, pool-owned vacancy funding/recovery,
-late/default/loan accounting, default refund settlement including standalone
-refund-only groups, and payout execution. Original-period attribution and future
-prepaid principal must remain protected in funding groups. Policy confirmation
-is not implementation evidence. Surplus withdrawal, fee sponsorship, runtime
-verification, and Testnet lifecycle work remain later milestones. No live
-deployment or transaction is authorized by this documentation step.
+The [remaining implementation roadmap](IMPLEMENTATION_ROADMAP.md) analyzes the
+actual Phase 06 source boundary and proposes these delivery milestones through
+public Testnet testing:
+
+| Phase | Proposed scope |
+| --- | --- |
+| 07 | Cumulative obligations, partial payments and inclusive on-time deadlines |
+| 08 | Arrears, two-penalty episodes, suspension, daily fees and cure |
+| 09 | Complete deadline funding groups, cash commitments and actual pool coverage |
+| 10 | Payout execution and pool-owned payout recovery |
+| 11 | Formal day-90 default, future unpaid fee waiver and fixed refund claims |
+| 12 | Simple-interest loans and principal-first repayments |
+| 13 | Normal/standalone default-refund groups and settlement |
+| 14 | Keeper, indexing, member/operator tools and Testnet preparation |
+| 15 | Requested local/native/WASM verification and release candidate |
+| 16 | Specifically authorized public Testnet deployment and smoke/soak testing |
+
+This is planning only: none of Phases 07–16 has been implemented or executed by
+this analysis. Phase 06 compilation/runtime verification remains pending. The
+payment receipt/completion representation, strict-after arrears boundary, complete
+group discovery and original-period cash attribution are important integration
+seams. Future prepaid principal and protected enrollment refunds must remain
+unavailable to other groups.
+
+Readiness inspection also found that the build wrapper requires the local
+`config/toolchain.env`, which is ignored by `*.env` and is not tracked. Record
+the nonsecret pins reproducibly before relying on a clean-checkout build. The
+RoSCA crate has no test module/testutils dependency; starter tests do not establish
+its behavior. Stale Phase 05 configuration prose and older optional identity
+wording need reconciliation before release without adding role powers.
+
+Complete 6/10/12-month and day-90 histories need controlled-time verification;
+short public Testnet sessions establish only the live paths actually observed.
+No tests/builds/simulations or transactions were performed for this analysis.
+Surplus withdrawal, fee sponsorship and other unselected powers can remain
+unavailable for the initial Testnet scope. No live action is authorized here.
+
+Records: [proposed sequence](decisions/0026-phase-07-testnet-roadmap.md),
+[analysis evidence](evidence/0024-phase-07-testnet-roadmap.md).
 
 ## Decisions required before affected behavior
 
