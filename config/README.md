@@ -60,15 +60,23 @@ through archival and can be maintained with `extend_assessment(member)`.
 
 The current operator may create circles and authorize `top_up(id, amount)`
 deposits from its own USDC balance. Members authorize their own stored joins and
-full on-time installments. Joins reserve combined monthly capacity; payments and
-fully paid completion retain their original scheduled-month reservations. Arrears
-or any remaining nominal month above reassessed capacity block new joins without
-changing existing obligations. Pre-cutoff payments, including fees, remain in
-protected refund escrow; exits and mandatory underfilled cancellations record
-refund liabilities without sending tokens. Activation, vacancy funding, escrow
-release, outgoing refunds/payouts, and default/deadline processing remain future
-work. Unallocated token balances are not reserve credit or protocol revenue, and
-reserve top-ups cannot repair an existing recorded backing deficit.
+payments. Joins reserve combined monthly capacity; payments and fully paid
+completion retain their original scheduled-month reservations. Arrears or any
+remaining nominal month above reassessed capacity block new joins without changing
+existing obligations. Pre-cutoff payments, including fees, remain protected until
+eligible activation releases them or an ended enrollment's refund is settled.
+Unallocated token balances are not reserve credit or protocol revenue. Consult
+[`status`](../docs/status.md) for the implemented lifecycle and its verification
+limits; configuration files do not enable deferred behavior or new role powers.
+
+[`testnet-manifest.template.json`](testnet-manifest.template.json) contains public
+Testnet preparation fields and the locally derived SAC address. It has no selected
+role accounts, artifact hash, contract ID or deployment authorization. The
+[`operations runbook`](../docs/OPERATIONS.md) explains manifest preparation,
+ABI-checked unsigned requests, durable scheduling, event ingestion, alerts and
+external signing. The Python tool accepts only public account addresses and emits
+`--build-only` or `--send=no` commands; it never executes those commands.
 
 Never add signing keys, RPC credentials, personal assessment data, or private
-identity configurations here. No deployment or signing scripts are provided.
+identity configurations here. The unsigned deployment planner grants no approval
+and contains no signing or transaction submission implementation.

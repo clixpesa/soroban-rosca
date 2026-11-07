@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "network": "testnet",
+  "network_passphrase": "Test SDF Network ; September 2015",
+  "rpc_url": "https://soroban-testnet.stellar.org",
+  "asset_code": "USDC",
+  "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+  "asset_contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  "wasm_sha256": null,
+  "source_commit": null,
+  "contract_id": null,
+  "deployer": null,
+  "roles": {
+    "administrator_operator": null,
+    "assessor": null,
+    "guardian": null
+  },
+  "release_status": "draft; local verification and specific deployment authorization required",
+  "asset_reverification": "Circle issuer webpage checked 2026-11-07; reverify immediately before deployment",
+  "deployment_authorization": "pending",
+  "deployment_transaction": null,
+  "sources": [
+    "https://developers.circle.com/stablecoins/usdc-contract-addresses",
+    "https://developers.stellar.org/docs/networks",
+    "https://github.com/stellar/rs-soroban-sdk/blob/v28.0.0/soroban-sdk/src/deploy.rs"
+  ]
+}

@@ -95,3 +95,12 @@ pub fn execute(env: &Env, circle_id: BytesN<32>, period: u32) -> Result<PayoutSe
     .publish(env);
     Ok(receipt)
 }
+
+pub fn maintain(env: &Env, circle_id: BytesN<32>, period: u32) -> Result<(), Error> {
+    get(env, circle_id.clone(), period)?;
+    let ttl = env.storage().max_ttl();
+    env.storage()
+        .persistent()
+        .extend_ttl(&Key::Payout(circle_id.clone(), period), ttl / 2, ttl);
+    circle::maintain(env, circle_id)
+}

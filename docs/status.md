@@ -647,3 +647,11 @@ Normal and standalone refund snapshots catch up the complete onchain circle regi
 Validation: `cargo test -p rosca --locked`: 37 passed, 0 failed; formatting and whitespace checks passed. Cases cover unmaterialized defaults, deterministic routing, existing blocked assignments, protected original-period cash, partial funding, full standalone snapshots, normal payout equality and exact settlement retries. The official CLI WASM build succeeded, but the initial 191,802-byte artifact exceeded the observed 131,072-byte Testnet code-size limit. A size optimization/release-readiness correction remains Phase 15 work. Public Testnet currently reports protocol 30; pinned CLI 28.1.0 warned that its settings decoding may be incomplete. No dependency upgrade was made.
 
 Records: [decision 0033](decisions/0033-phase-13-default-refund-groups.md), [evidence 0031](evidence/0031-phase-13-default-refund-groups.md).
+
+## Phase 14 — operations and Testnet preparation (2026-11-07)
+
+Added a public-data SQLite scheduler and exact request journal, unsigned ABI-validated command drafts, onchain-cursor lifecycle planning, loan/default/refund work, bounded event ingestion, custody reconciliation, nine-circle seeding, successor calendars and a fresh Testnet manifest/runbook. Signing stays outside the editor and the tool has no broadcast path. Funding transaction success does not retire an underfunded goal. Added bounded maintenance for all new financial records and indexes and made the existing build wrapper executable. No treasury, relayer, outgoing pause, upgrade or additional financial caller authority was introduced.
+
+Validation: 37 native contract tests and 27 standard-library operations tests passed. Formatting and whitespace checks passed. Testnet settings were read without signing; observed code-size limit 131,072 bytes and protocol 30. The current ABI/artifact needs size reduction and reviewed protocol compatibility before a release candidate. Public account selection, signing, deployment and live scenarios remain unperformed.
+
+Records: [decision 0034](decisions/0034-phase-14-operations-preparation.md), [evidence 0032](evidence/0032-phase-14-operations-preparation.md).

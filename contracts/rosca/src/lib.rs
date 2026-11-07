@@ -69,6 +69,31 @@ pub struct RoscaContract;
 
 #[contractimpl]
 impl RoscaContract {
+    pub fn extend_group(env: Env, deadline: u64, index: u32) -> Result<(), Error> {
+        groups::maintain(&env, deadline, index)
+    }
+    pub fn extend_circle_index(env: Env, index: u32) -> Result<(), Error> {
+        groups::maintain_index(&env, index)
+    }
+    pub fn extend_payout(env: Env, circle_id: BytesN<32>, period: u32) -> Result<(), Error> {
+        payout::maintain(&env, circle_id, period)
+    }
+    pub fn extend_default(env: Env, enrollment_id: BytesN<32>) -> Result<(), Error> {
+        formal_default::maintain(&env, enrollment_id)
+    }
+    pub fn extend_default_index(env: Env, index: u32) -> Result<(), Error> {
+        formal_default::maintain_index(&env, index)
+    }
+    pub fn extend_loan(env: Env, enrollment_id: BytesN<32>) -> Result<(), Error> {
+        loan::maintain(&env, enrollment_id)
+    }
+    pub fn extend_interest(env: Env, enrollment_id: BytesN<32>, period: u64) -> Result<(), Error> {
+        loan::maintain_interest(&env, enrollment_id, period)
+    }
+    pub fn extend_loan_repayment(env: Env, id: BytesN<32>) -> Result<(), Error> {
+        loan::maintain_receipt(&env, id)
+    }
+
     pub fn funding_status(env: Env, deadline: u64) -> Result<GroupFundingStatus, Error> {
         groups::status(&env, deadline)
     }

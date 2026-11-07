@@ -448,3 +448,30 @@ fn sub(a: i128, b: i128) -> Result<i128, Error> {
         Ok(n)
     }
 }
+
+/// One index item and its group, without financial mutation.
+pub fn maintain(env: &Env, deadline: u64, index: u32) -> Result<(), Error> {
+    get(env, deadline)?;
+    let item = due(env, deadline, index)?;
+    let ttl = env.storage().max_ttl();
+    for key in [
+        Key::Group(deadline),
+        Key::Count(deadline),
+        Key::Due(deadline, index),
+    ] {
+        env.storage().persistent().extend_ttl(&key, ttl / 2, ttl);
+    }
+    let key = Key::Funding(item.circle_id.clone(), item.period);
+    if env.storage().persistent().has(&key) {
+        env.storage().persistent().extend_ttl(&key, ttl / 2, ttl);
+    }
+    circle::maintain(env, item.circle_id)
+}
+pub fn maintain_index(env: &Env, index: u32) -> Result<(), Error> {
+    let id = circle_at(env, index)?;
+    let ttl = env.storage().max_ttl();
+    for key in [Key::CircleAt(index), Key::CircleCount] {
+        env.storage().persistent().extend_ttl(&key, ttl / 2, ttl);
+    }
+    circle::maintain(env, id)
+}

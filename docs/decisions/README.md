@@ -57,3 +57,5 @@ Record implementation decisions, not secrets or an invented history of user appr
 - [0032: Phase 12 simple-interest loans and repayments](0032-phase-12-loans-repayments.md)
 
 - [0033: Phase 13 default refund funding groups](0033-phase-13-default-refund-groups.md)
+
+- [0034: Phase 14 operations and Testnet preparation](0034-phase-14-operations-preparation.md)

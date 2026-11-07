@@ -1,0 +1,316 @@
+# Testnet operator and member workflow
+
+The public-data tool [`rosca_ops.py`](../scripts/ops/rosca_ops.py) requires Python
+3.11 or newer and no third-party packages. It drafts unsigned commands and
+maintains a SQLite operator journal. It never executes a CLI command, signs,
+submits a transaction, stores keys, or changes financial dates. The `events`
+command alone performs read-only RPC requests. Use the reviewed pinned Stellar
+CLI from [`config/toolchain.env`](../config/toolchain.env) in a separate operator
+terminal for simulation and external signing after the applicable authorization.
+
+An operator journal records work and observations; it is not proof of contract
+state. The contract's complete indexes, snapshots, funding guards and retry
+receipts remain authoritative. Refresh public views after each bounded batch.
+Keep databases and public exports in an operator working directory outside the
+source tree. Never include statements, identity documents, personal assessment
+details or private signing material in these files.
+
+## Prepare the release inventory
+
+The Testnet binding is Circle's `USDC` asset issued by
+`GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`. The compiled
+binding derives SAC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`.
+The issuer was checked on 2026-11-07 against
+[Circle's address list](https://developers.circle.com/stablecoins/usdc-contract-addresses).
+The SAC was independently derived using the pinned CLI's `contract id asset`
+command and the tool's XDR/hash implementation. Derivation is not a live balance,
+metadata or protocol-compatibility check. Recheck the issuer, RPC, passphrase,
+protocol version and asset metadata immediately before deployment.
+
+Use exactly three distinct public role accounts: combined administrator/operator,
+assessor and guardian. A separate deployer and test members may be used; neither
+a treasury account nor a relayer acquires contract powers. Keep all signing in
+the external wallet/operator environment. The guardian controls enrollment only;
+existing payments and permitted refunds remain available.
+
+After the integrated release gates pass, prepare a manifest from the exact
+artifact and export its actual interface locally:
+
+```sh
+python3 scripts/ops/rosca_ops.py manifest \
+  --wasm target/wasm32v1-none/release/rosca.wasm \
+  --commit REVIEWED_COMMIT_SHA > /tmp/rosca-testnet-manifest.json
+
+stellar contract info interface \
+  --wasm target/wasm32v1-none/release/rosca.wasm \
+  --output json > /tmp/rosca-interface.json
+```
+
+Fill the public role/deployer addresses in the manifest. It intentionally starts
+without selected accounts or a contract ID. The
+[template](../config/testnet-manifest.template.json) records the deployment and
+authorization fields. Compare the hash, constructor arguments and exact deployment
+salt before the separately authorized deployment. `deploy-draft` validates the
+artifact and emits argv containing `--build-only`:
+
+```sh
+python3 scripts/ops/rosca_ops.py deploy-draft \
+  --manifest /tmp/rosca-testnet-manifest.json \
+  --wasm target/wasm32v1-none/release/rosca.wasm \
+  --salt REVIEWED_64_HEX_CHARACTERS
+```
+
+Inspect the emitted argv as individual arguments. Execute it only in the external
+operator environment after the specific deployment is approved. `--build-only`
+does not submit. The CLI's public account source prevents this draft from carrying
+a signing key. The external signing process must obtain the required account and
+Soroban authorization signatures, preserve resource bounds and network binding,
+and confirm the transaction result. After deployment, record the transaction ID,
+contract ID, observed artifact hash, `asset()` and `roles()` results. Populate
+`contract_id` in the manifest; subsequent tool commands require it.
+
+CLI flag behavior was inspected in installed Stellar CLI 28.1.0 help. The
+official [transaction simulation guide](https://github.com/stellar/stellar-docs/blob/main/docs/build/guides/transactions/simulateTransaction-Deep-Dive.mdx)
+explains simulation and assembly. A successful unsigned build or simulation is
+not successful submission and is not proof of member authorization.
+
+## Fund accounts and seed circles
+
+Create/fund Testnet accounts outside the AI/editor process. Use
+[Stellar's Testnet guidance](https://developers.stellar.org/docs/networks/testnet)
+for test XLM and the [Circle faucet](https://faucet.circle.com/) with **Stellar
+Testnet** selected for test USDC. Confirm the account's USDC trustline and
+authorization before deposits or member transactions. Faucet limits can require
+advance preparation; a faucet request is not a pool top-up. Only an actual
+authorized `top_up` receipt credits reserve cash. Do not substitute Mainnet assets.
+
+Choose a cohort whose join cutoff has not elapsed and compare every proposed
+calendar against `calendar()` from the exact release. Draft nine requests:
+
+```sh
+python3 scripts/ops/rosca_ops.py seed \
+  --manifest /tmp/rosca-testnet-manifest.json \
+  --cohort 2026-12-01 --namespace rehearsal-1 > /tmp/rosca-seed.json
+```
+
+This produces $180/$240/$300 for 6/10/12 months. IDs are deterministic for the
+network, contract, cohort and namespace. Reuse the same file for uncertain
+retries; a deliberate duplicate circle uses a different namespace. Drafts do
+not create any live circle. The actual contract calendar is authoritative.
+
+For a filled circle's successor, select the next cohort strictly after its cohort
+whose joining cutoff remains open at the **observed ledger time**:
+
+```sh
+python3 scripts/ops/rosca_ops.py successor \
+  --after 2026-12-01 --now 2026-11-07T00:00:00Z --duration 6
+```
+
+This is a calendar preview, not an automatic circle creation request. The 1st and
+15th cohorts retain one-calendar-month openings. Nominal February retains its
+month despite a March 1 payout; the deadline stays exactly 172,800 seconds earlier.
+
+## Assessments, joins, payments and refunds
+
+All member/operator requests pass through the generic ABI-validated `request`
+command. Supply a JSON object containing the exact arguments from the release
+interface. Source must be a public `G...` account. Nested request objects and
+integer USDC atomic amounts are serialized exactly; no floating point or
+cents-only conversion is performed. For a fresh economic request, derive an ID:
+
+```sh
+python3 scripts/ops/rosca_ops.py request-id \
+  --manifest /tmp/rosca-testnet-manifest.json \
+  --scope top_up --key reserve-deposit-1
+
+python3 scripts/ops/rosca_ops.py request \
+  --manifest /tmp/rosca-testnet-manifest.json \
+  --abi /tmp/rosca-interface.json --source PUBLIC_G_ACCOUNT \
+  --function top_up --arguments /tmp/rosca-top-up.json
+```
+
+The top-up file has shape `{"id":"64-lowercase-hex-request-id","amount":"10000000"}`
+for 1 USDC. Retry the same identity and arguments after an uncertain submission;
+first read its durable receipt. A new ID denotes a new payment. Add `--simulate`
+to emit an invocation with `--send=no` instead of `--build-only`. No emitted command
+is executed by this tool.
+
+Use the following views before externally authorizing each workflow:
+
+| Workflow | Required review |
+| --- | --- |
+| Assessment | Current issuing assessor, minimal capacity/status/version, validity at most 90 days; no raw assessment evidence. |
+| Join | `eligible_assessment`, `member_profile`, circle/slot calendar and capacity; set `accept_binding=true` only with informed member consent strictly after exit deadline. |
+| Contribution | Stored original-period obligation, remaining principal/fee, arrears/loan state and exact atomic amount; payment and monthly capacity are separate. |
+| Enrollment refund | Ended enrollment, remaining protected refund and durable receipt; claim derives the stored member and whole amount. |
+| Loan repayment | Stored loan/interest and original obligations; principal first, then charges by economic due time; no caller-selected allocation. |
+| Lifecycle retry | Current operator, original scheduled boundary, current group completeness/funding and durable execution receipt. |
+
+Member requests remain member-authorized. An operator transaction source alone
+does not supply a member's native authorization. Transfer recipient, amount,
+default classification and allocation remain contract-derived.
+
+## Durable lifecycle scheduler
+
+Export public contract views into a JSON snapshot with `network`, `contract_id`,
+`ledger`, `ledger_timestamp`, current `roles`, `circles`, `groups`, and optional
+`extra_actions`. A circle entry is `{circle, roster, activation, enrollments}`;
+`circle` is `circle(id)`, `roster` is `circle_enrollment(id)`, and `activation` is
+its existing activation record or null. An enrollment entry is `{record, arrears,
+loan}` using the corresponding contract views. Group entries are raw funding
+group views. The role object uses `administrator_operator`, `assessor`, `guardian`.
+
+Read `circle_count` and every bounded `circle_at` record; independently discover
+each deadline's `due_count`/`due_circle` entries. Store the observed count and
+completed cursor range in your export. Event indexes alone cannot prove a
+complete circle/group/refund set. `registry_complete` in a snapshot is only the
+exporter's claim: the tool never promotes it to an onchain settlement permission.
+
+```sh
+python3 scripts/ops/rosca_ops.py plan \
+  --manifest /tmp/rosca-testnet-manifest.json --abi /tmp/rosca-interface.json \
+  --snapshot /tmp/rosca-public-views.json > /tmp/rosca-actions.json
+
+python3 scripts/ops/rosca_ops.py queue \
+  --manifest /tmp/rosca-testnet-manifest.json --abi /tmp/rosca-interface.json \
+  --actions /tmp/rosca-actions.json --db /tmp/rosca-operator.sqlite3
+
+python3 scripts/ops/rosca_ops.py due \
+  --manifest /tmp/rosca-testnet-manifest.json --db /tmp/rosca-operator.sqlite3 \
+  --now 2026-12-15T00:00:01Z --limit 100
+```
+
+Queue records are immutable by logical `kind/key`. An exact repeat retains its
+job and attempt history; conflicting arguments or dates fail. `due` uses the
+supplied observed ledger time, economic ordering and persisted bounded retry
+backoff. Downtime never changes deadlines, payout dates, penalty clocks or day 90.
+Before cutoff, `plan` reports the next refresh time without persisting a premature
+membership decision. At/after cutoff it chooses mandatory cancellation when actual
+vacancies are three or more; eligible activation is planned without a buffer.
+Financial jobs are planned from activated snapshots. It schedules group discovery
+strictly after deadlines, bounded discovery
+continuations keyed by onchain cursor, funding calls only after complete discovery,
+and payouts at their original timestamps. Underfunding causes retries through the
+same contract guards; the scheduler cannot supply top-up funds or bypass a group.
+
+After each externally processed batch, refresh views, regenerate actions and
+queue the result. Discovery of one cursor cannot confirm later cursors. An
+incomplete group's payout attempts remain blocked by the contract. `attempt`
+records a draft/failed attempt and exponential retry backoff. `observe` records
+a transaction hash plus an external operator's reported outcome as
+`operator_observed_success` or pending; it does **not** verify that transaction
+against a chain or prove it executed the intended job. Cross-check the actual
+transaction, contract receipt and post-state before recording success.
+
+Loan/refund/TTL work can also be supplied in `extra_actions` with this shape:
+
+```json
+{
+  "kind": "maintenance",
+  "key": "opaque-record-and-maintenance-window",
+  "source": "PUBLIC_G_ACCOUNT",
+  "function": "extend_circle",
+  "arguments": {"id": "64-lowercase-hex-circle-id"},
+  "due_at": 1794009600,
+  "economic_at": 1794009600
+}
+```
+
+Each extra action is checked against the actual release ABI. Refresh loan-period
+and refund-group views for subsequent actions; do not invent repayment debts or
+choose refund recipients offchain. The tool does not grant a keeper role: initial
+lifecycle execution uses the current combined administrator/operator account.
+
+## Events, reports and alerts
+
+The event poller ingests one bounded RPC page per invocation, atomically saving
+successful contract events and the provider's opaque cursor in SQLite. Begin with
+the deployment ledger, then resume without `--start-ledger`:
+
+```sh
+python3 scripts/ops/rosca_ops.py events \
+  --manifest /tmp/rosca-testnet-manifest.json --db /tmp/rosca-operator.sqlite3 \
+  --start-ledger DEPLOYMENT_LEDGER --limit 100
+
+python3 scripts/ops/rosca_ops.py report \
+  --snapshot /tmp/rosca-public-views.json > /tmp/rosca-alerts.json
+```
+
+The poller rejects ledger regression, conflicting event IDs and detectable
+retention gaps. A long interval with no events can produce a conservative gap
+stop because the provider cursor's coverage is opaque; preserve the journal,
+recover provider/archive history and reconcile persistent views before resuming.
+It never silently discards old history or claims event completeness. RPC event
+history has a bounded retention window; continuously archive events for longer
+history ([official ingestion guide](https://github.com/stellar/stellar-docs/blob/main/docs/build/guides/events/ingest.mdx),
+[getEvents reference](https://github.com/stellar/stellar-docs/blob/main/docs/data/apis/rpc/api-reference/methods/getEvents.mdx)).
+
+Reports require `custody` and include exported `groups`, `arrears`, `refunds` and
+`loans`. They check the four funded cash buckets against controlled cash and
+actual token backing. Receivables and unallocated transfers remain separate.
+Each group's shortfall uses its explicit view value or remaining pool requirement
+minus available pool cash; these per-group amounts are **not** independently
+spendable promises of the same reserve. Refresh after every reservation/top-up.
+Missing fields or incomplete exports cannot justify settlement.
+
+An external monitoring service can consume the JSON `alerts` array to notify the
+operator. This repository supplies the report stream, not messaging credentials,
+automatic top-ups or an already-running hosted alert service.
+
+## TTL, archival and reset recovery
+
+Maintain code/instance and every outstanding persistent obligation, circle,
+assessment, enrollment, episode, group, claim, loan, top-up and retry receipt.
+Use the bounded `extend_*` entrypoints exposed by the release ABI. A receipt is
+still needed after payment to prevent replay; archival does not make its ID free.
+Record due ledger sequences separately from economic Unix timestamps: TTL is
+measured in ledgers, and financial boundaries remain measured in seconds.
+
+Before TTL expires, schedule maintenance using the network's actual TTL limits
+and observed ledger sequence. For code/instance, prepare `stellar contract extend`
+with the contract ID, reviewed `--ledgers-to-extend`, public source and
+`--build-only`. For complex persistent keys, use exact base64 XDR from the
+reviewed storage schema with `--key-xdr`; do not guess symbolic keys. If archived,
+simulate restoration and prepare `stellar contract restore ... --build-only`
+through the external operator workflow before accessing the record. Keep the
+restoration transaction and subsequent financial call as distinct observations
+([official state archival guidance](https://developers.stellar.org/docs/learn/fundamentals/ledger/state-archival)).
+
+After a Testnet reset, preserve old evidence/journals, prepare a fresh deployment
+and new manifest/journal, then replay reviewed seed/setup requests as separately
+authorized actions. Do not treat missing post-reset receipts as permission to
+reuse old liabilities. Public Testnet runs real ledger time and may reset; a
+short rehearsal does not establish day-90 or 6/10/12-month completion.
+
+## Local tool verification
+
+```sh
+python3 -m unittest discover -s scripts/ops -p 'test_*.py'
+```
+
+These tests exercise the operational planner/journal, not a live deployment,
+real authorization signatures or the RoSCA contract's financial lifecycle.
+
+## Final lifecycle API and retries
+
+`plan` consumes current `loan` and `default` views inside each exported enrollment,
+plus `refund_batches`, `refund_assignments`, `default_records` and
+`default_refund_receipts` at snapshot level. Loan catch-up retains its scheduled
+30-day period cursor; refund discovery retains the full fixed snapshot cursors.
+Export `RefundBatchKey` exactly as returned by the release interface. Normal
+refund discovery must finish before payout readiness can be asserted. Use
+`funding_status(deadline)` for combined payout/refund requirements: an incomplete
+snapshot is not a complete aggregate report.
+
+A successful `fund_group_circle` or `fund_refunds` transaction can still leave the
+group underfunded. These funding jobs remain pending after a successful external
+observation. Retire them from refreshed fully funded views, and retry after real
+top-up funds arrive. Transaction success and financial completion are separate.
+
+Bounded maintenance entry points cover circle/deadline indexes, groups, payouts,
+default records/indexes, loan records, individual interest entries and repayment
+receipts, in addition to the earlier assessment, enrollment and payment paths.
+Maintain all historical retry identities and outstanding liabilities. Restoring an
+archived entry through simulation/restoration precedes using it; archival is not
+permission to recreate a financial identity. Retain an offchain inventory of
+maintenance keys from creation events and complete onchain index pages.
