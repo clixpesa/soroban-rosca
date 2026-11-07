@@ -608,3 +608,11 @@ Registered every created circle and original deadline onchain. Cursor-bounded gr
 Validation: `cargo test -p rosca --locked`: 18 passed, 0 failed; `cargo fmt --all` completed. Group tests cover complete discovery, mandatory cancellation, future prepayment protection and exact advance recovery. Intermediate phase does not enable outgoing payouts.
 
 Records: [decision 0029](decisions/0029-phase-09-groups-coverage.md), [evidence 0027](evidence/0027-phase-09-groups-coverage.md).
+
+## Phase 10 — payouts and pool recovery (2026-11-07)
+
+Payout recipients and amounts derive from immutable activation and slot state. Fully discovered and fully funded groups gate every outgoing payout. Persistent circle/period receipts retain scheduled and actual timestamps and prevent duplicate settlement. Pool-owned vacancies settle as internal payout-to-pool recovery without a token transfer, borrower or fictitious fee. A delayed unresolved day-90 episode fails closed until the following default phase is integrated. This intermediate phase is not a public release candidate.
+
+Validation: `cargo test -p rosca --locked`: 20 passed, 0 failed; formatting and whitespace checks passed. Added underfunded/date guards, member transfer/retry and internal vacancy recovery tests.
+
+Records: [decision 0030](decisions/0030-phase-10-payouts-recovery.md), [evidence 0028](evidence/0028-phase-10-payouts-recovery.md).

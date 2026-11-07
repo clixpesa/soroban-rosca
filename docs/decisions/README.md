@@ -49,3 +49,5 @@ Record implementation decisions, not secrets or an invented history of user appr
 - [0028: Phase 08 arrears and cure](0028-phase-08-arrears-and-cure.md)
 
 - [0029: Phase 09 deadline groups and actual coverage](0029-phase-09-groups-coverage.md)
+
+- [0030: Phase 10 payouts and pool recovery](0030-phase-10-payouts-recovery.md)

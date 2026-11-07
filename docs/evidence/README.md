@@ -34,3 +34,5 @@ Keep capability and acceptance evidence separate from sensitive operational logs
 - [0026: Phase 08 arrears and cure](0026-phase-08-arrears-and-cure.md)
 
 - [0027: Phase 09 deadline groups and actual coverage](0027-phase-09-groups-coverage.md)
+
+- [0028: Phase 10 payouts and pool recovery](0028-phase-10-payouts-recovery.md)

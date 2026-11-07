@@ -406,6 +406,28 @@ impl Ledger {
         next.finish()
     }
 
+    pub(crate) fn settle_payout(&self, amount: i128) -> Result<Self, Error> {
+        self.reconcile()?;
+        positive(amount)?;
+        if amount > self.balances.payout_cash {
+            return Err(Error::AccountingInvariant);
+        }
+        let mut next = self.clone();
+        next.balances.controlled_cash = subtract(next.balances.controlled_cash, amount)?;
+        next.balances.payout_cash = subtract(next.balances.payout_cash, amount)?;
+        next.finish()
+    }
+    pub(crate) fn recover_pool_payout(&self, amount: i128) -> Result<Self, Error> {
+        self.reconcile()?;
+        positive(amount)?;
+        if amount > self.balances.payout_cash {
+            return Err(Error::AccountingInvariant);
+        }
+        let mut next = self.clone();
+        next.balances.payout_cash = subtract(next.balances.payout_cash, amount)?;
+        next.balances.pool_cash = add(next.balances.pool_cash, amount)?;
+        next.finish()
+    }
     fn finish(self) -> Result<Self, Error> {
         self.reconcile()?;
         Ok(self)

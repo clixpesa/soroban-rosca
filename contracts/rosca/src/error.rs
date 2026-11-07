@@ -5,6 +5,9 @@ use soroban_sdk::contracterror;
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
 pub enum Error {
+    PayoutNotFound = 400,
+    PayoutNotDue = 401,
+    ConversionRequired = 402,
     GroupNotFound = 300,
     GroupIncomplete = 301,
     GroupUnderfunded = 302,

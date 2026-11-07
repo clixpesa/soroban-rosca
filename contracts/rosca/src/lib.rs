@@ -19,6 +19,7 @@ pub mod groups;
 pub mod lifecycle;
 pub mod obligation;
 pub mod payment;
+pub mod payout;
 pub mod refund;
 pub mod reserve;
 pub mod rules;
@@ -49,6 +50,7 @@ pub use groups::{CircleFunding, DueCircle, FundingGroup};
 pub use lifecycle::{CircleActivation, PoolPosition};
 pub use obligation::Obligation;
 pub use payment::{ArrearsPayment, InstallmentPayment, PaymentReceipt};
+pub use payout::PayoutSettlement;
 pub use refund::RefundQuote;
 pub use reserve::{CustodyStatus, ReserveTopUp};
 pub use rules::{CircleTemplate, SlotTerms};
@@ -59,6 +61,17 @@ pub struct RoscaContract;
 
 #[contractimpl]
 impl RoscaContract {
+    pub fn execute_payout(
+        env: Env,
+        circle_id: BytesN<32>,
+        period: u32,
+    ) -> Result<PayoutSettlement, Error> {
+        payout::execute(&env, circle_id, period)
+    }
+    pub fn payout(env: Env, circle_id: BytesN<32>, period: u32) -> Result<PayoutSettlement, Error> {
+        payout::get(&env, circle_id, period)
+    }
+
     pub fn circle_count(env: Env) -> u32 {
         groups::circle_count(&env)
     }
@@ -499,3 +512,6 @@ mod test;
 
 #[cfg(test)]
 mod group_test;
+
+#[cfg(test)]
+mod payout_test;

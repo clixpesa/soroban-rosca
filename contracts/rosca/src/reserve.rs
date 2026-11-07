@@ -326,6 +326,55 @@ pub(crate) fn send_reserved_refund(
     Ok(())
 }
 
+pub(crate) fn send_payout(
+    env: &Env,
+    recipient: &Address,
+    amount: i128,
+    before_ledger: &Ledger,
+    next_ledger: &Ledger,
+) -> Result<(), Error> {
+    if amount <= 0 {
+        return Err(Error::InvalidAmount);
+    }
+    let sender = env.current_contract_address();
+    if recipient == &sender {
+        return Err(Error::Unauthorized);
+    }
+    let expected_ledger = before_ledger.settle_payout(amount)?;
+    next_ledger.reconcile()?;
+    if next_ledger.snapshot() != expected_ledger.snapshot()
+        || before_ledger.snapshot() != load_ledger(env)?.snapshot()
+    {
+        return Err(Error::AccountingInvariant);
+    }
+
+    let config = asset::get(env)?;
+    let token = TokenClient::new(env, &config.token);
+    let sender_before = token.balance(&sender);
+    if sender_before < before_ledger.snapshot().controlled_cash {
+        return Err(Error::InsufficientBacking);
+    }
+    let recipient_before = token.balance(recipient);
+    if recipient_before < 0 {
+        return Err(Error::AccountingInvariant);
+    }
+    let sender_after = sender_before
+        .checked_sub(amount)
+        .ok_or(Error::ArithmeticOverflow)?;
+    let recipient_after = recipient_before
+        .checked_add(amount)
+        .ok_or(Error::ArithmeticOverflow)?;
+
+    // The current contract directly invokes the token, so its own transfer
+    // authorization is implicit. No allowance or administrator spending power
+    // is introduced, and the token/recipient are not caller-selectable here.
+    token.transfer(&sender, &MuxedAddress::from(recipient.clone()), &amount);
+    if token.balance(&sender) != sender_after || token.balance(recipient) != recipient_after {
+        return Err(Error::TokenBalanceMismatch);
+    }
+    Ok(())
+}
+
 fn extend_receipt(env: &Env, key: &StorageKey) {
     let target = env.storage().max_ttl();
     env.storage()
