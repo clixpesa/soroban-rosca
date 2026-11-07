@@ -40,6 +40,7 @@ artifact and export its actual interface locally:
 python3 scripts/ops/rosca_ops.py manifest \
   --wasm target/wasm32v1-none/release/rosca.wasm \
   --reserve-wasm target/wasm32v1-none/release/rosca_reserve.wasm \
+  --loans-wasm target/wasm32v1-none/release/rosca_loans.wasm \
   --roles config/testnet-roles.json --namespace rehearsal-1 \
   --commit REVIEWED_COMMIT_SHA > /tmp/rosca-testnet-manifest.json
 
@@ -49,33 +50,36 @@ stellar contract info interface \
 ```
 
 The public role inventory supplies three distinct accounts and the deployer.
-The manifest derives both contract IDs from that deployer and separate public
-salts. Review both SHA-256 hashes, constructor arguments and salts. IDs can be
+The manifest derives all three contract IDs from that deployer and separate public
+salts. Review all three SHA-256 hashes, constructor arguments and salts. IDs can be
 cross-checked offline with `stellar contract id wasm`. They are expected addresses,
-not evidence of deployed contracts. The schema-2 manifest supports the immutable
-pair only; schema 1 remains readable for historical operator journals.
+not evidence of deployed contracts. Fresh deployment drafts require schema 3 and all three artifacts; schema 1/2
+manifests remain usable for historical reads/journals, with their original bindings.
 
 ```sh
 python3 scripts/ops/rosca_ops.py deploy-draft \
   --manifest /tmp/rosca-testnet-manifest.json \
   --wasm target/wasm32v1-none/release/rosca.wasm \
-  --reserve-wasm target/wasm32v1-none/release/rosca_reserve.wasm
+  --reserve-wasm target/wasm32v1-none/release/rosca_reserve.wasm \
+  --loans-wasm target/wasm32v1-none/release/rosca_loans.wasm
 ```
 
-This validates both hashes and emits an unsigned upload and an unsigned create
-command for each contract, all `--build-only` with `--optimize=false`. An unsigned
+This validates all three hashes and emits an unsigned upload and an unsigned create
+command for each of the three contracts, all `--build-only` with `--optimize=false`. An unsigned
 create does not upload code. In order: upload reserve code, create the reserve
-bound to the future core and USDC, upload core code, then create the core bound
-to that reserve, USDC and role accounts. Build/preflight each next transaction
-after the previous one settles so its sequence is current. The core constructor verifies the reserve
-binding and empty ledger. Use the external operator environment only after the
+bound to the future core and USDC, upload/create the loan manager bound only to
+that future core, then upload/create the core bound to reserve, loans, USDC and
+role accounts. These are six sequential upload/create transactions. Build/preflight each next transaction
+after the previous one settles so its sequence is current. The core constructor verifies both bindings, an empty reserve ledger and a
+zero managed-loan count. Use the external operator environment only after the
 specific deployment is approved. Public account sources keep signing material
 out of drafts. External simulation must check live protocol compatibility and
 obtain actual account/Soroban authorization signatures before submission.
 
-After deployment, record both transaction IDs, observed contract IDs and code
-hashes. Verify reserve `binding`, core `asset`, `roles`, `reserve_address`, and
-`custody` using the reviewed ABI. All controlled USDC resides at the reserve
+After deployment, record all six upload/create transaction IDs, all three
+observed contract IDs and code hashes. Verify reserve/loan-manager `binding`,
+core `asset`, `roles`, `reserve_address`, `loan_manager_address` and `custody`
+using the reviewed ABI. All controlled USDC resides at the reserve
 address. Direct tokens do not become credited reserve without `top_up` receipts.
 
 CLI flag behavior was inspected in installed Stellar CLI 28.1.0 help. The
@@ -339,7 +343,7 @@ python3 scripts/ops/rosca_ops.py decode --function circle --input /tmp/rosca-cir
 
 Keep USDC amounts as integer atomic-unit strings. The pinned CLI's Val encoding
 is documented by its [primary parser source](https://github.com/stellar/stellar-cli/blob/v28.1.0/cmd/crates/soroban-spec-tools/src/lib.rs).
-Distribute the schema sidecars with both WASMs. A missing schema or malformed
+Distribute the schema sidecars with all three WASMs. A missing schema or malformed
 positional record is an error, never a reason to guess an account or amount.
 
 The pinned CLI's [deployment implementation](https://github.com/stellar/stellar-cli/blob/v28.1.0/cmd/soroban-cli/src/commands/contract/deploy/wasm.rs)
@@ -354,3 +358,10 @@ artifacts. Public identities were generated, but account funding and all
 upload/create commands remain unexecuted. Use the associated
 [scenario matrix](evidence/0034-phase-16-scenarios.md) to record actual hashes,
 ledger times and observed behavior after specific authorization.
+
+Loan interest and repayment lifecycle events now originate at the loan manager.
+Schema-3 event ingestion filters the exact core, reserve and loan-manager IDs.
+The SQLite binding includes all three code hashes/IDs; a changed manager cannot
+silently reuse an existing release journal. Public core loan reads and payment
+entry points retain their signatures; only the constructor adds `loans`. No
+manager endpoint authorizes a member to bypass core obligations or reserve cash.

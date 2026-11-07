@@ -8,11 +8,15 @@ Update [`status.md`](docs/status.md) with project status as development progress
 
 The initial asset is Circle-issued native USDC on Stellar. The project is intended to develop in VS Code, use Rust/Soroban and OpenZeppelin Stellar Contracts where appropriate, deploy to Testnet before any Mainnet release, and keep bank/mobile-money assessment offchain.
 
-The user confirmed the Phase 15 fresh-deployment pair: `contracts/rosca` retains
-all financial policy; `contracts/reserve` provides immutable core-authorized USDC
-custody and ledger commits. No role can directly withdraw from the reserve.
-Deploy the reserve against the prederived core ID before constructing the core.
-Keep both artifact hashes and compact ABI sidecars in the release inventory.
+The user confirmed the fresh-deployment trio: `contracts/rosca` coordinates
+circle/default policy and original obligations; `contracts/reserve` provides
+immutable core-authorized USDC custody and ledger commits; `contracts/loans`
+owns loan records, fixed-period interest and deterministic repayment allocation.
+The loan manager holds no tokens and makes no callbacks to core/reserve. Only
+the core may originate/process/repay managed loans. No role can directly withdraw
+from the reserve. Deploy reserve and loans against the prederived core ID before
+constructing the core. Keep all three artifact hashes and compact ABI sidecars
+in the release inventory. This changes architecture, not financial terms.
 
 ## Layout
 

@@ -67,6 +67,7 @@ pub(crate) struct Fixture {
     pub contract: Address,
     pub token: Address,
     pub vault: Address,
+    pub loans: Address,
     pub operator: Address,
     pub circle: BytesN<32>,
 }
@@ -129,12 +130,24 @@ impl Fixture {
                 (contract.clone(), token.clone()),
             )
         };
+        let loans = if wasm {
+            let bytes = std::fs::read(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../target/wasm32v1-none/release/rosca_loans.wasm"
+            ))
+            .unwrap();
+            assert!(bytes.len() <= 131072);
+            env.register(bytes.as_slice(), (contract.clone(),))
+        } else {
+            env.register(rosca_loans::LoanManager, (contract.clone(),))
+        };
         let args = (
             operator.clone(),
             assessor.clone(),
             guardian.clone(),
             token.clone(),
             vault.clone(),
+            loans.clone(),
         );
         if wasm {
             extern crate std;
@@ -163,6 +176,7 @@ impl Fixture {
             contract,
             token,
             vault,
+            loans,
             operator,
             circle,
         }

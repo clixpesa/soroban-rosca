@@ -11,7 +11,7 @@ records resolved dependencies. Keep Cargo.lock under version control.
 used by the contract. It contains the Testnet network passphrase, asset
 code, and Circle issuer checked on 2026-11-04 against
 [Circle's official USDC address list](https://developers.circle.com/stablecoins/usdc-contract-addresses).
-The constructor `__constructor(operator, assessor, guardian, usdc, reserve)` checks the actual network ID,
+The constructor `__constructor(operator, assessor, guardian, usdc, reserve, loans)` checks the actual network ID,
 derives the expected Stellar Asset Contract from that asset on the current network,
 compares the supplied SAC address, and then checks seven-decimal precision. The
 SDK's [asset deployer address derivation](https://github.com/stellar/rs-soroban-sdk/blob/v28.0.0/soroban-sdk/src/deploy.rs)
@@ -38,7 +38,7 @@ administrator and operator roles only after incoming acceptance. The current
 administrator can cancel or replace a pending handover; proposals have no
 automatic expiry. Native account authorization applies without an additional
 contract-level multisignature requirement. No upgrade, withdrawal, or financial
-rule-change authority is introduced. The reserve argument is required for the fresh deployment pair; migration from
+rule-change authority is introduced. The reserve and loans arguments are required for the fresh deployment trio; migration from
 earlier storage is not provided.
 
 The guardian may pause/resume new enrollment. Existing payments, allowed exits,
@@ -69,11 +69,11 @@ Unallocated token balances are not reserve credit or protocol revenue. Consult
 [`status`](../docs/status.md) for the implemented lifecycle and its verification
 limits; configuration files do not enable deferred behavior or new role powers.
 
-The release is an immutable core and reserve pair. The reserve constructor takes
+The release is an immutable core, reserve and loan-manager trio. The reserve constructor takes
 `(core, usdc)` and holds **all controlled cash**, with pool, payout, reward and
 refund buckets separately reconciled. Only its bound core may mutate the ledger
-or transfer funds. Deploy it first against the prederived core ID; the core then
-checks the reserve's binding and empty initial ledger. Neither contract is
+or transfer funds. Deploy it and the loan manager against the prederived core ID; the core then
+checks both bindings, the reserve's empty ledger and the manager's zero loan count. None of the three contracts is
 upgradeable, and there is no direct role withdrawal path.
 
 The compact public ABI uses `read` and `maintain` requests. Named aliases in
@@ -91,10 +91,10 @@ inputs retain their named arguments; responses use the schemas below.
 order. Events use `rosca`, kind, and identity-vector topics plus positional data.
 The Rust `RoscaContractClient` facade exposes typed methods over the same ABI.
 Pure terms/calendar quotes remain Rust helpers, rather than exported RPC methods.
-These schemas and both hashed WASMs must be reviewed and distributed together.
+These schemas and all three hashed WASMs must be reviewed and distributed together.
 They describe a fresh storage layout; historical clients cannot decode it.
 
-The [manifest template](testnet-manifest.template.json) describes both artifact
+The [manifest template](testnet-manifest.template.json) describes all three artifact
 hashes, IDs, public salts and three role accounts. The
 [operations runbook](../docs/OPERATIONS.md) covers unsigned deployment preparation,
 ABI-checked requests, scheduling and external signing. The tool emits
@@ -107,9 +107,17 @@ identity configurations here. The unsigned deployment planner grants no approval
 and contains no signing or transaction submission implementation.
 
 The current public [release manifest](testnet-release.json) pins the Phase 15
-source commit and both exact WASM hashes. The [deployment draft](testnet-deployment-draft.json),
+source commit and all three exact WASM hashes. The [deployment draft](testnet-deployment-draft.json),
 [funding targets](testnet-funding-draft.json) and [nine launch requests](testnet-launch-draft.json)
 are review-only preparations. Expected IDs are not deployed contracts. See
 [Phase 16 evidence](../docs/evidence/0034-phase-16-testnet-preparation.md) for
 observations and pending authorization. The separate TOML files remain unused
 historical draft inventories.
+
+`contracts/loans` keeps loan records, interest entries, repayment receipts and
+member debt indexes. Core reads/maintenance aliases continue to work, including
+`loan_manager_address` (appended selector 40). Loan lifecycle events now originate
+from the manager. The journal queries only the three manifest-bound contract IDs
+and binds itself to all three code hashes. Fresh deployments require schema 3
+and a `--loans-wasm` artifact; schema 1/2 manifests remain read-only historical
+inputs and cannot create a fresh deployment draft.

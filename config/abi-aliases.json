@@ -555,6 +555,14 @@
     "selector": 5,
     "variant": "Loan"
   },
+  "loan_manager_address": {
+    "argument_types": [],
+    "arguments": [],
+    "entrypoint": "read",
+    "response_type": "Address",
+    "selector": 40,
+    "variant": "LoanManagerAddress"
+  },
   "loan_repayment": {
     "argument_types": [
       "BytesN<32>"

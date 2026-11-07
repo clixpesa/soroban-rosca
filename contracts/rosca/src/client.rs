@@ -1445,6 +1445,42 @@ impl<'a> Client<'a> {
         }
         result
     }
+    pub fn loan_manager_address(&self) -> Address {
+        #[cfg(test)]
+        let previous_auth = begin!(self);
+        let result = self.env.invoke_contract(
+            self.address,
+            &Symbol::new(self.env, "read"),
+            soroban_sdk::vec!(
+                self.env,
+                (ReadRequest::LoanManagerAddress).into_val(self.env)
+            ),
+        );
+        #[cfg(test)]
+        if let Some(auth) = previous_auth {
+            self.env.host().set_auth_manager(auth).unwrap();
+        }
+        result
+    }
+    pub fn try_loan_manager_address(
+        &self,
+    ) -> Result<Result<Address, ConversionError>, Result<Error, InvokeError>> {
+        #[cfg(test)]
+        let previous_auth = begin!(self);
+        let result = self.env.try_invoke_contract(
+            self.address,
+            &Symbol::new(self.env, "read"),
+            soroban_sdk::vec!(
+                self.env,
+                (ReadRequest::LoanManagerAddress).into_val(self.env)
+            ),
+        );
+        #[cfg(test)]
+        if let Some(auth) = previous_auth {
+            self.env.host().set_auth_manager(auth).unwrap();
+        }
+        result
+    }
     pub fn operator(&self) -> Address {
         #[cfg(test)]
         let previous_auth = begin!(self);

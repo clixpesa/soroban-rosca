@@ -769,21 +769,31 @@ Emit indexed events for circle creation/fill, membership, attestation changes (w
 
 ### Confirmed deployment architecture (2026-11-07)
 
-The user selected a compact public ABI while retaining one financial-policy core,
-then authorized a separate reserve/contingency contract if the WASM limit still
-required it. The fresh Testnet release uses that pair. The core owns immutable
-schedules, permissions and all lifecycle decisions; the reserve holds controlled
-USDC and the reconciled cash ledger. Its constructor permanently binds the future
-core address and the reviewed USDC SAC. Only that core can receive, reclassify or
-send recorded funds. The reserve introduces no administrator withdrawal, upgrade,
-recipient discretion or new financial policy. All controlled cash is held there,
-with contributions, refunds, payout backing and free pool cash still separate.
+Following the compact-ABI and reserve split, the user requested separate loan
+management to reduce core size further. The fresh release has three immutable
+contracts. The core owns circles, default snapshots, permissions and original
+obligations. The reserve holds all controlled USDC in separately reconciled
+buckets and accepts financial instructions only from its bound core. The loan
+manager owns loan balances, 4% started-period simple interest with atomic carry,
+repayment receipts, member debt indexes and deterministic repayment allocation.
+Only the bound core can originate, process or repay loans; the manager holds no
+tokens and makes no callback into the core or reserve.
 
-Derive both contract IDs from the reviewed deployer and distinct public salts.
-Deploy the reserve first with the future core ID, then deploy the core with that
-reserve ID. Both artifacts and the public ABI sidecars are one release unit.
-There is no migration from earlier storage. See
-[decision 0035](decisions/0035-phase-15-compact-release.md).
+The core supplies the confirmed day-90 snapshot and original due obligations.
+It authorizes the member, applies the manager's allocations to those original
+obligations, recovers actual advances once, protects unfinanced originals, and
+receives USDC through the reserve. All three participate in one atomic
+invocation; token failure rolls back loan state, receipts and original postings.
+Principal-first allocation, economic due ordering, exact cure boundaries, fees,
+discounts, eligibility and roles do not change. No new withdrawal, upgrade or
+administrator discretion is introduced.
+
+Derive all three IDs from the public deployer and distinct reviewed salts.
+Deploy reserve and loan manager against the future core ID, then construct the
+core against both. All three artifacts and ABI sidecars form one fresh release;
+no migration of previous storage is provided. See
+[decision 0037](decisions/0037-loan-manager-contract.md), refining the earlier
+[reserve split](decisions/0035-phase-15-compact-release.md).
 
 ## 9. Testnet and Mainnet release plan
 

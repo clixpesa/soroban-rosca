@@ -15,3 +15,4 @@ soroban-sdk = { workspace = true }
 soroban-sdk = { workspace = true, features = ["testutils"] }
 
 rosca-reserve = { path = "../reserve", version = "=0.1.0" }
+rosca-loans = { path = "../loans", version = "=0.1.0" }

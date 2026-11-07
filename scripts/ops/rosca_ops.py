@@ -148,8 +148,8 @@ def network_url(value: str) -> str:
 
 
 def validate_manifest(value: dict[str, Any], deployed: bool = True) -> dict[str, Any]:
-    if value.get("schema_version") not in (1, 2) or value.get("network") != "testnet":
-        raise ValueError("only Testnet manifest schemas 1 and 2 are supported")
+    if value.get("schema_version") not in (1, 2, 3) or value.get("network") != "testnet":
+        raise ValueError("only Testnet manifest schemas 1, 2 and 3 are supported")
     if value.get("network_passphrase") != TESTNET_PASSPHRASE:
         raise ValueError("unexpected Testnet passphrase")
     network_url(value["rpc_url"])
@@ -164,28 +164,33 @@ def validate_manifest(value: dict[str, Any], deployed: bool = True) -> dict[str,
         public_address(value["contract_id"], "contract")
     if not HEX32.fullmatch(value.get("wasm_sha256", "")):
         raise ValueError("manifest needs the exact release WASM SHA-256")
-    if value["schema_version"] == 2:
-        for prefix in ("core", "reserve"):
+    if value["schema_version"] >= 2:
+        prefixes = ("core", "reserve", "loans") if value["schema_version"] == 3 else ("core", "reserve")
+        identities = []
+        for prefix in prefixes:
             expected = contract_id(value["deployer"], value[prefix + "_salt"])
-            identity = value["contract_id" if prefix == "core" else "reserve_id"]
+            identity = value["contract_id" if prefix == "core" else prefix + "_id"]
             if identity != expected:
                 raise ValueError(f"{prefix} identity does not match deployer and salt")
-        if value["contract_id"] == value["reserve_id"]:
-            raise ValueError("core and reserve must be distinct contracts")
+            identities.append(identity)
+        if len(set(identities)) != len(identities):
+            raise ValueError("release contracts must have distinct identities")
         if not HEX32.fullmatch(value.get("reserve_wasm_sha256", "")):
             raise ValueError("manifest needs the exact reserve WASM SHA-256")
+        if value["schema_version"] == 3 and not HEX32.fullmatch(value.get("loans_wasm_sha256", "")):
+            raise ValueError("manifest needs the exact loan-manager WASM SHA-256")
     return value
 
 
-def deployment_draft(manifest: dict[str, Any], wasm: str, reserve_wasm: str) -> dict[str, Any]:
+def deployment_draft(manifest: dict[str, Any], wasm: str, reserve_wasm: str, loans_wasm: str) -> dict[str, Any]:
     validate_manifest(manifest, deployed=False)
-    if manifest["schema_version"] != 2:
-        raise ValueError("fresh deployments require the two-contract schema 2")
+    if manifest["schema_version"] != 3:
+        raise ValueError("fresh deployments require the three-contract schema 3")
     for name, expected in manifest.get("abi_sidecar_sha256", {}).items():
         if name not in ABI_SIDECARS or hashlib.sha256((CONFIG_ROOT / name).read_bytes()).hexdigest() != expected:
             raise ValueError("ABI sidecar differs from the reviewed release manifest")
     commands = []
-    for prefix, path, hash_key in (("reserve", reserve_wasm, "reserve_wasm_sha256"), ("core", wasm, "wasm_sha256")):
+    for prefix, path, hash_key in (("reserve", reserve_wasm, "reserve_wasm_sha256"), ("loans", loans_wasm, "loans_wasm_sha256"), ("core", wasm, "wasm_sha256")):
         artifact = Path(path).read_bytes()
         if len(artifact) > 131072 or hashlib.sha256(artifact).hexdigest() != manifest[hash_key]:
             raise ValueError(f"{prefix} WASM differs from reviewed hash or exceeds code-size limit")
@@ -197,10 +202,13 @@ def deployment_draft(manifest: dict[str, Any], wasm: str, reserve_wasm: str) -> 
                 "--salt", manifest[prefix + "_salt"], "--build-only", "--"]
         if prefix == "reserve":
             argv += ["--core", manifest["contract_id"], "--usdc", manifest["asset_contract"]]
+        elif prefix == "loans":
+            argv += ["--core", manifest["contract_id"]]
         else:
             argv += ["--operator", manifest["roles"]["administrator_operator"], "--assessor", manifest["roles"]["assessor"],
-                     "--guardian", manifest["roles"]["guardian"], "--usdc", manifest["asset_contract"], "--reserve", manifest["reserve_id"]]
-        commands.append({"contract": prefix, "expected_id": manifest["reserve_id" if prefix == "reserve" else "contract_id"],
+                     "--guardian", manifest["roles"]["guardian"], "--usdc", manifest["asset_contract"], "--reserve", manifest["reserve_id"],
+                     "--loans", manifest["loans_id"]]
+        commands.append({"contract": prefix, "expected_id": manifest["contract_id" if prefix == "core" else prefix + "_id"],
                          "wasm_sha256": manifest[hash_key], "upload_argv": upload, "argv": argv})
     return {"mode": "unsigned build only", "deployment_order": commands, "broadcast": False}
 
@@ -220,6 +228,15 @@ def abi_functions(spec: Any) -> dict[str, list[str]]:
 
 CONFIG_ROOT = Path(__file__).resolve().parents[2] / "config"
 ABI_SIDECARS = ("abi-aliases.json", "abi-results.json", "record-schemas.json", "event-schemas.json", "error-codes.json")
+
+
+def event_contracts(manifest: dict[str, Any]) -> list[str]:
+    result = [manifest["contract_id"]]
+    if manifest["schema_version"] >= 2:
+        result.append(manifest["reserve_id"])
+    if manifest["schema_version"] == 3:
+        result.append(manifest["loans_id"])
+    return result
 
 
 def compact_aliases() -> dict[str, Any]:
@@ -341,7 +358,9 @@ class Journal:
         binding = canonical({"network": manifest["network"], "contract_id": manifest["contract_id"],
                              "wasm_sha256": manifest["wasm_sha256"], "rpc_url": manifest["rpc_url"],
                              "reserve_id": manifest.get("reserve_id"),
-                             "reserve_wasm_sha256": manifest.get("reserve_wasm_sha256")})
+                             "reserve_wasm_sha256": manifest.get("reserve_wasm_sha256"),
+                             **({"loans_id": manifest["loans_id"], "loans_wasm_sha256": manifest["loans_wasm_sha256"]}
+                                if manifest["schema_version"] == 3 else {})})
         existing = self.meta("binding")
         if existing and existing != binding:
             self.db.close()
@@ -444,7 +463,7 @@ class Journal:
         last_event_ledger = integer(self.meta("event_last_event_ledger") or floor, "last event ledger")
         with self.db:
             for event in page.get("events", []):
-                if event.get("contractId") != self.manifest["contract_id"] or event.get("inSuccessfulContractCall") is not True:
+                if event.get("contractId") not in event_contracts(self.manifest) or event.get("inSuccessfulContractCall") is not True:
                     continue
                 event_id = event["id"]
                 if not isinstance(event_id, str) or len(event_id) > 256:
@@ -737,6 +756,7 @@ def main(argv: list[str] | None = None) -> int:
     deploy.add_argument("--manifest", required=True)
     deploy.add_argument("--wasm", required=True)
     deploy.add_argument("--reserve-wasm", required=True)
+    deploy.add_argument("--loans-wasm", required=True)
     queue = commands.add_parser("queue", help="persist exact action identities and original timestamps")
     queue.add_argument("--manifest", required=True)
     queue.add_argument("--abi", required=True)
@@ -776,6 +796,7 @@ def main(argv: list[str] | None = None) -> int:
     manifest_cmd = commands.add_parser("manifest", help="hash a release artifact and prepare an undeployed public Testnet template")
     manifest_cmd.add_argument("--wasm", required=True)
     manifest_cmd.add_argument("--reserve-wasm", required=True)
+    manifest_cmd.add_argument("--loans-wasm", required=True)
     manifest_cmd.add_argument("--roles", required=True, help="public role inventory JSON; never private identity files")
     manifest_cmd.add_argument("--namespace", required=True)
     manifest_cmd.add_argument("--commit", required=True)
@@ -786,15 +807,17 @@ def main(argv: list[str] | None = None) -> int:
             result = decode_response(parsed.function, load_json(parsed.input))
         elif parsed.command == "manifest":
             inventory = load_json(parsed.roles)
-            salts = {prefix: digest(["rosca-testnet-deployment-v2", parsed.namespace, prefix]) for prefix in ("core", "reserve")}
-            result = {"schema_version": 2, "network": "testnet", "network_passphrase": TESTNET_PASSPHRASE,
+            salts = {prefix: digest(["rosca-testnet-deployment-v3", parsed.namespace, prefix]) for prefix in ("core", "reserve", "loans")}
+            result = {"schema_version": 3, "network": "testnet", "network_passphrase": TESTNET_PASSPHRASE,
                       "rpc_url": "https://soroban-testnet.stellar.org", "asset_code": "USDC", "asset_issuer": USDC_ISSUER,
                       "asset_contract": usdc_sac(), "wasm_sha256": hashlib.sha256(Path(parsed.wasm).read_bytes()).hexdigest(),
                       "reserve_wasm_sha256": hashlib.sha256(Path(parsed.reserve_wasm).read_bytes()).hexdigest(),
+                      "loans_wasm_sha256": hashlib.sha256(Path(parsed.loans_wasm).read_bytes()).hexdigest(),
                       "abi_sidecar_sha256": {name: hashlib.sha256((CONFIG_ROOT / name).read_bytes()).hexdigest() for name in ABI_SIDECARS},
                       "source_commit": parsed.commit, "contract_id": contract_id(inventory["deployer"], salts["core"]),
                       "reserve_id": contract_id(inventory["deployer"], salts["reserve"]),
-                      "core_salt": salts["core"], "reserve_salt": salts["reserve"],
+                      "loans_id": contract_id(inventory["deployer"], salts["loans"]),
+                      "core_salt": salts["core"], "reserve_salt": salts["reserve"], "loans_salt": salts["loans"],
                       "deployer": inventory["deployer"], "roles": inventory["roles"],
                       "release_status": "draft; local verification and specific deployment authorization required",
                       "deployment_authorization": "pending", "deployment_transactions": [],
@@ -807,7 +830,7 @@ def main(argv: list[str] | None = None) -> int:
         elif parsed.command == "report":
             result = reconcile(load_json(parsed.snapshot))
         elif parsed.command == "deploy-draft":
-            result = deployment_draft(load_json(parsed.manifest), parsed.wasm, parsed.reserve_wasm)
+            result = deployment_draft(load_json(parsed.manifest), parsed.wasm, parsed.reserve_wasm, parsed.loans_wasm)
         else:
             manifest = validate_manifest(load_json(parsed.manifest))
             if parsed.command == "seed":
@@ -849,7 +872,7 @@ def main(argv: list[str] | None = None) -> int:
                         raise ValueError("journal already has a cursor; do not override it with start-ledger")
                     if not cursor and (parsed.start_ledger is None or parsed.start_ledger < 1):
                         raise ValueError("first event query needs a positive start-ledger")
-                    params = {"filters": [{"type": "contract", "contractIds": [manifest["contract_id"]]}],
+                    params = {"filters": [{"type": "contract", "contractIds": event_contracts(manifest)}],
                               "pagination": {"limit": parsed.limit}, "xdrFormat": "json"}
                     if cursor:
                         params["pagination"]["cursor"] = cursor

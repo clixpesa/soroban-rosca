@@ -41,6 +41,7 @@
   "interest_charge": "InterestCharge",
   "join": "Enrollment",
   "loan": "Loan",
+  "loan_manager_address": "Address",
   "loan_repayment": "LoanRepayment",
   "member_profile": "MemberProfile",
   "obligation": "Obligation",

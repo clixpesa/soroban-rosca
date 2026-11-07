@@ -54,31 +54,36 @@ class ConfigurationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ops.decode_record("Outer", [], schemas)
 
-    def test_deployment_pair_is_immutable_bound_and_hash_checked(self):
+    def test_deployment_triple_is_immutable_bound_and_hash_checked(self):
         manifest = fixture()
-        manifest.update(schema_version=2, core_salt="01" * 32, reserve_salt="02" * 32)
-        manifest["contract_id"] = ops.contract_id(manifest["deployer"], manifest["core_salt"])
-        manifest["reserve_id"] = ops.contract_id(manifest["deployer"], manifest["reserve_salt"])
+        manifest.update(schema_version=3, core_salt="01" * 32, reserve_salt="02" * 32, loans_salt="03" * 32)
+        for prefix in ("core", "reserve", "loans"):
+            manifest["contract_id" if prefix == "core" else prefix + "_id"] = ops.contract_id(manifest["deployer"], manifest[prefix + "_salt"])
         with tempfile.TemporaryDirectory() as directory:
-            core, reserve = Path(directory) / "core.wasm", Path(directory) / "reserve.wasm"
-            core.write_bytes(b"reviewed core")
-            reserve.write_bytes(b"reviewed reserve")
-            manifest["wasm_sha256"] = hashlib.sha256(core.read_bytes()).hexdigest()
-            manifest["reserve_wasm_sha256"] = hashlib.sha256(reserve.read_bytes()).hexdigest()
-            draft = ops.deployment_draft(manifest, str(core), str(reserve))
+            core, reserve, loans = [Path(directory) / (name + ".wasm") for name in ("core", "reserve", "loans")]
+            for path, hash_key in ((core, "wasm_sha256"), (reserve, "reserve_wasm_sha256"), (loans, "loans_wasm_sha256")):
+                path.write_bytes(("reviewed " + path.stem).encode())
+                manifest[hash_key] = hashlib.sha256(path.read_bytes()).hexdigest()
+            draft = ops.deployment_draft(manifest, str(core), str(reserve), str(loans))
             commands = draft["deployment_order"]
-            self.assertEqual([item["contract"] for item in commands], ["reserve", "core"])
-            self.assertIn(manifest["contract_id"], commands[0]["argv"])
-            self.assertEqual(commands[1]["argv"][-2:], ["--reserve", manifest["reserve_id"]])
+            self.assertEqual([item["contract"] for item in commands], ["reserve", "loans", "core"])
+            for item in commands[:2]:
+                self.assertIn(manifest["contract_id"], item["argv"])
+            self.assertEqual(commands[2]["argv"][-2:], ["--loans", manifest["loans_id"]])
+            self.assertEqual(commands[1]["expected_id"], manifest["loans_id"])
             for item in commands:
                 self.assertIn("--build-only", item["argv"])
                 self.assertIn("--build-only", item["upload_argv"])
                 self.assertIn("--optimize=false", item["upload_argv"])
                 self.assertEqual(item["upload_argv"][2], "upload")
-            core.write_bytes(b"changed")
+            loans.write_bytes(b"changed")
             with self.assertRaises(ValueError):
-                ops.deployment_draft(manifest, str(core), str(reserve))
-        manifest["reserve_id"] = manifest["contract_id"]
+                ops.deployment_draft(manifest, str(core), str(reserve), str(loans))
+            manifest["schema_version"] = 2
+            with self.assertRaises(ValueError):
+                ops.deployment_draft(manifest, str(core), str(reserve), str(loans))
+        manifest["schema_version"] = 3
+        manifest["loans_id"] = manifest["reserve_id"]
         with self.assertRaises(ValueError):
             ops.validate_manifest(manifest)
 
@@ -215,6 +220,27 @@ class JournalTests(unittest.TestCase):
         return {"latestLedger": ledger + 10, "oldestLedger": 1, "cursor": "opaque-next", "events": [
             {"id": "event-1", "ledger": ledger, "contractId": self.manifest["contract_id"], "inSuccessfulContractCall": True,
              "txHash": "c" * 64, "topic": [], "value": {}}]}
+
+    def test_manager_events_are_included_and_foreign_contracts_excluded(self):
+        manifest = fixture()
+        manifest.update(schema_version=3, core_salt="01" * 32, reserve_salt="02" * 32, loans_salt="03" * 32,
+                        reserve_wasm_sha256="b" * 64, loans_wasm_sha256="c" * 64)
+        for prefix in ("core", "reserve", "loans"):
+            manifest["contract_id" if prefix == "core" else prefix + "_id"] = ops.contract_id(manifest["deployer"], manifest[prefix + "_salt"])
+        journal = ops.Journal(Path(self.directory.name) / "triple.sqlite", manifest)
+        try:
+            page = self.page()
+            page["events"][0]["contractId"] = manifest["loans_id"]
+            foreign = copy.deepcopy(page["events"][0])
+            foreign.update(id="foreign-1", contractId=self.manifest["contract_id"])
+            page["events"].append(foreign)
+            self.assertEqual(journal.ingest_page(page, 90)["events_inserted"], 1)
+            changed = copy.deepcopy(manifest)
+            changed["loans_wasm_sha256"] = "d" * 64
+            with self.assertRaises(ValueError):
+                ops.Journal(Path(self.directory.name) / "triple.sqlite", changed)
+        finally:
+            journal.close()
 
     def test_event_page_deduplicates_and_resumes_opaque_cursor(self):
         first = self.journal.ingest_page(self.page(), 90)

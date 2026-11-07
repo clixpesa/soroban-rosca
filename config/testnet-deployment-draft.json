@@ -92,5 +92,6 @@
       "wasm_sha256": "2de1799c0adb0c73f5c7e6b42db12fe6e6cc21c98de66dc75f8347cf8fb92e7f"
     }
   ],
-  "mode": "unsigned build only"
+  "mode": "historical pair; do not execute; schema-3 triple draft required",
+  "superseded": true
 }

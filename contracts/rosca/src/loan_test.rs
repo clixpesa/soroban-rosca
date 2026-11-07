@@ -150,3 +150,60 @@ fn fractional_atomic_interest_carries_across_period_batches() {
     assert_eq!(l.interest_owed, 6 * UNIT + 1);
     assert_eq!(l.interest_carry, 0);
 }
+
+#[test]
+fn loan_manager_rejects_direct_origination_and_repayment() {
+    let f = Fixture::new();
+    f.env.set_auths(&[]);
+    let manager = rosca_loans::LoanManagerClient::new(&f.env, &f.loans);
+    assert!(manager
+        .try_process(&f.id(220), &f.operator, &0, &1, &24)
+        .is_err());
+    assert!(manager.try_repay(&soroban_sdk::Val::VOID.to_val()).is_err());
+    assert_eq!(manager.count(), 0);
+    assert_eq!(f.client().loan_manager_address(), f.loans);
+}
+
+#[test]
+fn failed_loan_transfer_rolls_back_manager_origination_interest_and_receipt() {
+    let (f, id, _) = post_payout();
+    let manager = rosca_loans::LoanManagerClient::new(&f.env, &f.loans);
+    assert_eq!(manager.count(), 0);
+    let before = f.client().accounting();
+    let original = f.client().obligation(&id, &2);
+    let member = f.client().enrollment(&id).request.member;
+    let balance = f.balance(&member);
+    crate::test::TestTokenClient::new(&f.env, &f.token).fail_after_debit(&true);
+    assert!(f
+        .client()
+        .try_repay_loan(&f.id(221), &id, &(50 * UNIT))
+        .is_err());
+    assert_eq!(manager.count(), 0);
+    assert_eq!(f.client().try_loan(&id), Err(Ok(Error::LoanNotFound)));
+    assert_eq!(
+        f.client().try_loan_repayment(&f.id(221)),
+        Err(Ok(Error::PaymentNotFound))
+    );
+    assert_eq!(f.client().obligation(&id, &2), original);
+    assert_eq!(f.client().accounting(), before);
+    assert_eq!(f.balance(&member), balance);
+    crate::test::TestTokenClient::new(&f.env, &f.token).fail_after_debit(&false);
+    let receipt = f.client().repay_loan(&f.id(221), &id, &(50 * UNIT));
+    let resources = f.env.cost_estimate().resources();
+    extern crate std;
+    std::println!("loan repayment resources: {resources:?}");
+    assert!(resources.instructions <= 400_000_000);
+    assert!(resources.mem_bytes <= 41_943_040);
+    assert!(resources.memory_read_entries <= 400);
+    assert!(resources.write_entries <= 200);
+    assert!(resources.write_bytes <= 132_096);
+    assert!(resources.contract_events_size_bytes <= 16_384);
+    assert_eq!(manager.count(), 1);
+    assert_eq!(f.client().loan(&id).principal, 100 * UNIT);
+    assert_eq!(f.client().loan(&id).interest_owed, 6 * UNIT);
+    assert_eq!(
+        f.client().repay_loan(&f.id(221), &id, &(50 * UNIT)),
+        receipt
+    );
+    assert_eq!(f.balance(&member), balance - 50 * UNIT);
+}

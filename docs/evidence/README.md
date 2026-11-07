@@ -48,3 +48,5 @@ Keep capability and acceptance evidence separate from sensitive operational logs
 - [0033: Phase 15 compact release verification](0033-phase-15-compact-release.md)
 
 - [0034: Phase 16 public Testnet preparation](0034-phase-16-testnet-preparation.md)
+
+- [0035: Loan-manager extraction verification](0035-loan-manager-contract.md)

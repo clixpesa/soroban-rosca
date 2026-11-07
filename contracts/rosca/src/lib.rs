@@ -21,6 +21,7 @@ pub mod funding;
 pub mod groups;
 pub mod lifecycle;
 pub mod loan;
+mod loan_types;
 pub mod obligation;
 pub mod payment;
 pub mod payout;
@@ -114,6 +115,7 @@ pub enum ReadRequest {
     Custody,
     TopUpReceipt(BytesN<32>),
     Circle(BytesN<32>),
+    LoanManagerAddress,
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum MaintenanceRequest {
@@ -187,18 +189,14 @@ impl Rosca {
     fn extend_default_refund(env: Env, key: RefundBatchKey, index: u32) -> Result<(), Error> {
         refunds::maintain_claim(&env, key, index)
     }
-    fn loan(env: Env, enrollment_id: BytesN<32>) -> Result<Loan, Error> {
-        loan::get(&env, enrollment_id)
+    fn loan(env: Env, enrollment_id: BytesN<32>) -> Result<Val, Error> {
+        loan::record_value(&env, 0, enrollment_id, 0)
     }
-    fn interest_charge(
-        env: Env,
-        enrollment_id: BytesN<32>,
-        period: u64,
-    ) -> Result<InterestCharge, Error> {
-        loan::interest(&env, enrollment_id, period)
+    fn interest_charge(env: Env, enrollment_id: BytesN<32>, period: u64) -> Result<Val, Error> {
+        loan::record_value(&env, 1, enrollment_id, period)
     }
-    fn loan_repayment(env: Env, id: BytesN<32>) -> Result<LoanRepayment, Error> {
-        loan::receipt(&env, id)
+    fn loan_repayment(env: Env, id: BytesN<32>) -> Result<Val, Error> {
+        loan::record_value(&env, 2, id, 0)
     }
     fn default_record(env: Env, enrollment_id: BytesN<32>) -> Result<DefaultRecord, Error> {
         formal_default::get(&env, enrollment_id)
@@ -533,6 +531,7 @@ impl Rosca {
                         .map_err(|_| Error::InvalidRequest)?;
                     Self::circle(env.clone(), id).map(|value| value.into_val(&env))
                 }
+                40 => loan::address(&env).map(|value| value.into_val(&env)),
                 _ => Err(Error::InvalidRequest),
             }
         })();
@@ -725,7 +724,7 @@ impl Rosca {
     ) -> Result<Val, soroban_sdk::Error> {
         let boundary_result: Result<Val, Error> = (|| {
             let boundary_env = env.clone();
-            let result: Result<Loan, Error> = (|| loan::process(&env, enrollment_id, limit))();
+            let result: Result<Val, Error> = (|| loan::process(&env, enrollment_id, limit))();
             result.map(|value| value.into_val(&boundary_env))
         })();
         boundary_result.map_err(Into::into)
@@ -794,12 +793,14 @@ impl Rosca {
         guardian: Address,
         usdc: Address,
         reserve: Address,
+        loans: Address,
     ) -> Result<(), soroban_sdk::Error> {
         let boundary_result: Result<(), Error> = (|| {
             circle::initialize(&env, operator)?;
             access::initialize(&env, assessor, guardian)?;
             asset::initialize(&env, usdc)?;
-            reserve::initialize(&env, reserve)
+            reserve::initialize(&env, reserve)?;
+            loan::initialize(&env, loans)
         })();
         boundary_result.map_err(Into::into)
     }
@@ -1037,6 +1038,9 @@ impl soroban_sdk::TryFromVal<Env, ReadRequest> for Val {
     type Error = soroban_sdk::ConversionError;
     fn try_from_val(env: &Env, request: &ReadRequest) -> Result<Self, Self::Error> {
         match request {
+            ReadRequest::LoanManagerAddress => {
+                Ok((40u32, Val::VOID.to_val(), Val::VOID.to_val()).into_val(env))
+            }
             ReadRequest::FundingStatus(a0) => Ok((
                 0u32,
                 {

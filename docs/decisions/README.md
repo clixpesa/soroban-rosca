@@ -63,3 +63,5 @@ Record implementation decisions, not secrets or an invented history of user appr
 - [0035: Phase 15 compact core and immutable reserve](0035-phase-15-compact-release.md)
 
 - [0036: Phase 16 public identity and unsigned deployment preparation](0036-phase-16-testnet-preparation.md)
+
+- [0037: Immutable core-bound loan management](0037-loan-manager-contract.md)

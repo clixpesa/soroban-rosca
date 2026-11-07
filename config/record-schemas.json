@@ -757,6 +757,104 @@
       "type": "i128"
     }
   ],
+  "LoanChargeDue": [
+    {
+      "name": "index",
+      "type": "u32"
+    },
+    {
+      "name": "kind",
+      "type": "u32"
+    },
+    {
+      "name": "episode",
+      "type": "u32"
+    },
+    {
+      "name": "ordinal",
+      "type": "u32"
+    },
+    {
+      "name": "due_at",
+      "type": "u64"
+    },
+    {
+      "name": "remaining",
+      "type": "i128"
+    }
+  ],
+  "LoanDue": [
+    {
+      "name": "period",
+      "type": "u32"
+    },
+    {
+      "name": "due_at",
+      "type": "u64"
+    },
+    {
+      "name": "principal",
+      "type": "i128"
+    },
+    {
+      "name": "service_fee",
+      "type": "i128"
+    }
+  ],
+  "LoanPart": [
+    {
+      "name": "index",
+      "type": "u32"
+    },
+    {
+      "name": "amount",
+      "type": "i128"
+    }
+  ],
+  "LoanPaymentRequest": [
+    {
+      "name": "id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "enrollment_id",
+      "type": "BytesN<32>"
+    },
+    {
+      "name": "member",
+      "type": "Address"
+    },
+    {
+      "name": "amount",
+      "type": "i128"
+    },
+    {
+      "name": "dues",
+      "type": "Vec<LoanDue>"
+    },
+    {
+      "name": "charges",
+      "type": "Vec<LoanChargeDue>"
+    }
+  ],
+  "LoanPlan": [
+    {
+      "name": "receipt",
+      "type": "LoanRepayment"
+    },
+    {
+      "name": "principal",
+      "type": "Vec<LoanPart>"
+    },
+    {
+      "name": "service_fees",
+      "type": "Vec<LoanPart>"
+    },
+    {
+      "name": "charges",
+      "type": "Vec<LoanPart>"
+    }
+  ],
   "LoanRepayment": [
     {
       "name": "id",

@@ -6,7 +6,7 @@ Updated: 2026-11-07 (Africa/Nairobi)
 
 Phases 07–14 are committed individually. Phase 15 now fits Testnet's observed
 code-size limit using the user-authorized compact policy core and immutable
-core-bound reserve. Native and exact-WASM cases exercise payments, arrears,
+core-bound reserve and separate core-bound loan manager. Native and exact-WASM cases exercise payments, arrears,
 groups, payouts, defaults, loans and refunds. Live protocol-30 simulation,
 archival/restoration, real account signatures and public Testnet deployment
 remain outstanding. Formal-default payout restoration remains unavailable;
@@ -714,3 +714,31 @@ subsequent evidence; local lifecycle results do not stand in for that work.
 Records: [decision 0036](decisions/0036-phase-16-testnet-preparation.md),
 [evidence 0034](evidence/0034-phase-16-testnet-preparation.md),
 [live scenario matrix](evidence/0034-phase-16-scenarios.md).
+
+## Phase 15 follow-up — separate loan management (2026-11-07)
+
+At the user's request, moved loan state, interest/carry, debt indexes, repayment
+receipts and deterministic allocation into `contracts/loans`, authorized only by
+its immutable core binding. Core retains default snapshots, original circle
+obligations and reserve cash orchestration. Repayment token failure rolls back
+all three contracts. Existing loan RPC signatures/result schemas and all
+financial terms stay unchanged; the constructor adds `loans` and read selector
+40 exposes `loan_manager_address`. No direct member/administrator loan authority,
+asset custody or callback into core/reserve was added to the manager.
+
+Core is 125,985 bytes (2,770 / 2.15% smaller); reserve remains 13,447 and loans
+is 16,112. Validation passed 45 native cases, 44 release-WASM fixture regressions,
+all six full WASM duration/cohort histories and 32 operations cases. ABI sidecars,
+formatting and whitespace checks passed. Loan fault/retry checks cover manager
+origination/count, interest, receipts, original obligations and cash rollback.
+Measured loan repayment and 12-member activation fit the known resource fields;
+SDK model/token-double limitations and prior public/archival evidence gaps remain.
+
+The deployment tooling requires all three hashes and schema 3, includes manager
+events and binds its journal to manager identity/code. The previous pair drafts
+are superseded pending their separate Phase 16 preparation refresh. No live
+transaction or new identity was created. Unrelated starter deletions are left
+outside the refactor commit.
+
+Records: [decision 0037](decisions/0037-loan-manager-contract.md),
+[evidence 0035](evidence/0035-loan-manager-contract.md).

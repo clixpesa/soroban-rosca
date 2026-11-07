@@ -27,7 +27,7 @@
   },
   "network_passphrase": "Test SDF Network ; September 2015",
   "phase16_status": "preparation only; no account funding, signing, upload or deployment performed",
-  "release_status": "prepared locally; live simulation and specific transaction authorization pending",
+  "release_status": "superseded by three-contract loan-manager extraction; regenerate schema 3 before any use",
   "reserve_id": "CDPZKJRKCJJ7XQ7SN5GDQF2IYAB724ZAG5TG5KQZNKHNBF6HNF2EGS6S",
   "reserve_salt": "291ee21469a4e8eb9659c28b26ece6acf817cf796fe4450b34cf28630243cecf",
   "reserve_wasm_sha256": "51fec0b3c59ff33598627ecd75a74cf7732413a3b5ce850cd2593200fe71a78e",
@@ -39,5 +39,6 @@
   "rpc_url": "https://soroban-testnet.stellar.org",
   "schema_version": 2,
   "source_commit": "ce308683bd61dc0c1e8c9422d0438c756b80313d",
+  "superseded_by": "docs/decisions/0037-loan-manager-contract.md",
   "wasm_sha256": "2de1799c0adb0c73f5c7e6b42db12fe6e6cc21c98de66dc75f8347cf8fb92e7f"
 }

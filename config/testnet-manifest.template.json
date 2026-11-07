@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "network": "testnet",
   "network_passphrase": "Test SDF Network ; September 2015",
   "rpc_url": "https://soroban-testnet.stellar.org",
@@ -27,5 +27,8 @@
   "reserve_id": null,
   "core_salt": null,
   "reserve_salt": null,
-  "deployment_transactions": []
+  "deployment_transactions": [],
+  "loans_wasm_sha256": null,
+  "loans_id": null,
+  "loans_salt": null
 }
