@@ -472,7 +472,8 @@ def rpc(url: str, method: str, params: dict[str, Any]) -> Any:
     if method not in READ_RPC_METHODS:
         raise ValueError("RPC method is outside the read-only allowlist")
     request = urllib.request.Request(network_url(url), canonical({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode(),
-                                     headers={"Content-Type": "application/json"}, method="POST")
+                                     headers={"Content-Type": "application/json", "Accept": "application/json",
+                                              "User-Agent": "rosca-ops/1.0"}, method="POST")
     with urllib.request.urlopen(request, timeout=30) as response:
         result = json.load(response)
     if "error" in result:

@@ -1,0 +1,182 @@
+[
+  {
+    "arguments": {
+      "id": "600f75542e1bebb0ed0235b94f3fffde3f963fa1cb4818e34008cad1890432a8",
+      "request": {
+        "cohort": {
+          "day": 1,
+          "month": 12,
+          "year": 2026
+        },
+        "duration_months": 6,
+        "payout_amount": "1800000000"
+      }
+    },
+    "due_at": 1793491200,
+    "economic_at": 1796083200,
+    "function": "create_circle",
+    "key": "launch-1:2026-12-01:6:180",
+    "kind": "seed_circle",
+    "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX"
+  },
+  {
+    "arguments": {
+      "id": "dbdc0ec784f2214fe7188b5ce4ef3b6f764a9511ed1990bc0d9f38e784b46898",
+      "request": {
+        "cohort": {
+          "day": 1,
+          "month": 12,
+          "year": 2026
+        },
+        "duration_months": 6,
+        "payout_amount": "2400000000"
+      }
+    },
+    "due_at": 1793491200,
+    "economic_at": 1796083200,
+    "function": "create_circle",
+    "key": "launch-1:2026-12-01:6:240",
+    "kind": "seed_circle",
+    "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX"
+  },
+  {
+    "arguments": {
+      "id": "db85519aa32204405c412c6c7327eb483970cd9b859cee97e51d5cd2f6eaf9eb",
+      "request": {
+        "cohort": {
+          "day": 1,
+          "month": 12,
+          "year": 2026
+        },
+        "duration_months": 6,
+        "payout_amount": "3000000000"
+      }
+    },
+    "due_at": 1793491200,
+    "economic_at": 1796083200,
+    "function": "create_circle",
+    "key": "launch-1:2026-12-01:6:300",
+    "kind": "seed_circle",
+    "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX"
+  },
+  {
+    "arguments": {
+      "id": "703326c69225989bfd7160076fde9c57af099029abdc573bb120c80cacca5174",
+      "request": {
+        "cohort": {
+          "day": 1,
+          "month": 12,
+          "year": 2026
+        },
+        "duration_months": 10,
+        "payout_amount": "1800000000"
+      }
+    },
+    "due_at": 1793491200,
+    "economic_at": 1796083200,
+    "function": "create_circle",
+    "key": "launch-1:2026-12-01:10:180",
+    "kind": "seed_circle",
+    "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX"
+  },
+  {
+    "arguments": {
+      "id": "dd5f61b0a3d281a9e7c0c7474c62cf3421095dc8df6225b8a8d1f88ce7efdaa6",
+      "request": {
+        "cohort": {
+          "day": 1,
+          "month": 12,
+          "year": 2026
+        },
+        "duration_months": 10,
+        "payout_amount": "2400000000"
+      }
+    },
+    "due_at": 1793491200,
+    "economic_at": 1796083200,
+    "function": "create_circle",
+    "key": "launch-1:2026-12-01:10:240",
+    "kind": "seed_circle",
+    "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX"
+  },
+  {
+    "arguments": {
+      "id": "846ae76f9f44b9c23e365ab6a05104d9adbe7916c1c40a5c1bcf6407b68ac903",
+      "request": {
+        "cohort": {
+          "day": 1,
+          "month": 12,
+          "year": 2026
+        },
+        "duration_months": 10,
+        "payout_amount": "3000000000"
+      }
+    },
+    "due_at": 1793491200,
+    "economic_at": 1796083200,
+    "function": "create_circle",
+    "key": "launch-1:2026-12-01:10:300",
+    "kind": "seed_circle",
+    "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX"
+  },
+  {
+    "arguments": {
+      "id": "603c0d2693a91aca3226ce57bc2139c6557e3dd9df68f7d0ef1ea3dc6f1f8d87",
+      "request": {
+        "cohort": {
+          "day": 1,
+          "month": 12,
+          "year": 2026
+        },
+        "duration_months": 12,
+        "payout_amount": "1800000000"
+      }
+    },
+    "due_at": 1793491200,
+    "economic_at": 1796083200,
+    "function": "create_circle",
+    "key": "launch-1:2026-12-01:12:180",
+    "kind": "seed_circle",
+    "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX"
+  },
+  {
+    "arguments": {
+      "id": "a80108621cbecc57711ed354223909c0a7b6b1b8a12fc21fa295c4bf7053d35a",
+      "request": {
+        "cohort": {
+          "day": 1,
+          "month": 12,
+          "year": 2026
+        },
+        "duration_months": 12,
+        "payout_amount": "2400000000"
+      }
+    },
+    "due_at": 1793491200,
+    "economic_at": 1796083200,
+    "function": "create_circle",
+    "key": "launch-1:2026-12-01:12:240",
+    "kind": "seed_circle",
+    "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX"
+  },
+  {
+    "arguments": {
+      "id": "dedbc5066af1bf28941ed7dc7c84b6ef76b8f9895a0dea525a431d2d711fc6f9",
+      "request": {
+        "cohort": {
+          "day": 1,
+          "month": 12,
+          "year": 2026
+        },
+        "duration_months": 12,
+        "payout_amount": "3000000000"
+      }
+    },
+    "due_at": 1793491200,
+    "economic_at": 1796083200,
+    "function": "create_circle",
+    "key": "launch-1:2026-12-01:12:300",
+    "kind": "seed_circle",
+    "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX"
+  }
+]

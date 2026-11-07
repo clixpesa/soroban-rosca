@@ -347,3 +347,10 @@ skips upload when `--build-only` is present; the separate upload drafts are
 therefore required. Both commands use public account sources and preserve the
 reviewed file hashes. A build-only result is unsimulated transaction XDR, not an
 approval or signature; preflight, assembly and actual signing remain external.
+
+The checked-in [Phase 16 release inventory](../config/testnet-release.json) and
+[deployment draft](../config/testnet-deployment-draft.json) are concrete review
+artifacts. Public identities were generated, but account funding and all
+upload/create commands remain unexecuted. Use the associated
+[scenario matrix](evidence/0034-phase-16-scenarios.md) to record actual hashes,
+ledger times and observed behavior after specific authorization.

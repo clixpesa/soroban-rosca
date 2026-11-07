@@ -1,0 +1,43 @@
+{
+  "abi_sidecar_sha256": {
+    "abi-aliases.json": "de39cf336fd6c76c55dba805839272bd39188cd10182e0df7ec1f937d3ffb0d1",
+    "abi-results.json": "e1050f0eadad32767f9301f57aee420029d8c6a7df705d6369bdf54444941fd7",
+    "error-codes.json": "891521300d3501f35b80e093f64fec32a9cbe38df0770079da3f3297259fb72f",
+    "event-schemas.json": "8a409dee34e0f2e050b3c0bec5175a765a8236589f23c40c441dd98884874c13",
+    "record-schemas.json": "99fb21ae1af6c6f6e7771decf7fa7089fbdbfa2db22d14c8a33aa8ac8aecf4c3"
+  },
+  "asset_code": "USDC",
+  "asset_contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+  "asset_reverification": "pending immediately before public Testnet deployment",
+  "contract_id": "CA76NUWLBU627OBUSJPEEACVC5TGHDOEKLYWID5O7FRRNP4D7YXDYPOK",
+  "core_salt": "50498fe3e4d042af37d86558c77e2878277a60ec020c16641cf999516d01133c",
+  "deployer": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+  "deployment_authorization": "pending",
+  "deployment_transactions": [],
+  "local_evidence": "docs/evidence/0033-phase-15-compact-release.md",
+  "network": "testnet",
+  "network_observation": {
+    "cli_supported_protocol": 28,
+    "compatibility_simulation": "not performed",
+    "observed_on": "2026-11-07",
+    "passphrase_verified": true,
+    "rpc_protocol_version": 30,
+    "rpc_version": "30.0.0-13e53516633c3ce1281c7edbacb607107d3a4e55"
+  },
+  "network_passphrase": "Test SDF Network ; September 2015",
+  "phase16_status": "preparation only; no account funding, signing, upload or deployment performed",
+  "release_status": "prepared locally; live simulation and specific transaction authorization pending",
+  "reserve_id": "CDPZKJRKCJJ7XQ7SN5GDQF2IYAB724ZAG5TG5KQZNKHNBF6HNF2EGS6S",
+  "reserve_salt": "291ee21469a4e8eb9659c28b26ece6acf817cf796fe4450b34cf28630243cecf",
+  "reserve_wasm_sha256": "51fec0b3c59ff33598627ecd75a74cf7732413a3b5ce850cd2593200fe71a78e",
+  "roles": {
+    "administrator_operator": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+    "assessor": "GCQR4VMO47GSHWXBENYUSFDXCE4EZDTO2BQFTTUXRQULMF7EIBOXGOSY",
+    "guardian": "GBWBODGX574FO4JRERAL5EATBHQ5WCKYKOHLMHG3CAS3FEOZ4MSU5JRF"
+  },
+  "rpc_url": "https://soroban-testnet.stellar.org",
+  "schema_version": 2,
+  "source_commit": "ce308683bd61dc0c1e8c9422d0438c756b80313d",
+  "wasm_sha256": "2de1799c0adb0c73f5c7e6b42db12fe6e6cc21c98de66dc75f8347cf8fb92e7f"
+}

@@ -46,3 +46,5 @@ Keep capability and acceptance evidence separate from sensitive operational logs
 - [0032: Phase 14 operations and Testnet preparation](0032-phase-14-operations-preparation.md)
 
 - [0033: Phase 15 compact release verification](0033-phase-15-compact-release.md)
+
+- [0034: Phase 16 public Testnet preparation](0034-phase-16-testnet-preparation.md)

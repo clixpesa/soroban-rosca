@@ -1,0 +1,45 @@
+{
+  "account_funding": [
+    {
+      "amount": "Friendbot service-defined grant",
+      "asset": "Testnet XLM",
+      "public_address": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "request_url": "https://friendbot.stellar.org/?addr=GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "role": "administrator_operator",
+      "status": "not requested"
+    },
+    {
+      "amount": "Friendbot service-defined grant",
+      "asset": "Testnet XLM",
+      "public_address": "GCQR4VMO47GSHWXBENYUSFDXCE4EZDTO2BQFTTUXRQULMF7EIBOXGOSY",
+      "request_url": "https://friendbot.stellar.org/?addr=GCQR4VMO47GSHWXBENYUSFDXCE4EZDTO2BQFTTUXRQULMF7EIBOXGOSY",
+      "role": "assessor",
+      "status": "not requested"
+    },
+    {
+      "amount": "Friendbot service-defined grant",
+      "asset": "Testnet XLM",
+      "public_address": "GBWBODGX574FO4JRERAL5EATBHQ5WCKYKOHLMHG3CAS3FEOZ4MSU5JRF",
+      "request_url": "https://friendbot.stellar.org/?addr=GBWBODGX574FO4JRERAL5EATBHQ5WCKYKOHLMHG3CAS3FEOZ4MSU5JRF",
+      "role": "guardian",
+      "status": "not requested"
+    }
+  ],
+  "mode": "review only; none of these funding actions has been executed",
+  "network": "testnet",
+  "operator_usdc": {
+    "asset_code": "USDC",
+    "asset_contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "faucet": "https://faucet.circle.com/",
+    "faucet_selection": "Stellar Testnet; exact amount subject to service limits",
+    "pool_top_up": "not drafted; an exact amount and persistent request ID must be reviewed separately",
+    "public_address": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+    "trustline": "not created; external account-authorized transaction required"
+  },
+  "sources": [
+    "https://developers.stellar.org/docs/build/guides/transactions/create-account",
+    "https://lab.stellar.org/account/fund",
+    "https://faucet.circle.com/"
+  ]
+}

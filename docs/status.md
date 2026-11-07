@@ -690,3 +690,27 @@ assertion that compilation or local cases fully approve a public release.
 
 Records: [decision 0035](decisions/0035-phase-15-compact-release.md),
 [evidence 0033](evidence/0033-phase-15-compact-release.md).
+
+## Phase 16 — public Testnet preparation, live work pending (2026-11-07)
+
+Generated three public Testnet identities at the user's request, with the combined
+administrator/operator also serving as deployer. Private material remains in the
+native CLI identity store outside the repository and was not read into the editor.
+The public release inventory pins Phase 15 commit `ce30868`, both artifact hashes,
+all five schema hashes, both public salts and independently checked expected IDs.
+Unsigned upload/create commands preserve hashes; nine December 1 launch drafts
+match the exact exported ABI. No draft command was executed.
+
+The manifest RPC's read-only CLI response confirms Testnet passphrase and protocol
+30. The initial Python HTTP 403 was resolved with descriptive request headers;
+the actual tool then read matching network metadata. Live event ingestion remains
+unverified. Prepared funding targets and a live scenario matrix; no faucet,
+trustline, signature, upload, deployment, live smoke case or financial transfer
+has been performed. Signing remains external and the concrete transaction gate
+in AGENTS.md still applies. Phase 16 is **not complete**. Real dates, archival
+recovery, current-protocol preflight and actual SAC/signature behavior require
+subsequent evidence; local lifecycle results do not stand in for that work.
+
+Records: [decision 0036](decisions/0036-phase-16-testnet-preparation.md),
+[evidence 0034](evidence/0034-phase-16-testnet-preparation.md),
+[live scenario matrix](evidence/0034-phase-16-scenarios.md).

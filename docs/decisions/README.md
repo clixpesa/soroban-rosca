@@ -61,3 +61,5 @@ Record implementation decisions, not secrets or an invented history of user appr
 - [0034: Phase 14 operations and Testnet preparation](0034-phase-14-operations-preparation.md)
 
 - [0035: Phase 15 compact core and immutable reserve](0035-phase-15-compact-release.md)
+
+- [0036: Phase 16 public identity and unsigned deployment preparation](0036-phase-16-testnet-preparation.md)

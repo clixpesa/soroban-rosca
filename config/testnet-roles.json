@@ -1,0 +1,17 @@
+{
+  "deployer": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+  "funding_status": "not funded by this step",
+  "generated_on": "2026-11-07",
+  "key_custody": "Stellar CLI local identity store; private material was not read into the editor or repository",
+  "local_identity_aliases": {
+    "administrator_operator": "rosca-testnet-20261107-958e90-operator",
+    "assessor": "rosca-testnet-20261107-958e90-assessor",
+    "guardian": "rosca-testnet-20261107-958e90-guardian"
+  },
+  "network": "testnet",
+  "roles": {
+    "administrator_operator": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+    "assessor": "GCQR4VMO47GSHWXBENYUSFDXCE4EZDTO2BQFTTUXRQULMF7EIBOXGOSY",
+    "guardian": "GBWBODGX574FO4JRERAL5EATBHQ5WCKYKOHLMHG3CAS3FEOZ4MSU5JRF"
+  }
+}
