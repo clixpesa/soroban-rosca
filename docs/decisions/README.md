@@ -53,3 +53,5 @@ Record implementation decisions, not secrets or an invented history of user appr
 - [0030: Phase 10 payouts and pool recovery](0030-phase-10-payouts-recovery.md)
 
 - [0031: Phase 11 formal default snapshots](0031-phase-11-formal-default-snapshots.md)
+
+- [0032: Phase 12 simple-interest loans and repayments](0032-phase-12-loans-repayments.md)

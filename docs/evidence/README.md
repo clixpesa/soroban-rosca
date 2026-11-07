@@ -38,3 +38,5 @@ Keep capability and acceptance evidence separate from sensitive operational logs
 - [0028: Phase 10 payouts and pool recovery](0028-phase-10-payouts-recovery.md)
 
 - [0029: Phase 11 formal default snapshots](0029-phase-11-formal-default-snapshots.md)
+
+- [0030: Phase 12 simple-interest loans and repayments](0030-phase-12-loans-repayments.md)

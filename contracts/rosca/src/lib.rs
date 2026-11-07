@@ -18,6 +18,7 @@ pub mod formal_default;
 pub mod funding;
 pub mod groups;
 pub mod lifecycle;
+pub mod loan;
 pub mod obligation;
 pub mod payment;
 pub mod payout;
@@ -50,6 +51,7 @@ pub use formal_default::DefaultRecord;
 pub use funding::{CoverageFunding, FundingQuote, PaymentFunding};
 pub use groups::{CircleFunding, DueCircle, FundingGroup};
 pub use lifecycle::{CircleActivation, PoolPosition};
+pub use loan::{InterestCharge, Loan, LoanRepayment};
 pub use obligation::Obligation;
 pub use payment::{ArrearsPayment, InstallmentPayment, PaymentReceipt};
 pub use payout::PayoutSettlement;
@@ -63,6 +65,31 @@ pub struct RoscaContract;
 
 #[contractimpl]
 impl RoscaContract {
+    pub fn process_loan(env: Env, enrollment_id: BytesN<32>, limit: u32) -> Result<Loan, Error> {
+        loan::process(&env, enrollment_id, limit)
+    }
+    pub fn loan(env: Env, enrollment_id: BytesN<32>) -> Result<Loan, Error> {
+        loan::get(&env, enrollment_id)
+    }
+    pub fn interest_charge(
+        env: Env,
+        enrollment_id: BytesN<32>,
+        period: u64,
+    ) -> Result<InterestCharge, Error> {
+        loan::interest(&env, enrollment_id, period)
+    }
+    pub fn repay_loan(
+        env: Env,
+        id: BytesN<32>,
+        enrollment_id: BytesN<32>,
+        amount: i128,
+    ) -> Result<LoanRepayment, Error> {
+        loan::repay(&env, id, enrollment_id, amount)
+    }
+    pub fn loan_repayment(env: Env, id: BytesN<32>) -> Result<LoanRepayment, Error> {
+        loan::receipt(&env, id)
+    }
+
     pub fn process_default(env: Env, enrollment_id: BytesN<32>) -> Result<DefaultRecord, Error> {
         formal_default::process(&env, enrollment_id)
     }
@@ -530,3 +557,6 @@ mod group_test;
 
 #[cfg(test)]
 mod payout_test;
+
+#[cfg(test)]
+mod loan_test;

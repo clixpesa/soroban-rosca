@@ -205,7 +205,9 @@ pub fn join(env: &Env, id: BytesN<32>, request: JoinRequest) -> Result<Enrollmen
     if request.slot == 1 && member.completed_circles < 2 {
         return Err(Error::InsufficientHistory);
     }
-    if crate::arrears::member_blocked(env, request.member.clone()) {
+    if crate::loan::member_blocked(env, request.member.clone())
+        || crate::arrears::member_blocked(env, request.member.clone())
+    {
         return Err(Error::MemberInArrears);
     }
     // A missed deadline blocks new obligations, including when no keeper ran.

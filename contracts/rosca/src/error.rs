@@ -5,6 +5,9 @@ use soroban_sdk::contracterror;
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
 pub enum Error {
+    LoanNotFound = 600,
+    LoanCatchUpRequired = 601,
+    LoanRepaymentBatchRequired = 602,
     DefaultNotFound = 410,
     DefaultNotDue = 411,
     PayoutNotFound = 400,

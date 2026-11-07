@@ -524,7 +524,9 @@ pub(crate) fn all_paid(env: &Env, circle: &Circle, record: &Enrollment) -> Resul
     if crate::formal_default::get(env, record.id.clone()).map_or(false, |d| d.pre_payout) {
         return Ok(false);
     }
-    if crate::arrears::blocked(env, record.id.clone())? {
+    if crate::loan::blocked(env, record.id.clone())?
+        || crate::arrears::blocked(env, record.id.clone())?
+    {
         return Ok(false);
     }
     for period in 1..=circle.request.duration_months {
