@@ -1,8 +1,8 @@
 #![no_std]
 
 //! RoSCA terms, immutable circles, role handover, assessments, stored enrollment,
-//! and USDC-backed on-time installment receipts. Activation, outgoing settlement,
-//! and default/deadline processing remain separate lifecycle work.
+//! USDC-backed on-time receipts, eligible activation, and enrollment refunds.
+//! Payout funding/execution and default/deadline processing remain later work.
 
 pub mod access;
 pub mod accounting;
@@ -11,8 +11,10 @@ pub mod attestation;
 pub mod calendar;
 pub mod circle;
 pub mod enrollment;
+pub mod enrollment_refund;
 pub mod error;
 pub mod funding;
+pub mod lifecycle;
 pub mod payment;
 pub mod refund;
 pub mod reserve;
@@ -36,8 +38,10 @@ pub use enrollment::{
     CircleEnrollment, Enrollment, EnrollmentStatus, JoinRequest, MemberProfile, MonthlyReservation,
     SlotEnrollment,
 };
+pub use enrollment_refund::EnrollmentRefund;
 pub use error::Error;
 pub use funding::{CoverageFunding, FundingQuote, PaymentFunding};
+pub use lifecycle::{CircleActivation, PoolPosition};
 pub use payment::InstallmentPayment;
 pub use refund::RefundQuote;
 pub use reserve::{CustodyStatus, ReserveTopUp};
@@ -188,7 +192,7 @@ impl RoscaContract {
         enrollment::state(&env, circle_id)
     }
 
-    /// Inclusive exit deadline; no token leaves the contract in this phase.
+    /// Inclusive exit deadline; records protected cash for a separate refund claim.
     pub fn exit_enrollment(env: Env, id: BytesN<32>) -> Result<Enrollment, Error> {
         enrollment::exit(&env, id)
     }
@@ -200,6 +204,35 @@ impl RoscaContract {
         by: Address,
     ) -> Result<CircleEnrollment, Error> {
         enrollment::cancel_underfilled(&env, circle_id, by)
+    }
+
+    /// Finalize eligible enrollment and release its member-paid escrow once.
+    /// Pool-owned vacancies and unfunded discounts do not require a buffer.
+    pub fn activate_circle(env: Env, circle_id: BytesN<32>) -> Result<CircleActivation, Error> {
+        lifecycle::activate(&env, circle_id)
+    }
+
+    /// Historical cutoff snapshot; current cash remains in circle_enrollment.
+    pub fn circle_activation(env: Env, circle_id: BytesN<32>) -> Result<CircleActivation, Error> {
+        lifecycle::get(&env, circle_id)
+    }
+
+    pub fn extend_activation(env: Env, circle_id: BytesN<32>) -> Result<(), Error> {
+        lifecycle::maintain(&env, circle_id)
+    }
+
+    /// Member claims their whole protected enrollment exit/cancellation refund.
+    /// The recipient and amount are derived solely from the ended enrollment.
+    pub fn claim_enrollment_refund(env: Env, id: BytesN<32>) -> Result<EnrollmentRefund, Error> {
+        enrollment_refund::claim(&env, id)
+    }
+
+    pub fn enrollment_refund(env: Env, id: BytesN<32>) -> Result<EnrollmentRefund, Error> {
+        enrollment_refund::get(&env, id)
+    }
+
+    pub fn extend_enrollment_refund(env: Env, id: BytesN<32>) -> Result<(), Error> {
+        enrollment_refund::maintain(&env, id)
     }
 
     /// Transfer exactly one stored full installment from its enrolled member.

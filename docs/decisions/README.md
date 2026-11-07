@@ -41,3 +41,4 @@ Record implementation decisions, not secrets or an invented history of user appr
 - [0022: Future unpaid service fees are foregone at formal default](0022-foregone-service-fees-after-default.md)
 - [0023: Principal-first loan repayment and oldest-due charges](0023-charge-loan-repayment-allocation.md)
 - [0024: Standalone refund-only funding groups](0024-standalone-refund-only-funding-groups.md)
+- [0025: Phase 06 activation and protected enrollment refunds](0025-phase-06-activation-enrollment-refunds.md)

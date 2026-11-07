@@ -11,7 +11,7 @@ following [decision 0023](decisions/0023-charge-loan-repayment-allocation.md),
 [decision 0021](decisions/0021-payment-allocation-charge-boundaries.md), and
 [decision 0020](decisions/0020-deadline-funding-default-policy.md).
 The financial lifecycle policies below are confirmed directions for subsequent
-implementation; the current contract capability boundary remains the Phase 05
+implementation; the current contract capability boundary is the bounded Phase 06
 scope recorded in [status](status.md).
 
 ## 1. Purpose and product model
@@ -378,7 +378,7 @@ The user accepted the following next-lifecycle payment policy on 2026-11-05 in
   time. Partial payments reduce actual outstanding member obligations and the
   relevant cash shortfall without creating fictional fee income.
 
-**Historical Phase 05 implementation boundary — unchanged by this policy record:**
+**Historical Phase 05 implementation boundary:**
 
 For Phase 05, the user selected a bounded payment implementation on 2026-11-05:
 accept complete, identified on-time installments strictly before the earliest
@@ -404,6 +404,35 @@ pool subsidy fund base payout cash, while collected fees enter pool cash.
 This allocation neither activates the circle nor executes a payout. Every
 collection still identifies its member and period, records its actual paid
 amount separately from subsidies, and preserves nominal-month reservations.
+
+**Phase 06 implementation boundary (2026-11-07):**
+
+The current operator may finalize eligible enrollment at or after cutoff,
+snapshot actual members and at most two pool-owned vacancy schedules, and
+release active members' pre-cutoff escrow. No reserve buffer or lifetime
+prefunding is required. Released cash and new post-cutoff full payments post
+only member-funded contribution principal (`base - reward`) to payout cash and
+collected service fees to pool cash. Scheduled discounts stay explicitly
+unfunded by period until later deadline-group funding; this changes allocation
+timing without changing any amount owed or promised. Full stored-balance backing
+remains required; unallocated direct token transfers are not credited as reserve.
+Post-cutoff on-time contributions do not depend on an activation transaction.
+
+Protected exit/cancellation refunds remain in escrow and may now be claimed
+once by the recorded member, including collected installment fees and excluding
+pool-funded sums. Stored enrollment identity fixes the recipient and amount;
+persistent receipts retain settlement history even after slot reuse. The
+guardian's enrollment pause and later assessment changes do not block claims.
+These already-backed refunds remain separate from default-refund funding groups.
+
+Phase 06 retains Phase 05's full/strictly-before-deadline payment acceptance.
+Partial/late/exact-deadline contributions, vacancy cash funding/recovery, payout
+groups/execution, default refunds, penalties, cures, and loans remain subsequent
+bounded work. Activation's immutable snapshot is not proof of full payout
+funding. Future grouping must preserve original period attribution and future
+prepaid principal. Stored enrollment/roster encodings changed; no migration or
+live upgrade is supplied. See
+[decision 0025](decisions/0025-phase-06-activation-enrollment-refunds.md).
 
 Soroban contracts do not wake themselves at a deadline. Use an external scheduled
 keeper service to submit lifecycle transactions, with administrator/operator

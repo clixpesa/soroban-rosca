@@ -1,9 +1,12 @@
-//! Shared stored accounting and verified, authorized incoming USDC transfers.
+//! Shared stored accounting and verified USDC transfers.
 //! Member callers supply installment identity and lifecycle checks; this module
-//! also retains persistent operator reserve-deposit receipts. No outgoing
-//! transfer or withdrawal path exists here.
+//! also retains persistent operator reserve-deposit receipts. Its outgoing helper
+//! can consume only an exactly matched reserved-refund accounting transition;
+//! enrollment callers must establish refund eligibility and the fixed recipient.
 
-use soroban_sdk::{contractevent, contracttype, token::TokenClient, Address, BytesN, Env};
+use soroban_sdk::{
+    contractevent, contracttype, token::TokenClient, Address, BytesN, Env, MuxedAddress,
+};
 
 use crate::{
     accounting::{AccountingSnapshot, Ledger},
@@ -246,6 +249,77 @@ pub(crate) fn receive(
         .ok_or(Error::ArithmeticOverflow)?;
     token.transfer(payer, &recipient, &amount);
     if token.balance(&recipient) != expected {
+        return Err(Error::TokenBalanceMismatch);
+    }
+    Ok(())
+}
+
+/// Establish actual backing before a cash reclassification with no token call.
+/// The supplied ledger must be the current contract-owned accounting state.
+pub(crate) fn require_backing(env: &Env, ledger: &Ledger) -> Result<(), Error> {
+    ledger.reconcile()?;
+    let snapshot = ledger.snapshot();
+    if snapshot != load_ledger(env)?.snapshot() {
+        return Err(Error::AccountingInvariant);
+    }
+    let config = asset::get(env)?;
+    let actual = TokenClient::new(env, &config.token).balance(&env.current_contract_address());
+    if actual < snapshot.controlled_cash {
+        return Err(Error::InsufficientBacking);
+    }
+    Ok(())
+}
+
+/// Send exactly an already-reserved enrollment refund to its fixed recipient.
+///
+/// This does not select a recipient, establish refund entitlement, authenticate
+/// a public caller, or persist the ledger. The enrollment caller must establish
+/// those conditions and consume its unique liability in this atomic invocation.
+/// Excess unallocated tokens and every other funded cash bucket stay untouched.
+pub(crate) fn send_reserved_refund(
+    env: &Env,
+    recipient: &Address,
+    amount: i128,
+    before_ledger: &Ledger,
+    next_ledger: &Ledger,
+) -> Result<(), Error> {
+    if amount <= 0 {
+        return Err(Error::InvalidAmount);
+    }
+    let sender = env.current_contract_address();
+    if recipient == &sender {
+        return Err(Error::Unauthorized);
+    }
+    let expected_ledger = before_ledger.settle_reserved_refund(amount)?;
+    next_ledger.reconcile()?;
+    if next_ledger.snapshot() != expected_ledger.snapshot()
+        || before_ledger.snapshot() != load_ledger(env)?.snapshot()
+    {
+        return Err(Error::AccountingInvariant);
+    }
+
+    let config = asset::get(env)?;
+    let token = TokenClient::new(env, &config.token);
+    let sender_before = token.balance(&sender);
+    if sender_before < before_ledger.snapshot().controlled_cash {
+        return Err(Error::InsufficientBacking);
+    }
+    let recipient_before = token.balance(recipient);
+    if recipient_before < 0 {
+        return Err(Error::AccountingInvariant);
+    }
+    let sender_after = sender_before
+        .checked_sub(amount)
+        .ok_or(Error::ArithmeticOverflow)?;
+    let recipient_after = recipient_before
+        .checked_add(amount)
+        .ok_or(Error::ArithmeticOverflow)?;
+
+    // The current contract directly invokes the token, so its own transfer
+    // authorization is implicit. No allowance or administrator spending power
+    // is introduced, and the token/recipient are not caller-selectable here.
+    token.transfer(&sender, &MuxedAddress::from(recipient.clone()), &amount);
+    if token.balance(&sender) != sender_after || token.balance(recipient) != recipient_after {
         return Err(Error::TokenBalanceMismatch);
     }
     Ok(())

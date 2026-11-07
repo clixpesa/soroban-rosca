@@ -148,6 +148,34 @@ impl Ledger {
         next.finish()
     }
 
+    /// Release only the cash actually paid by a member after enrollment refunds
+    /// cease. Scheduled pool-funded discounts remain a separate funding need.
+    ///
+    /// Controlled cash stays unchanged. Member-funded contribution principal
+    /// enters payout cash and collected fees enter pool cash. This never consumes
+    /// reserve liquidity or reports an unfunded discount as funded. The caller
+    /// must release the identified installment's escrow only once and retain its
+    /// scheduled reward requirement for later fully funded deadline processing.
+    pub fn release_member_escrow(&self, installment: &Installment) -> Result<Self, Error> {
+        self.reconcile()?;
+        validate_installment(installment)?;
+        positive(installment.member_amount)?;
+        if installment.member_amount > self.balances.refund_reserved_cash {
+            return Err(Error::AccountingInvariant);
+        }
+
+        let member_principal = subtract(installment.base_amount, installment.reward_amount)?;
+        let mut next = self.clone();
+        next.balances.refund_reserved_cash = subtract(
+            next.balances.refund_reserved_cash,
+            installment.member_amount,
+        )?;
+        next.balances.payout_cash = add(next.balances.payout_cash, member_principal)?;
+        next.balances.pool_cash = add(next.balances.pool_cash, installment.fee_amount)?;
+        next.balances.fees_collected = add(next.balances.fees_collected, installment.fee_amount)?;
+        next.finish()
+    }
+
     /// Book an actual outgoing payment of already-reserved refund cash.
     ///
     /// This does not determine eligibility or a recipient and cannot substitute
@@ -189,6 +217,28 @@ impl Ledger {
         next.balances.fees_collected = add(next.balances.fees_collected, installment.fee_amount)?;
         next.balances.rewards_funded =
             add(next.balances.rewards_funded, installment.reward_amount)?;
+        next.finish()
+    }
+
+    /// Book a complete member payment without requiring the pool subsidy now.
+    ///
+    /// Only actual member cash enters controlled cash: contribution principal
+    /// funds payouts, while the embedded fee enters pool cash. The caller must
+    /// retain any scheduled reward as an unfunded requirement, without borrower
+    /// debt or member-paid refund credit, until a later funding operation.
+    /// Reject duplicate or already-covered installments before using this path.
+    pub fn fund_member_installment(&self, installment: &Installment) -> Result<Self, Error> {
+        self.reconcile()?;
+        validate_installment(installment)?;
+        positive(installment.member_amount)?;
+
+        let member_principal = subtract(installment.base_amount, installment.reward_amount)?;
+        let mut next = self.clone();
+        next.balances.controlled_cash =
+            add(next.balances.controlled_cash, installment.member_amount)?;
+        next.balances.payout_cash = add(next.balances.payout_cash, member_principal)?;
+        next.balances.pool_cash = add(next.balances.pool_cash, installment.fee_amount)?;
+        next.balances.fees_collected = add(next.balances.fees_collected, installment.fee_amount)?;
         next.finish()
     }
 

@@ -115,4 +115,8 @@ pub enum Error {
     InstallmentsOutstanding = 54,
     /// Completion or underfilled cancellation cannot be finalized before cutoff.
     EnrollmentStillOpen = 55,
+    /// No finalized eligible-circle activation exists under this identifier.
+    CircleNotActive = 56,
+    /// No enrollment refund settlement receipt exists under this identifier.
+    EnrollmentRefundNotFound = 57,
 }

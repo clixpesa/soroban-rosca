@@ -1,7 +1,7 @@
 //! Member-authorized full on-time installments and fully paid completion.
 //!
 //! Pre-cutoff receipts stay in refund escrow, including installment fees.
-//! Deadline processing, pool coverage, refund transfers, and payouts are separate
+//! Deadline processing, pool coverage, and payouts are separate
 //! lifecycle operations; no assessment renewal or enrollment pause check belongs
 //! on an existing member's payment path.
 
@@ -108,7 +108,7 @@ pub fn contribute(
     let next = if refundable {
         ledger.escrow_installment(&installment)?
     } else {
-        ledger.fund_installment(&installment)?
+        ledger.fund_member_installment(&installment)?
     };
     let token = asset::get(env)?.token;
     let receipt = InstallmentPayment {
@@ -129,9 +129,13 @@ pub fn contribute(
         record.refundable_paid = add(record.refundable_paid, installment.member_amount)?;
         state.escrow_cash = add(state.escrow_cash, installment.member_amount)?;
     } else {
-        state.payout_cash = add(state.payout_cash, installment.base_amount)?;
+        let principal = installment
+            .base_amount
+            .checked_sub(installment.reward_amount)
+            .ok_or(Error::AccountingInvariant)?;
+        state.payout_cash = add(state.payout_cash, principal)?;
         state.fees_collected = add(state.fees_collected, installment.fee_amount)?;
-        state.rewards_funded = add(state.rewards_funded, installment.reward_amount)?;
+        enrollment::add_pending_reward(&mut state, period, installment.reward_amount)?;
     }
     record.payments.set(period, receipt.clone());
     let mut profile = enrollment::profile(env, record.request.member.clone())?;

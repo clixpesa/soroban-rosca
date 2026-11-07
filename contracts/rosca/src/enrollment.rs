@@ -1,6 +1,6 @@
 //! Stored enrollment, full scheduled-month reservations, and protected exits.
-//! Circle catalogue terms remain immutable. Eligible-circle activation and
-//! pool-owned vacancies are deliberately separate from actual member rosters.
+//! Circle catalogue terms remain immutable. Activation and pool-owned vacancy
+//! schedules are stored separately from actual member rosters.
 
 use soroban_sdk::{contractevent, contracttype, Address, BytesN, Env, Map};
 
@@ -44,9 +44,13 @@ pub struct Enrollment {
     pub ended_at: u64,
     pub payments: Map<u32, InstallmentPayment>,
     pub actual_member_paid: i128,
+    /// Current member-paid escrow, reduced on activation or refund settlement.
+    /// Original receipt flags and actual_member_paid remain historical totals.
     pub refundable_paid: i128,
-    /// Payable enrollment-exit/cancellation liability; no transfer API yet.
+    /// Outstanding protected enrollment-exit/cancellation liability.
     pub refund_due: i128,
+    /// Cumulative actual enrollment refund cash transferred to this member.
+    pub refund_paid: i128,
     pub completed: bool,
 }
 
@@ -70,9 +74,14 @@ pub struct CircleEnrollment {
     pub escrow_cash: i128,
     /// A subset of escrow_cash, never an additional cash bucket.
     pub refund_due: i128,
+    /// Cumulative settled enrollment refunds; never subtract from payment history.
+    pub refunds_paid: i128,
     pub payout_cash: i128,
     pub fees_collected: i128,
     pub rewards_funded: i128,
+    /// Unfunded discounts for collected/released member installments, by period.
+    /// These are noncash funding requirements, never additional member debt.
+    pub pending_rewards: Map<u32, i128>,
 }
 
 #[contracttype]
@@ -258,6 +267,7 @@ pub fn join(env: &Env, id: BytesN<32>, request: JoinRequest) -> Result<Enrollmen
         actual_member_paid: 0,
         refundable_paid: 0,
         refund_due: 0,
+        refund_paid: 0,
         completed: false,
     };
     roster.slots.set(
@@ -322,9 +332,11 @@ pub fn state(env: &Env, circle_id: BytesN<32>) -> Result<CircleEnrollment, Error
             member_paid_cash: 0,
             escrow_cash: 0,
             refund_due: 0,
+            refunds_paid: 0,
             payout_cash: 0,
             fees_collected: 0,
             rewards_funded: 0,
+            pending_rewards: Map::new(env),
         }))
 }
 
@@ -504,6 +516,7 @@ pub(crate) fn save_state(env: &Env, roster: &CircleEnrollment) -> Result<(), Err
         roster.member_paid_cash,
         roster.escrow_cash,
         roster.refund_due,
+        roster.refunds_paid,
         roster.payout_cash,
         roster.fees_collected,
         roster.rewards_funded,
@@ -517,6 +530,7 @@ pub(crate) fn save_state(env: &Env, roster: &CircleEnrollment) -> Result<(), Err
         .escrow_cash
         .checked_add(roster.payout_cash)
         .and_then(|v| v.checked_add(roster.fees_collected))
+        .and_then(|v| v.checked_add(roster.refunds_paid))
         .ok_or(Error::ArithmeticOverflow)?;
     let funded = roster
         .member_paid_cash
@@ -524,6 +538,11 @@ pub(crate) fn save_state(env: &Env, roster: &CircleEnrollment) -> Result<(), Err
         .ok_or(Error::ArithmeticOverflow)?;
     if allocated != funded || roster.refund_due < 0 || roster.refund_due > roster.escrow_cash {
         return Err(Error::AccountingInvariant);
+    }
+    for (period, amount) in roster.pending_rewards.iter() {
+        if period == 0 || period > 12 || amount <= 0 {
+            return Err(Error::AccountingInvariant);
+        }
     }
     let key = StorageKey::EnrollmentCircle(roster.circle_id.clone());
     env.storage().persistent().set(&key, roster);
@@ -547,9 +566,29 @@ pub fn maintain(env: &Env, id: BytesN<32>) -> Result<(), Error> {
     circle::maintain(env, record.request.circle_id)
 }
 
-fn maintain_state(env: &Env, roster: &CircleEnrollment) -> Result<(), Error> {
+pub(crate) fn maintain_state(env: &Env, roster: &CircleEnrollment) -> Result<(), Error> {
     extend_key(env, &StorageKey::EnrollmentCircle(roster.circle_id.clone()));
     circle::maintain(env, roster.circle_id.clone())
+}
+
+pub(crate) fn add_pending_reward(
+    roster: &mut CircleEnrollment,
+    period: u32,
+    amount: i128,
+) -> Result<(), Error> {
+    if amount < 0 {
+        return Err(Error::AccountingInvariant);
+    }
+    if amount > 0 {
+        let pending = roster.pending_rewards.get(period).unwrap_or(0i128);
+        roster.pending_rewards.set(
+            period,
+            pending
+                .checked_add(amount)
+                .ok_or(Error::ArithmeticOverflow)?,
+        );
+    }
+    Ok(())
 }
 
 fn release_schedule(

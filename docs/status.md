@@ -1,6 +1,6 @@
 # Implementation status
 
-Updated: 2026-11-05 (Africa/Nairobi)
+Updated: 2026-11-07 (Africa/Nairobi)
 
 ## Phase 01 — foundation complete
 
@@ -347,7 +347,47 @@ Records: [confirmed policy and implementation](decisions/0019-phase-05-roles-enr
 [files and actual validation](evidence/0017-phase-05-roles-enrollment.md).
 The earlier escrow preparation and evidence remain historical records.
 
-## Lifecycle policy — confirmed; implementation pending
+## Phase 06 — activation and enrollment refunds implemented; verification pending
+
+Implemented the next bounded lifecycle step under the already-confirmed rules:
+
+- Added current-operator `activate_circle` at/after cutoff, with immutable
+  actual-member snapshots and at most two pool-owned vacancy schedules. Three
+  actual vacancies still require cancellation. Original terms/dates, assessments,
+  completion records, and nominal-month reservations remain unchanged.
+- Activation atomically releases only active members' actual pre-cutoff escrow.
+  Member-funded principal enters payout cash and collected fees enter pool cash.
+  Exited enrollments' remaining refund liabilities stay protected. No reserve
+  buffer or future vacant-slot prefunding is required; full existing token
+  backing is still required.
+- Scheduled discounts remain explicit unfunded requirements by period. Both
+  escrow release and new post-cutoff full payments post `base - reward` member
+  principal rather than requiring pool liquidity immediately. No unfunded
+  discount is reported as cash, a funded reward, or member debt. Post-cutoff
+  otherwise-on-time payments remain available before explicit activation.
+- Pool-owned vacancy snapshots carry every original period's full base funding
+  and original slot payout. They create no member fee, debt, refund, or actual
+  funded/recovered cash. Vacancy cash funding/recovery remains later work.
+- Added member-authorized whole enrollment-exit/cancellation refund claims to
+  the stored member only, including collected fees. Persistent receipts and
+  cumulative refund counters prevent repeated settlement, including zero-value
+  claims and claims after slot reuse. Claims remain available during enrollment
+  pause or assessment expiry. Actual transfers verify full backing and exact
+  sender/recipient token changes, consuming only protected refund cash.
+- Added activation/refund read and bounded maintenance APIs and typed events.
+  Circle reconciliation includes cumulative refunds paid without reducing
+  historical member payments. Dependencies, asset/network settings, constructor,
+  and launch circles are unchanged. Storage encodings changed; fresh deployment
+  is required and no migration/live upgrade is provided.
+- Source inspection, Rust formatting, and Git whitespace checks are recorded in
+  the evidence. No tests were added or run, no compilation/build or simulation
+  was performed, and no transaction was signed or broadcast. Runtime correctness,
+  resource limits, and release readiness remain unverified.
+
+Records: [implementation decision](decisions/0025-phase-06-activation-enrollment-refunds.md),
+[changed files, sources, and actual checks](evidence/0023-phase-06-activation-enrollment-refunds.md).
+
+## Lifecycle policy — confirmed; wider implementation pending
 
 On 2026-11-05 the user accepted the review's recommendations in
 [decision 0020](decisions/0020-deadline-funding-default-policy.md), then supplied
@@ -455,12 +495,14 @@ Records: [confirmed lifecycle policy](decisions/0020-deadline-funding-default-po
 ## Next implementation scope
 
 Implement the confirmed lifecycle policy in bounded steps. The financial-policy
-items previously listed below are resolved for this scope. The intended work is
-activation and escrow release, pool-owned vacancy funding/recovery, partial and
-late payments, aggregate deadline processing, late/default/loan accounting,
-actual refund settlement including standalone refund-only groups, and payout
-execution. Policy confirmation is not
-implementation evidence. Surplus withdrawal, fee sponsorship, runtime
+items previously listed below are resolved for this scope. Phase 06 implements
+activation, member escrow release, vacancy ownership schedules, and protected
+enrollment refund settlement. Next are partial/inclusive/late payments, aggregate
+deadline groups and cash commitments, pool-owned vacancy funding/recovery,
+late/default/loan accounting, default refund settlement including standalone
+refund-only groups, and payout execution. Original-period attribution and future
+prepaid principal must remain protected in funding groups. Policy confirmation
+is not implementation evidence. Surplus withdrawal, fee sponsorship, runtime
 verification, and Testnet lifecycle work remain later milestones. No live
 deployment or transaction is authorized by this documentation step.
 
@@ -488,8 +530,9 @@ and fee sponsorship can remain unavailable; they need policy only if enabled.
 
 ## Deployment and evidence limits
 
-No deployment, signature, transfer, invocation, simulation, or live network-state
-inspection was performed. Testnet/Mainnet asset issuers, SAC contracts, RPCs,
+No deployment, signature, live transfer, invocation, simulation, or live network-state
+inspection was performed. Source implementation of an outgoing enrollment refund
+does not mean a transfer was executed. Testnet/Mainnet asset issuers, SAC contracts, RPCs,
 passphrases, and role identities remain unset in the draft TOML inventories.
 Phase 04 separately compiles a reviewed public Testnet asset allowlist; this
 does not populate those inventories or enable Mainnet. No live

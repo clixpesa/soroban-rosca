@@ -4,12 +4,12 @@ A Rust/Soroban workspace for rotating savings and credit circles using Circle's
 native USDC on Stellar. The [protocol plan](docs/ROSCA_PROTOCOL_PLAN.md) defines
 product behavior; [AGENTS.md](AGENTS.md) defines the development rules.
 
-Phase 05 adds role rotation and accepted administrator handover, stored member
-enrollment with combined monthly capacity reservations, full on-time installment
-receipts, timely exits, and mandatory underfilled cancellation. Pre-cutoff member
-payments remain protected for enrollment refunds. Circle terms and UTC calendars,
-verified Testnet USDC, reserve custody, and versioned assessments remain in place.
-Activation, outgoing settlement, and default/deadline processing remain pending.
+Phase 06 adds eligible-circle activation, member escrow release, immutable
+pool-owned vacancy schedules, and actual enrollment exit/cancellation refund
+claims. Activation requires no reserve buffer; scheduled discounts remain explicit
+unfunded requirements by period. Role handover, assessments, combined capacity,
+full on-time installments, exits, and mandatory cancellation remain in place.
+Payout funding/execution and partial/late/default processing remain pending.
 See [current status](docs/status.md),
 [decisions](docs/decisions/README.md), and [implementation evidence](docs/evidence/README.md).
 
@@ -83,6 +83,21 @@ The RoSCA contract exposes:
   to finalize mandatory cancellation at or after cutoff when three or more slots
   are vacant. It releases members' reservations and records refund liabilities,
   retaining the original circle and roster history.
+- `activate_circle(circle_id)` for the current operator to finalize eligible
+  enrollment at or after cutoff. It snapshots actual members, assigns at most
+  two pool-owned vacancy schedules, and releases only active members' escrow.
+  It needs no reserve buffer or future prefunding. An authenticated retry returns
+  the original snapshot without releasing cash or emitting events again.
+- `circle_activation(circle_id)` and `extend_activation(circle_id)` for the
+  immutable activation snapshot and permissionless bounded TTL maintenance.
+  Current cash and per-period pending discounts remain in `circle_enrollment`.
+- `claim_enrollment_refund(id)` for the recorded member to receive their whole
+  protected exit/cancellation refund, including collected installment fees.
+  Recipient, amount, and USDC token come from stored state. The enrollment ID
+  permanently identifies settlement, including zero-value claims; authenticated
+  retries return the original receipt. A reused slot cannot redirect a refund.
+- `enrollment_refund(id)` and `extend_enrollment_refund(id)` for a settlement
+  receipt and permissionless maintenance of its receipt/enrollment records.
 - `contribute(enrollment_id, period)` for the enrolled member to pay the full
   stored installment. Amounts come from immutable slot terms. Enrollment ID plus
   period is the payment's natural identity; authenticated retries return the
@@ -204,10 +219,22 @@ Every pre-cutoff member payment, including its collected fee component, stays in
 refund-reserved escrow. Allowed exit or mandatory cancellation records actual
 member-paid refund credit only; pool subsidies create no such credit. With three
 or more vacancies at cutoff, further contributions are blocked even if no one has
-yet finalized cancellation. Otherwise, post-cutoff on-time payments follow the
-regular base/fee/reward accounting, requiring available pool cash for any discount.
-No activation, pool-owned vacancy assignment, escrow release, outgoing refund,
-payout, coverage, or default/deadline API is exposed in this phase.
+yet finalized cancellation. Eligible post-cutoff on-time payments remain available
+before explicit activation. They record member-funded principal as payout cash
+and collected fees as pool cash without requiring immediate discount liquidity.
+`pending_rewards` records unfunded discounts by period; it is neither cash nor
+member debt. Activation releases the same components from live members' escrow
+while leaving exited enrollments' outstanding refunds fully protected. Receipts
+retain their historical `refundable` flag; the enrollment's `refundable_paid`
+field reports current escrow rather than rewriting old receipts.
+
+Pool-owned vacancies preserve each original round's full base funding and their
+original slot payout entitlement, without fictional service fees or borrower
+debt. These immutable schedules do not establish actual pool funding or recovery.
+Future deadline groups must attribute paid principal and discounts to their
+original periods, protect future prepaid cash, and enforce aggregate full funding
+before any payout. Payouts, vacancy funding/recovery, partial/late contributions,
+default refunds, penalties, and loans have no mutating entry points yet.
 
 A reserve deposit verifies the actual increase in the contract's USDC balance
 before storing the accounting change and its persistent receipt. Only controlled
@@ -219,8 +246,10 @@ Prefunding and direct token transfers are reported as unallocated cash without
 automatic pool credit or revenue recognition. `custody()` also reports a deficit
 when actual USDC is below recorded controlled cash. New top-ups fail in that state:
 an ordinary recorded top-up does not repair a historical backing deficit. A
-matching authorized top-up retry still returns its original receipt. No outgoing transfer or withdrawal
-entry point exists in this phase.
+matching authorized top-up retry still returns its original receipt. The only
+outgoing transfer is a stored member's protected enrollment refund. It verifies
+full recorded backing and exact sender/recipient balance changes. No withdrawal
+or discretionary transfer entry point exists.
 
 Amounts use integer USDC atomic units (10,000,000 per USDC); rates use signed
 basis points, with positive fees and negative discounts. Base, fees, and rewards
@@ -256,7 +285,11 @@ once from stored full installment receipts at or after cutoff with an eligible a
 member count; no caller or operator can import or grant completion history. Paying
 all future installments early does not free any original scheduled month's
 capacity. The [Phase 05 decision](docs/decisions/0019-phase-05-roles-enrollment.md)
-records the confirmed role, capacity, and bounded payment rules.
+records the confirmed role, capacity, and bounded payment rules. The
+[Phase 06 decision](docs/decisions/0025-phase-06-activation-enrollment-refunds.md)
+records activation, deferred discount funding, and enrollment refund settlement.
+Phase 06 changes stored enrollment/roster encodings and adds persistent records;
+use a fresh deployment. No migration or live upgrade is implemented.
 
 Build with the installed [Rust and Stellar tools](https://developers.stellar.org/docs/build/smart-contracts/getting-started/setup):
 

@@ -26,3 +26,4 @@ Keep capability and acceptance evidence separate from sensitive operational logs
 - [0020: Foregone future unpaid service fees at formal default](0020-foregone-service-fees-after-default.md)
 - [0021: Confirmed charge and loan repayment allocation](0021-charge-loan-repayment-allocation.md)
 - [0022: Standalone refund-only funding groups](0022-standalone-refund-only-funding-groups.md)
+- [0023: Phase 06 activation, escrow release, and enrollment refunds](0023-phase-06-activation-enrollment-refunds.md)
