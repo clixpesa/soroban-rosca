@@ -219,6 +219,7 @@ fn circle_need(env: &Env, c: &crate::Circle, period: u32) -> Result<i128, Error>
     let mut need = 0;
     for slot in 1..=c.slots.len() {
         if let Some(pos) = a.actual_members.get(slot) {
+            crate::formal_default::catch_up(env, pos.enrollment_id.clone())?;
             let o = obligation::get(env, pos.enrollment_id, period)?;
             need = add(
                 need,
@@ -272,7 +273,11 @@ pub fn fund(env: &Env, deadline: u64, index: u32) -> Result<FundingGroup, Error>
             let advance =
                 o.principal_due - o.principal_paid - o.principal_covered + o.principal_recovered;
             if advance > 0 {
-                next = next.advance_to_payout(advance)?;
+                if o.principal_replaced > 0 {
+                    next = next.move_pool_to_payout(advance)?;
+                } else {
+                    next = next.advance_to_payout(advance)?;
+                }
                 o.principal_covered = add(o.principal_covered, advance)?;
                 f.advances = add(f.advances, advance)?;
             }

@@ -428,6 +428,25 @@ impl Ledger {
         next.balances.pool_cash = add(next.balances.pool_cash, amount)?;
         next.finish()
     }
+    pub(crate) fn forgo_fee_receivable(&self, amount: i128) -> Result<Self, Error> {
+        self.reconcile()?;
+        if amount < 0 || amount > self.balances.unpaid_fee_receivable {
+            return Err(Error::AccountingInvariant);
+        }
+        let mut next = self.clone();
+        next.balances.unpaid_fee_receivable =
+            subtract(next.balances.unpaid_fee_receivable, amount)?;
+        next.finish()
+    }
+    pub(crate) fn reclassify_advance_as_replacement(&self, amount: i128) -> Result<Self, Error> {
+        self.reconcile()?;
+        if amount < 0 || amount > self.balances.advance_receivable {
+            return Err(Error::AccountingInvariant);
+        }
+        let mut next = self.clone();
+        next.balances.advance_receivable = subtract(next.balances.advance_receivable, amount)?;
+        next.finish()
+    }
     fn finish(self) -> Result<Self, Error> {
         self.reconcile()?;
         Ok(self)

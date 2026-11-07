@@ -170,6 +170,9 @@ pub fn pay(
     enrollment::require_current(&record, &state)?;
     enrollment::require_contributable(env, &circle, &state)?;
     let now = env.ledger().timestamp();
+    if crate::formal_default::catch_up(env, record.id.clone())?.is_some() {
+        return Err(Error::ConversionRequired);
+    }
     if now < circle.calendar.starts_at {
         return Err(Error::ContributionsNotStarted);
     }
@@ -294,6 +297,9 @@ pub fn pay_arrears(
     enrollment::require_current(&record, &state)?;
     enrollment::require_contributable(env, &circle, &state)?;
     let now = env.ledger().timestamp();
+    if crate::formal_default::catch_up(env, record.id.clone())?.is_some() {
+        return Err(Error::ConversionRequired);
+    }
     if now < circle.calendar.starts_at {
         return Err(Error::ContributionsNotStarted);
     }
@@ -515,6 +521,9 @@ pub fn complete(env: &Env, enrollment_id: BytesN<32>) -> Result<Enrollment, Erro
 }
 
 pub(crate) fn all_paid(env: &Env, circle: &Circle, record: &Enrollment) -> Result<bool, Error> {
+    if crate::formal_default::get(env, record.id.clone()).map_or(false, |d| d.pre_payout) {
+        return Ok(false);
+    }
     if crate::arrears::blocked(env, record.id.clone())? {
         return Ok(false);
     }

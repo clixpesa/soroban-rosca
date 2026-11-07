@@ -51,3 +51,5 @@ Record implementation decisions, not secrets or an invented history of user appr
 - [0029: Phase 09 deadline groups and actual coverage](0029-phase-09-groups-coverage.md)
 
 - [0030: Phase 10 payouts and pool recovery](0030-phase-10-payouts-recovery.md)
+
+- [0031: Phase 11 formal default snapshots](0031-phase-11-formal-default-snapshots.md)

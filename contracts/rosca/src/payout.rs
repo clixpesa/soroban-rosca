@@ -1,5 +1,5 @@
 //! Stored, derived slot recipients and at-most-once whole-group settlement.
-use crate::{circle, enrollment, groups, lifecycle, reserve, Error};
+use crate::{circle, groups, lifecycle, reserve, Error};
 use soroban_sdk::{contractevent, contracttype, Address, BytesN, Env};
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -49,18 +49,21 @@ pub fn execute(env: &Env, circle_id: BytesN<32>, period: u32) -> Result<PayoutSe
     let a = lifecycle::get(env, circle_id.clone())?;
     // Every member must be caught up before an old entitlement is used.
     for pos in a.actual_members.values().iter() {
-        let record = enrollment::get(env, pos.enrollment_id)?;
-        let state = crate::arrears::catch_up(env, &record, &c, env.ledger().timestamp())?;
-        if crate::arrears::conversion_due(&state, env.ledger().timestamp()) {
-            return Err(Error::ConversionRequired);
-        }
+        crate::formal_default::catch_up(env, pos.enrollment_id)?;
     }
     groups::require_funded(env, dates.contribution_deadline)?;
     let f = groups::funding(env, circle_id.clone(), period)?;
     if !f.funded || f.cancelled {
         return Err(Error::GroupUnderfunded);
     }
-    let recipient = a.actual_members.get(period).map(|position| position.member);
+    let recipient = match a.actual_members.get(period) {
+        Some(position) => match crate::formal_default::get(env, position.enrollment_id) {
+            Ok(default) if default.pre_payout => None,
+            Ok(_) | Err(Error::DefaultNotFound) => Some(position.member),
+            Err(e) => return Err(e),
+        },
+        None => None,
+    };
     let before = reserve::load_ledger(env)?;
     let next = if let Some(ref to) = recipient {
         let next = before.settle_payout(c.request.payout_amount)?;

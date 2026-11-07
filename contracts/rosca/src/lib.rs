@@ -14,6 +14,7 @@ pub mod circle;
 pub mod enrollment;
 pub mod enrollment_refund;
 pub mod error;
+pub mod formal_default;
 pub mod funding;
 pub mod groups;
 pub mod lifecycle;
@@ -45,6 +46,7 @@ pub use enrollment::{
 };
 pub use enrollment_refund::EnrollmentRefund;
 pub use error::Error;
+pub use formal_default::DefaultRecord;
 pub use funding::{CoverageFunding, FundingQuote, PaymentFunding};
 pub use groups::{CircleFunding, DueCircle, FundingGroup};
 pub use lifecycle::{CircleActivation, PoolPosition};
@@ -61,6 +63,19 @@ pub struct RoscaContract;
 
 #[contractimpl]
 impl RoscaContract {
+    pub fn process_default(env: Env, enrollment_id: BytesN<32>) -> Result<DefaultRecord, Error> {
+        formal_default::process(&env, enrollment_id)
+    }
+    pub fn default_record(env: Env, enrollment_id: BytesN<32>) -> Result<DefaultRecord, Error> {
+        formal_default::get(&env, enrollment_id)
+    }
+    pub fn default_count(env: Env) -> u32 {
+        formal_default::count(&env)
+    }
+    pub fn default_at(env: Env, index: u32) -> Result<BytesN<32>, Error> {
+        formal_default::at(&env, index)
+    }
+
     pub fn execute_payout(
         env: Env,
         circle_id: BytesN<32>,

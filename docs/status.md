@@ -616,3 +616,18 @@ Payout recipients and amounts derive from immutable activation and slot state. F
 Validation: `cargo test -p rosca --locked`: 20 passed, 0 failed; formatting and whitespace checks passed. Added underfunded/date guards, member transfer/retry and internal vacancy recovery tests.
 
 Records: [decision 0030](decisions/0030-phase-10-payouts-recovery.md), [evidence 0028](evidence/0028-phase-10-payouts-recovery.md).
+
+## Phase 11 — scheduled formal default (2026-11-07)
+
+Implemented day-90 snapshots, future unpaid fee waiver, pre-payout replacement,
+post-payout principal, fixed refund liabilities and once-only offsets. Payouts
+catch up before selecting recipients; actual pool replacement creates no borrower
+principal. Economic clocks and original dates survive delayed processing.
+
+Validation: 27 native tests passed. A real event-size failure in multi-member
+catch-up was fixed with compact summaries while retaining individual stored
+charge due times. Formal-default restoration is still unavailable and remains an
+integration gate for the release. No live transaction occurred.
+
+Records: [decision 0031](decisions/0031-phase-11-formal-default-snapshots.md),
+[evidence 0029](evidence/0029-phase-11-formal-default-snapshots.md).

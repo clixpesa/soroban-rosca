@@ -109,6 +109,7 @@ pub struct DailyFeeAccrued {
     #[topic]
     pub enrollment_id: BytesN<32>,
     pub episode: u32,
+    pub from_day: u32,
     pub day: u32,
     pub due_at: u64,
     pub amount: i128,
@@ -309,7 +310,9 @@ fn accrue_daily(env: &Env, state: &mut ArrearsState, now: u64) -> Result<(), Err
     let until = core::cmp::min(now, episode.default_at);
     let elapsed = until.saturating_sub(episode.daily_starts_at);
     let completed = core::cmp::min(elapsed / DAY_SECONDS, 30) as u32;
-    for day in (episode.daily_days + 1)..=completed {
+    let from_day = episode.daily_days + 1;
+    let mut accrued = 0i128;
+    for day in from_day..=completed {
         let (amount, carry) = percentage(episode.daily_base, 1, episode.daily_carry)?;
         episode.daily_carry = carry;
         let due_at = episode
@@ -325,12 +328,18 @@ fn accrue_daily(env: &Env, state: &mut ArrearsState, now: u64) -> Result<(), Err
             paid: 0,
             offset: 0,
         });
+        accrued = accrued
+            .checked_add(amount)
+            .ok_or(Error::ArithmeticOverflow)?;
+    }
+    if completed >= from_day {
         DailyFeeAccrued {
             enrollment_id: state.enrollment_id.clone(),
             episode: episode.number,
-            day,
-            due_at,
-            amount,
+            from_day,
+            day: completed,
+            due_at: episode.daily_starts_at + u64::from(completed) * DAY_SECONDS,
+            amount: accrued,
         }
         .publish(env);
     }
