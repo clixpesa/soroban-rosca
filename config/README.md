@@ -110,7 +110,7 @@ The current public [release manifest](testnet-release.json) pins the Phase 15
 source commit and all three exact WASM hashes. The [deployment draft](testnet-deployment-draft.json),
 [funding targets](testnet-funding-draft.json) and [nine launch requests](testnet-launch-draft.json)
 are review-only preparations. Expected IDs are not deployed contracts. See
-[Phase 16 evidence](../docs/evidence/0034-phase-16-testnet-preparation.md) for
+[current Phase 16 preparation evidence](../docs/evidence/0036-three-contract-release-preparation.md) for
 observations and pending authorization. The separate TOML files remain unused
 historical draft inventories.
 

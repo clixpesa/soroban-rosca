@@ -1,6 +1,6 @@
 # Implementation status
 
-Updated: 2026-11-07 (Africa/Nairobi)
+Updated: 2026-11-08 (Africa/Nairobi)
 
 ## Current position
 
@@ -742,3 +742,30 @@ outside the refactor commit.
 
 Records: [decision 0037](decisions/0037-loan-manager-contract.md),
 [evidence 0035](evidence/0035-loan-manager-contract.md).
+
+## Phase 16 refresh — three-contract preparation finalized (2026-11-08)
+
+Finalized schema-3 release/deployment/launch inventories after the loan-manager
+extraction. The manifest pins implementation commit `42a5467`, all three exact
+WASM hashes, five sidecar hashes and fresh public salts. Reserve and loans are
+bound to the future core; all three expected IDs independently match the pinned
+CLI's offline derivation. Six unsigned upload/create steps preserve code hashes.
+All nine December 1 launch requests match the exact exported core ABI. Existing
+public role accounts/funding targets remain unchanged and no new keys were made.
+
+A clean Git archive of implementation commit `42a5467` rebuilt offline with the
+pinned official wrapper and reproduced all three verified release hashes. The
+user's subsequent starter cleanup commit `1ce5420` is preserved. Artifact/schema
+hashes, constructor inputs, draft consistency and whitespace checks passed for
+this finalization; financial test suites were not repeated for documentation
+and inventory changes. Earlier evidence records their actual passing results.
+
+The refactor and unsigned preparation are finalized. Public Phase 16 remains
+pending specific transaction authorization, live preflight and external signing.
+No funding, trustline, upload, deployment, circle creation or financial transfer
+was performed. Historical network observations stay dated November 7. Actual SAC,
+signatures, protocol compatibility, archival recovery and larger histories remain
+unverified; formal-default entitlement restoration remains unavailable.
+
+Records: [decision 0038](decisions/0038-three-contract-release-preparation.md),
+[evidence 0036](evidence/0036-three-contract-release-preparation.md).

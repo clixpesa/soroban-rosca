@@ -65,3 +65,5 @@ Record implementation decisions, not secrets or an invented history of user appr
 - [0036: Phase 16 public identity and unsigned deployment preparation](0036-phase-16-testnet-preparation.md)
 
 - [0037: Immutable core-bound loan management](0037-loan-manager-contract.md)
+
+- [0038: Three-contract Testnet release inventory](0038-three-contract-release-preparation.md)

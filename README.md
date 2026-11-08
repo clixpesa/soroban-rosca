@@ -17,7 +17,6 @@ not enabled.
 contracts/rosca/         Financial lifecycle policy, roles, schedules and records
 contracts/reserve/       Core-bound USDC custody and reconciled cash ledger
 contracts/loans/         Core-bound loan state, interest and repayment allocation
-contracts/hello-world/   Preserved starter example
 config/                 Build pins, asset allowlist, public ABI and inventories
 scripts/build.sh        Version-checked, locked Stellar WASM build
 scripts/verify-release.sh  Repeatable local release checks

@@ -1,25 +1,29 @@
 {
   "abi_sidecar_sha256": {
-    "abi-aliases.json": "de39cf336fd6c76c55dba805839272bd39188cd10182e0df7ec1f937d3ffb0d1",
-    "abi-results.json": "e1050f0eadad32767f9301f57aee420029d8c6a7df705d6369bdf54444941fd7",
+    "abi-aliases.json": "eac8cc2584baea91ed3819f6755dfd4e50794aae87c888511d0b5943f89b35fa",
+    "abi-results.json": "12b6a2ad162bb4e662a1fa3ab44203e884354840810747ef80f0b5b3a78ad2ea",
     "error-codes.json": "891521300d3501f35b80e093f64fec32a9cbe38df0770079da3f3297259fb72f",
     "event-schemas.json": "8a409dee34e0f2e050b3c0bec5175a765a8236589f23c40c441dd98884874c13",
-    "record-schemas.json": "99fb21ae1af6c6f6e7771decf7fa7089fbdbfa2db22d14c8a33aa8ac8aecf4c3"
+    "record-schemas.json": "4ec0ac8f31d90119d0ffbcac51edac4efff3e40db475f63001e1a7562cc7018e"
   },
   "asset_code": "USDC",
   "asset_contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
   "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
   "asset_reverification": "pending immediately before public Testnet deployment",
-  "contract_id": "CA76NUWLBU627OBUSJPEEACVC5TGHDOEKLYWID5O7FRRNP4D7YXDYPOK",
-  "core_salt": "50498fe3e4d042af37d86558c77e2878277a60ec020c16641cf999516d01133c",
+  "contract_id": "CARH3ZV4QX4EORUEOGJ3KX4GSKFCODOG4UY3GLTK5CFWQKHH6YG6IZHY",
+  "core_salt": "ddeb1a5c52ef241ce37f0162f607ec46f5ea74189482a8d5eff5ab0c70290ea7",
   "deployer": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
   "deployment_authorization": "pending",
   "deployment_transactions": [],
-  "local_evidence": "docs/evidence/0033-phase-15-compact-release.md",
+  "loans_id": "CCGOPDNU5KJGKM5FM6ZRGHWD24RTT55C7J4Y2ZQ73DE3PLO6NMIJHIV6",
+  "loans_salt": "16851c8fbda84e2a311e6f06b340f54150fa047c43ccc43df3a2ef77dfef020b",
+  "loans_wasm_sha256": "06aa0bcbdda101cc5b13d4c1b4aa2954d2645df284353191df210bb3412bc625",
+  "local_evidence": "docs/evidence/0035-loan-manager-contract.md",
   "network": "testnet",
   "network_observation": {
     "cli_supported_protocol": 28,
     "compatibility_simulation": "not performed",
+    "note": "Historical read on 2026-11-07; reverify live protocol, asset metadata and simulation immediately before any submission.",
     "observed_on": "2026-11-07",
     "passphrase_verified": true,
     "rpc_protocol_version": 30,
@@ -27,9 +31,12 @@
   },
   "network_passphrase": "Test SDF Network ; September 2015",
   "phase16_status": "preparation only; no account funding, signing, upload or deployment performed",
-  "release_status": "superseded by three-contract loan-manager extraction; regenerate schema 3 before any use",
-  "reserve_id": "CDPZKJRKCJJ7XQ7SN5GDQF2IYAB724ZAG5TG5KQZNKHNBF6HNF2EGS6S",
-  "reserve_salt": "291ee21469a4e8eb9659c28b26ece6acf817cf796fe4450b34cf28630243cecf",
+  "preparation_evidence": "docs/evidence/0036-three-contract-release-preparation.md",
+  "prepared_on": "2026-11-08",
+  "release_status": "prepared locally; public preflight and specific transaction authorization pending",
+  "reproducibility": "Clean Git archive of source_commit rebuilt offline with the pinned wrapper; all three artifact hashes matched the verified release WASMs.",
+  "reserve_id": "CDOGUT4BV6L44MZRO4O4P65ZGNIWV3236UTQYKWZJQIJV3QCNPZHGCRO",
+  "reserve_salt": "e1c9ff8a6f656533b10fc80a81d9e1bd9763f3abb91fdc5d78ad40464496223a",
   "reserve_wasm_sha256": "51fec0b3c59ff33598627ecd75a74cf7732413a3b5ce850cd2593200fe71a78e",
   "roles": {
     "administrator_operator": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
@@ -37,8 +44,8 @@
     "guardian": "GBWBODGX574FO4JRERAL5EATBHQ5WCKYKOHLMHG3CAS3FEOZ4MSU5JRF"
   },
   "rpc_url": "https://soroban-testnet.stellar.org",
-  "schema_version": 2,
-  "source_commit": "ce308683bd61dc0c1e8c9422d0438c756b80313d",
-  "superseded_by": "docs/decisions/0037-loan-manager-contract.md",
-  "wasm_sha256": "2de1799c0adb0c73f5c7e6b42db12fe6e6cc21c98de66dc75f8347cf8fb92e7f"
+  "schema_version": 3,
+  "source_commit": "42a5467501a262a17a925268ef49cf797c107f22",
+  "wasm_sha256": "9fa988f94dbfe592ad9a3a8572fb484af6a0aa67252bb6a6da2013450feda362",
+  "workspace_base_commit": "1ce54204253e072e8fa51aad6d9621800c8755bb"
 }

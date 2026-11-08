@@ -16,16 +16,16 @@
         "--source-account",
         "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
         "--salt",
-        "291ee21469a4e8eb9659c28b26ece6acf817cf796fe4450b34cf28630243cecf",
+        "e1c9ff8a6f656533b10fc80a81d9e1bd9763f3abb91fdc5d78ad40464496223a",
         "--build-only",
         "--",
         "--core",
-        "CA76NUWLBU627OBUSJPEEACVC5TGHDOEKLYWID5O7FRRNP4D7YXDYPOK",
+        "CARH3ZV4QX4EORUEOGJ3KX4GSKFCODOG4UY3GLTK5CFWQKHH6YG6IZHY",
         "--usdc",
         "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
       ],
       "contract": "reserve",
-      "expected_id": "CDPZKJRKCJJ7XQ7SN5GDQF2IYAB724ZAG5TG5KQZNKHNBF6HNF2EGS6S",
+      "expected_id": "CDOGUT4BV6L44MZRO4O4P65ZGNIWV3236UTQYKWZJQIJV3QCNPZHGCRO",
       "upload_argv": [
         "stellar",
         "contract",
@@ -49,6 +49,46 @@
         "contract",
         "deploy",
         "--wasm",
+        "target/wasm32v1-none/release/rosca_loans.wasm",
+        "--optimize=false",
+        "--rpc-url",
+        "https://soroban-testnet.stellar.org",
+        "--network-passphrase",
+        "Test SDF Network ; September 2015",
+        "--source-account",
+        "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+        "--salt",
+        "16851c8fbda84e2a311e6f06b340f54150fa047c43ccc43df3a2ef77dfef020b",
+        "--build-only",
+        "--",
+        "--core",
+        "CARH3ZV4QX4EORUEOGJ3KX4GSKFCODOG4UY3GLTK5CFWQKHH6YG6IZHY"
+      ],
+      "contract": "loans",
+      "expected_id": "CCGOPDNU5KJGKM5FM6ZRGHWD24RTT55C7J4Y2ZQ73DE3PLO6NMIJHIV6",
+      "upload_argv": [
+        "stellar",
+        "contract",
+        "upload",
+        "--wasm",
+        "target/wasm32v1-none/release/rosca_loans.wasm",
+        "--rpc-url",
+        "https://soroban-testnet.stellar.org",
+        "--network-passphrase",
+        "Test SDF Network ; September 2015",
+        "--source-account",
+        "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+        "--build-only",
+        "--optimize=false"
+      ],
+      "wasm_sha256": "06aa0bcbdda101cc5b13d4c1b4aa2954d2645df284353191df210bb3412bc625"
+    },
+    {
+      "argv": [
+        "stellar",
+        "contract",
+        "deploy",
+        "--wasm",
         "target/wasm32v1-none/release/rosca.wasm",
         "--optimize=false",
         "--rpc-url",
@@ -58,7 +98,7 @@
         "--source-account",
         "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
         "--salt",
-        "50498fe3e4d042af37d86558c77e2878277a60ec020c16641cf999516d01133c",
+        "ddeb1a5c52ef241ce37f0162f607ec46f5ea74189482a8d5eff5ab0c70290ea7",
         "--build-only",
         "--",
         "--operator",
@@ -70,10 +110,12 @@
         "--usdc",
         "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
         "--reserve",
-        "CDPZKJRKCJJ7XQ7SN5GDQF2IYAB724ZAG5TG5KQZNKHNBF6HNF2EGS6S"
+        "CDOGUT4BV6L44MZRO4O4P65ZGNIWV3236UTQYKWZJQIJV3QCNPZHGCRO",
+        "--loans",
+        "CCGOPDNU5KJGKM5FM6ZRGHWD24RTT55C7J4Y2ZQ73DE3PLO6NMIJHIV6"
       ],
       "contract": "core",
-      "expected_id": "CA76NUWLBU627OBUSJPEEACVC5TGHDOEKLYWID5O7FRRNP4D7YXDYPOK",
+      "expected_id": "CARH3ZV4QX4EORUEOGJ3KX4GSKFCODOG4UY3GLTK5CFWQKHH6YG6IZHY",
       "upload_argv": [
         "stellar",
         "contract",
@@ -89,9 +131,8 @@
         "--build-only",
         "--optimize=false"
       ],
-      "wasm_sha256": "2de1799c0adb0c73f5c7e6b42db12fe6e6cc21c98de66dc75f8347cf8fb92e7f"
+      "wasm_sha256": "9fa988f94dbfe592ad9a3a8572fb484af6a0aa67252bb6a6da2013450feda362"
     }
   ],
-  "mode": "historical pair; do not execute; schema-3 triple draft required",
-  "superseded": true
+  "mode": "unsigned build only"
 }

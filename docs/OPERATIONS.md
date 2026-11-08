@@ -365,3 +365,9 @@ The SQLite binding includes all three code hashes/IDs; a changed manager cannot
 silently reuse an existing release journal. Public core loan reads and payment
 entry points retain their signatures; only the constructor adds `loans`. No
 manager endpoint authorizes a member to bypass core obligations or reserve cash.
+
+The current schema-3 inventory was finalized on 2026-11-08 and pins artifact
+source commit `42a5467`. All three hashes matched a clean offline build of that
+commit. See the [current preparation evidence](evidence/0036-three-contract-release-preparation.md)
+for exact expected IDs, six unsigned steps, validation and pending public gates.
+The former pair's expected IDs/drafts were never deployed and are superseded.
