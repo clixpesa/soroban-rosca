@@ -445,13 +445,6 @@ pub(crate) fn require_normal_ready(env: &Env, deadline: u64) -> Result<(), Error
     let batch = get(env, RefundBatchKey::Normal(deadline)).map_err(|_| Error::GroupIncomplete)?;
     require_ready(&batch)
 }
-pub(crate) fn normal_pool_need(env: &Env, deadline: u64) -> Result<i128, Error> {
-    let batch = get(env, RefundBatchKey::Normal(deadline))?;
-    if batch.stage != RefundDiscoveryStage::Complete {
-        return Err(Error::GroupIncomplete);
-    }
-    subtract(subtract(batch.required, batch.cancelled)?, batch.reserved)
-}
 fn require_ready(batch: &RefundBatch) -> Result<(), Error> {
     if batch.stage != RefundDiscoveryStage::Complete {
         return Err(Error::GroupIncomplete);
@@ -522,41 +515,6 @@ pub fn settle(env: &Env, key: RefundBatchKey, index: u32) -> Result<DefaultRefun
     }
     .publish(env);
     Ok(value)
-}
-
-// Only the integrated restoration path can extinguish an unexecuted refund.
-// The day-90 amount and historical group membership remain auditable. There is
-// no public cancellation power; already-settled benefits cannot be undone here.
-pub(crate) fn cancel_unsettled(env: &Env, id: BytesN<32>) -> Result<(), Error> {
-    if !formal_default::restored(env, id.clone()) {
-        return Err(Error::AccountingInvariant);
-    }
-    if settled(env, id.clone()) {
-        return Err(Error::RefundAlreadySettled);
-    }
-    if env.storage().persistent().has(&Key::Cancelled(id.clone())) {
-        return Ok(());
-    }
-    if let Ok(assignment) = assignment(env, id.clone()) {
-        let mut batch = get(env, assignment.batch)?;
-        batch.cancelled = add(batch.cancelled, assignment.amount)?;
-        let effective = subtract(batch.required, batch.cancelled)?;
-        if effective < batch.settled {
-            return Err(Error::AccountingInvariant);
-        }
-        let release = (batch.reserved - effective).max(0);
-        if release > 0 {
-            let ledger = reserve::load_ledger(env)?;
-            reserve::require_backing(env, &ledger)?;
-            let next = ledger.release_default_refund(release)?;
-            reserve::store_ledger(env, &next)?;
-            batch.reserved = subtract(batch.reserved, release)?;
-        }
-        save(env, &batch);
-        report(env, &batch)?;
-    }
-    put(env, &Key::Cancelled(id), &env.ledger().timestamp());
-    Ok(())
 }
 
 pub fn maintain(env: &Env, key: RefundBatchKey) -> Result<(), Error> {

@@ -60,3 +60,5 @@ Keep capability and acceptance evidence separate from sensitive operational logs
 - [0039: Standard-amount local full-lifecycle audit](0039-local-lifecycle-audit.md)
 
 - [0040: Full-circle vacancy and default audit scenarios](0040-vacancy-default-lifecycle-audits.md)
+
+- [0041: Unused-code cleanup and regression checks](0041-unused-code-cleanup.md)

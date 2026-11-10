@@ -58,6 +58,24 @@ refund settled once; the post-payout member repaid 120-USDC principal and
 advance/fee-receivable balances and the managed loan cleared. See
 [follow-up evidence](evidence/0040-vacancy-default-lifecycle-audits.md).
 
+## Unused-code cleanup — 2026-11-10
+
+Reviewed the three contracts, Rust test helpers and operational/local scripts
+using static references. Removed six unused full-installment ledger helpers,
+their private validator and unused import, plus unused refund funding/cancellation
+helpers and the orphaned ledger refund-release method. No safe unused-code
+removals were found in the reserve, loan manager or scripts.
+
+Contract entry points, compact ABI/client methods, serialized state and financial
+rules are unchanged. At the user's request, the Rust workspace suite passed
+47 tests with zero failures and one intentionally ignored release-WASM matrix;
+three focused rehearsal-feature tests and all 32 operations-script tests also
+passed. No release WASM was rebuilt and no network transaction was performed;
+earlier artifact evidence remains tied to the previously built release.
+
+Records: [decision 0043](decisions/0043-unused-code-cleanup.md),
+[evidence 0041](evidence/0041-unused-code-cleanup.md).
+
 ## Local standard-amount lifecycle audit — complete
 
 - Extended the existing full-lifecycle matrix to all nine launch configurations,
