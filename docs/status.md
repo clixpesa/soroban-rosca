@@ -35,6 +35,53 @@ Exact-day-90 full cure is supported. Older phase boundaries below are historical
 Mainnet, direct reserve withdrawals, upgrades and additional role powers remain
 disabled. See [the current rehearsal evidence](evidence/0038-isolated-testnet-rehearsal.md).
 
+The requested local standard-amount lifecycle audit is complete. All three exact
+standard release WASMs passed 18 isolated scenarios: 180/240/300-USDC payouts,
+6/10/12 months and both cohorts, covering 1,680 installments, 168 payouts and
+168 payout retries. Full addresses, exact amounts, events, mocked authorization
+and balance/custody snapshots are logged in 4,608 activities. The portable
+verifier reconciled the complete bundle; the separate native suite passed
+47 tests. These tests use mock USDC and timestamp jumps in fresh SDK states;
+the public rehearsal still follows its real dates. See
+[local audit evidence](evidence/0039-local-lifecycle-audit.md) and its
+[durable scenario/member summary](evidence/0039-local-lifecycle-audit-summary.json).
+
+The follow-up vacancy/default audit extension is complete. Its native report
+verified all six rounds with slot 1 vacant, a slot-5 pre-payout default/refund and
+a slot-2 post-payout default followed by full loan repayment. The complete native
+regression rerun passed 47 tests with zero failures. The full 21-case standard
+release-WASM run and its portable verifier passed: 1,773 installments, 186 round
+settlements (184 external member payouts and two internal pool recoveries),
+186 payout retries and 5,167 activities. The pre-payout default's 9.114-USDC
+refund settled once; the post-payout member repaid 120-USDC principal and
+36.57-USDC charges after all rounds, then completed. All terminal payout/refund/
+advance/fee-receivable balances and the managed loan cleared. See
+[follow-up evidence](evidence/0040-vacancy-default-lifecycle-audits.md).
+
+## Local standard-amount lifecycle audit — complete
+
+- Extended the existing full-lifecycle matrix to all nine launch configurations,
+  with both cohorts, inclusive deadline payments and payout retries.
+- Executed pinned standard core/reserve/loan-manager WASMs without rebuilding
+  artifacts or enabling the separate 18-USDC rehearsal feature. Production
+  financial implementations and rules are unchanged.
+- Recorded complete identities, mock funding/history seeds, assessments, joins,
+  reserve top-ups, clock boundaries, installments, funding processing,
+  payouts/retries and terminal member states in portable Markdown/CSV/JSONL.
+- Independently reconciled supply, movements, fee/reward schedules, original
+  dates, completion and zero terminal payout/refund/advance balances. Deliberate
+  one-atomic-unit receipt alteration was rejected in a probe.
+- Native regression: 47 passed, zero failed, one ignored. The ignored WASM matrix
+  separately passed all 18 scenarios in 398.73 seconds. Report ordering was
+  corrected and the original completed raw run finalized without repeating
+  contract execution; the original reporter is preserved in the verified bundle.
+- No public transaction, key use, faucet claim or network fork occurred. Mocks,
+  seeded slot-1 history and fixed ledger sequence are disclosed; TTL aging,
+  archival recovery and real signatures remain outside this audit's coverage.
+
+Records: [decision 0041](decisions/0041-local-lifecycle-audit-logs.md),
+[evidence 0039](evidence/0039-local-lifecycle-audit.md).
+
 ## Phase 01 — foundation complete
 
 Phase 01 covers the initial contract scaffold, confirmed read-only product terms,

@@ -71,3 +71,7 @@ Record implementation decisions, not secrets or an invented history of user appr
 - [0039: Preserve circle rules while the faucet-budget choice is pending](0039-testnet-faucet-budget.md)
 
 - [0040: Approved isolated $18 Testnet faucet rehearsal](0040-isolated-testnet-rehearsal.md)
+
+- [0041: Standard-amount local lifecycle audit logs](0041-local-lifecycle-audit-logs.md)
+
+- [0042: Full-circle vacancy and default audit scenarios](0042-vacancy-default-lifecycle-audits.md)

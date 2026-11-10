@@ -1329,6 +1329,7 @@ version = "0.1.0"
 dependencies = [
  "rosca-loans",
  "rosca-reserve",
+ "serde_json",
  "soroban-sdk",
 ]
 

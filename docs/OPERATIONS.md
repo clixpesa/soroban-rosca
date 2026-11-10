@@ -431,3 +431,72 @@ The [future action inventory](../config/testnet-rehearsal-follow-up.json) contai
 It uses the actual stored calendar. Funding calls take a group `index`, which
 must be resolved for the main circle from authoritative views at that deadline;
 the inventory deliberately leaves those calls without an executable command.
+
+## Local full-lifecycle audit at standard amounts
+
+Run the existing full-lifecycle matrix using mock USDC and all three pinned
+standard release WASMs:
+
+```sh
+python3 scripts/local/lifecycle_audit.py run --mode wasm
+```
+
+This covers 180/240/300-USDC payouts, 6/10/12-month durations and both cohorts:
+18 fully enrolled on-time scenarios, including leap-February scheduling, plus
+three 180-USDC/six-month cases: slot 1 vacant, default before payout, and default
+after payout followed by loan repayment. This gives 21 scenarios by default.
+The default-off
+18-USDC rehearsal feature is not selected. No real network call, signing key,
+faucet claim or transaction broadcast is involved. The SDK uses synthetic
+addresses, a token double at the Testnet USDC identity and mock authorization.
+Any enrolled slot 1 is explicitly seeded with two prior completions; the vacant
+slot-1 case creates no member for that position. The initial pool top-up
+of 10,000 mock USDC is a fixture choice, not an activation requirement.
+
+Output is created in a new directory under `target/local-lifecycle-audit/`;
+`latest.json` identifies the newest successful run and its ZIP/manifest hashes.
+Open the run's `README.md` for all scenarios, then its `scenarios/*.md` details.
+Each scenario also has full-address member/activity CSVs, original JSONL and a
+hash-chained JSONL stream containing receipts, actual protocol events, observed
+mock auth trees, all actor balances and all reserve buckets after every action.
+Mock token movements are reconstructed independently from observed balances.
+
+The report verifies supply conservation, exact fee/reward allocation, deadline
+equality, payout recipients/dates, retry equality/no second transfer, retained
+capacity, member completion and final cleared liabilities. The normal fixture
+clock changes timestamps only; fixed ledger sequence does not model archival
+or TTL aging. Vacancy/default cases additionally record immutable default
+snapshots, per-period pool coverage, full group readiness, refund and loan
+settlements/retries and original obligations at the end. Pool-owned payouts are
+internal recoveries and are counted separately from external member transfers.
+The pre-payout replaced member does not receive completion credit. The
+post-payout member repays principal and charges before completion. Other
+arrears/default/loan/auth fault tests remain in the native suite.
+
+Verify a completed bundle without running contracts again:
+
+```sh
+python3 scripts/local/lifecycle_audit.py verify target/local-lifecycle-audit/RUN_DIRECTORY
+```
+
+For an extracted ZIP, run `python3 tools/scripts/local/lifecycle_audit.py verify .`
+from its directory. Verification uses the bundled schema and helper snapshots.
+The manifest anchors every captured file, including source, standard WASM bytes
+and console output. Captured worktree sources identify the current harness and
+native reference; the supplied prebuilt WASMs retain their original release
+manifest provenance. Hash chains are integrity aids, not signatures or proof of
+an independent audit.
+
+`--mode native` selects the same matrix in native Rust. Use `--suite adverse`
+for just the three new cases or `--suite on-time` for the original 18. The
+three adverse cases use 180 USDC, six months and the February 1, 2028 cohort;
+they do not claim all default combinations across amounts/durations/cohorts.
+For example:
+
+```sh
+python3 scripts/local/lifecycle_audit.py run --mode wasm --suite adverse
+```
+
+`--scenario NAME` is an
+explicit single-case probe; its report declares the reduced coverage. Neither
+mode changes protocol product rules or advances the actual Testnet calendar.

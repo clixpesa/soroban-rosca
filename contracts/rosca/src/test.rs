@@ -69,6 +69,8 @@ pub(crate) struct Fixture {
     pub vault: Address,
     pub loans: Address,
     pub operator: Address,
+    pub assessor: Address,
+    pub guardian: Address,
     pub circle: BytesN<32>,
 }
 
@@ -86,6 +88,14 @@ impl Fixture {
         )
     }
     pub fn new_config(duration: u32, cohort: CalendarDate, wasm: bool) -> Self {
+        Self::new_config_with_payout(duration, cohort, wasm, 180 * UNIT)
+    }
+    pub fn new_config_with_payout(
+        duration: u32,
+        cohort: CalendarDate,
+        wasm: bool,
+        payout_amount: i128,
+    ) -> Self {
         extern crate std;
         let wasm = wasm || std::env::var_os("ROSCA_TEST_RELEASE_WASM").is_some();
         let env = Env::default();
@@ -166,7 +176,7 @@ impl Fixture {
             &circle,
             &CircleRequest {
                 duration_months: duration,
-                payout_amount: 180 * UNIT,
+                payout_amount,
                 cohort,
             },
         );
@@ -178,6 +188,8 @@ impl Fixture {
             vault,
             loans,
             operator,
+            assessor,
+            guardian,
             circle,
         }
     }
@@ -191,7 +203,23 @@ impl Fixture {
         self.join_circle(self.circle.clone(), slot, byte)
     }
     pub fn join_circle(&self, circle_id: BytesN<32>, slot: u32, byte: u8) -> (Address, BytesN<32>) {
+        self.join_observed(circle_id, slot, byte, |_, _, _, _, _| {})
+    }
+    pub fn join_observed(
+        &self,
+        circle_id: BytesN<32>,
+        slot: u32,
+        byte: u8,
+        mut observe: impl FnMut(&str, &Address, &str, Val, Val),
+    ) -> (Address, BytesN<32>) {
         let member = Address::generate(&self.env);
+        observe(
+            "fixture_member_created",
+            &member,
+            "Address",
+            Val::VOID.into(),
+            member.clone().into_val(&self.env),
+        );
         if slot == 1 {
             // This fixture explicitly starts slot 1 with two prior completions.
             self.env.as_contract(&self.contract, || {
@@ -199,9 +227,16 @@ impl Fixture {
                 profile.completed_circles = 2;
                 enrollment::save_profile(&self.env, &profile).unwrap();
             });
+            observe(
+                "fixture_prior_completions",
+                &member,
+                "u32",
+                Val::VOID.into(),
+                2u32.into_val(&self.env),
+            );
         }
         let now = self.env.ledger().timestamp();
-        self.client().submit_assessment(&AssessmentRequest {
+        let request = AssessmentRequest {
             member: member.clone(),
             version: 1,
             monthly_capacity: 10_000 * UNIT,
@@ -211,17 +246,37 @@ impl Fixture {
             audit_reference: None,
             issued_at: now,
             expires_at: now + 90 * 86_400,
-        });
+        };
+        let assessment = self.client().submit_assessment(&request);
+        observe(
+            "submit_assessment",
+            &self.assessor,
+            "AssessmentRecord",
+            request.into_val(&self.env),
+            assessment.into_val(&self.env),
+        );
         TestTokenClient::new(&self.env, &self.token).mint(&member, &(1_000_000 * UNIT));
+        observe(
+            "fixture_mint",
+            &member,
+            "()",
+            (member.clone(), 1_000_000 * UNIT).into_val(&self.env),
+            Val::VOID.into(),
+        );
         let id = self.id(byte);
-        self.client().join(
-            &id,
-            &JoinRequest {
-                circle_id,
-                member: member.clone(),
-                slot,
-                accept_binding: false,
-            },
+        let request = JoinRequest {
+            circle_id,
+            member: member.clone(),
+            slot,
+            accept_binding: false,
+        };
+        let enrollment = self.client().join(&id, &request);
+        observe(
+            "join",
+            &member,
+            "Enrollment",
+            (id.clone(), request).into_val(&self.env),
+            enrollment.into_val(&self.env),
         );
         (member, id)
     }

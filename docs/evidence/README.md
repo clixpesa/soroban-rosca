@@ -56,3 +56,7 @@ Keep capability and acceptance evidence separate from sensitive operational logs
 - [0037: Testnet faucet rehearsal and account preparation](0037-testnet-faucet-rehearsal.md)
 
 - [0038: Isolated $18 Testnet immediate checks and final reconciliation](0038-isolated-testnet-rehearsal.md)
+
+- [0039: Standard-amount local full-lifecycle audit](0039-local-lifecycle-audit.md)
+
+- [0040: Full-circle vacancy and default audit scenarios](0040-vacancy-default-lifecycle-audits.md)
