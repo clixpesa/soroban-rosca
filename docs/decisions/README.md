@@ -77,3 +77,5 @@ Record implementation decisions, not secrets or an invented history of user appr
 - [0042: Full-circle vacancy and default audit scenarios](0042-vacancy-default-lifecycle-audits.md)
 
 - [0043: Remove unused internal helpers without changing protocol behavior](0043-unused-code-cleanup.md)
+
+- [0044: Add a source-linked protocol whitepaper](0044-protocol-whitepaper.md)

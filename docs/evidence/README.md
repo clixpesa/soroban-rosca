@@ -62,3 +62,5 @@ Keep capability and acceptance evidence separate from sensitive operational logs
 - [0040: Full-circle vacancy and default audit scenarios](0040-vacancy-default-lifecycle-audits.md)
 
 - [0041: Unused-code cleanup and regression checks](0041-unused-code-cleanup.md)
+
+- [0042: Protocol whitepaper sources and document production](0042-protocol-whitepaper.md)

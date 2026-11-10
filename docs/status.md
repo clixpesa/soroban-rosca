@@ -58,6 +58,30 @@ refund settled once; the post-payout member repaid 120-USDC principal and
 advance/fee-receivable balances and the managed loan cleared. See
 [follow-up evidence](evidence/0040-vacancy-default-lifecycle-audits.md).
 
+## Protocol whitepaper — 2026-11-10
+
+Added [Onchain RoSCA/VSLAs](ONCHAIN_ROSCA_VSLAS_WHITEPAPER.md), with
+[PDF](ONCHAIN_ROSCA_VSLAS_WHITEPAPER.pdf) and
+[HTML](ONCHAIN_ROSCA_VSLAS_WHITEPAPER.html) reading editions. The paper uses
+an academic two-column presentation informed by the Uniswap v4 paper and cites
+primary savings-group research, CARE/VSL Associates methodology, official
+Stellar/Circle documentation, and repository decisions/evidence.
+
+It consolidates the confirmed economics, calendar/capacity rules, three-contract
+architecture, funding groups, arrears, defaults, refunds, loans, roles and risks.
+It distinguishes the rotating product from conventional VSLA share-out and
+social-fund features, and separates local execution evidence from the isolated
+public-Testnet rehearsal and its future real-date milestones. The protocol plan
+remains the governing specification; no product rule or contract changed.
+
+The 11-page reading edition was rendered locally and inspected for text
+preservation and layout. No contract tests, builds, simulations or network
+transactions were performed for this documentation task. Regeneration is
+documented in [the presentation notes](whitepaper/README.md).
+
+Records: [decision 0044](decisions/0044-protocol-whitepaper.md),
+[evidence 0042](evidence/0042-protocol-whitepaper.md).
+
 ## Unused-code cleanup — 2026-11-10
 
 Reviewed the three contracts, Rust test helpers and operational/local scripts

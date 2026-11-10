@@ -1,0 +1,1351 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Onchain RoSCA/VSLAs</title>
+<meta name="description" content="Technical protocol whitepaper. Generated from the accompanying authoritative Markdown source.">
+<style>
+/* Academic two-column presentation inspired by the Uniswap v4 paper.
+   This stylesheet is embedded in the generated HTML; no remote fonts/assets. */
+:root { color-scheme: light; font-size: 10pt; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9e9e9; color: #111; font-family: "DejaVu Serif", Georgia, serif; }
+.reader-note { max-width: 8.5in; margin: 16px auto; font: 12px/1.5 "DejaVu Sans", sans-serif; }
+.paper-page { width: 8.5in; height: 11in; margin: 16px auto; padding: .53in .58in .38in; background: white; display: flex; flex-direction: column; box-shadow: 0 2px 10px #0002; overflow: hidden; }
+.masthead { flex: 0 0 auto; padding: 0 0 .18in; text-align: center; }
+.masthead h1 { font-size: 23pt; line-height: 1.12; margin: 0 0 .10in; font-weight: 700; letter-spacing: -.45px; }
+.masthead p { font-size: 8.5pt; line-height: 1.45; text-align: center; margin: 0 0 .035in; }
+.masthead strong { font-weight: 400; }
+.running-header { display: flex; justify-content: space-between; flex: 0 0 auto; height: .24in; font-size: 7.2pt; font-style: italic; }
+.paper-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .25in; flex: 1 1 0; min-height: 0; }
+.paper-column { min-width: 0; height: 100%; overflow: hidden; }
+.paper-footer { flex: 0 0 auto; text-align: center; height: .22in; padding-top: .07in; font-size: 8pt; }
+h2, h3, h4 { text-align: left; break-after: avoid; }
+h2 { font-size: 10.4pt; line-height: 1.23; text-transform: uppercase; margin: .12in 0 .06in; font-weight: 700; letter-spacing: .1px; }
+h3 { font-size: 9.7pt; line-height: 1.23; margin: .10in 0 .05in; font-weight: 700; }
+h4 { font-size: 9.1pt; line-height: 1.23; margin: .08in 0 .04in; font-style: italic; }
+.paper-column > :first-child { margin-top: 0; }
+p, li { font-size: 8.8pt; line-height: 1.4; text-align: justify; hyphens: auto; overflow-wrap: break-word; }
+p { margin: 0 0 .065in; }
+a { color: #111; text-decoration: none; overflow-wrap: anywhere; }
+a:hover { text-decoration: underline; }
+strong { font-weight: 700; }
+em { font-style: italic; }
+ul, ol { padding-left: 1.25em; margin: .035in 0 .075in; }
+li { margin-bottom: .035in; }
+li p { margin-bottom: .035in; }
+blockquote { margin: .06in 0; padding-left: .10in; border-left: 1px solid #aaa; }
+blockquote p { font-size: 8.1pt; }
+table { border-collapse: collapse; width: 100%; margin: .08in 0 .10in; table-layout: auto; }
+th, td { border-bottom: .5px solid #bbb; padding: 3px 3px; font-size: 7.5pt; line-height: 1.3; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+th { border-top: 1px solid #222; border-bottom: 1px solid #555; font-weight: 700; }
+th:first-child, td:first-child { min-width: 58px; }
+table tbody tr:last-child td { border-bottom: 1px solid #222; }
+code { font-family: "DejaVu Sans Mono", monospace; font-size: .86em; overflow-wrap: anywhere; }
+pre { margin: .065in 0 .08in; padding: .045in .055in; background: #f5f5f5; font-size: 7.9pt; line-height: 1.42; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre code { font-size: inherit; white-space: pre-wrap; }
+figure { margin: .08in 0 .11in; break-inside: avoid; }
+figure img { display: block; width: 100%; height: auto; max-height: 3.1in; object-fit: contain; }
+figcaption { font-size: 7.7pt; line-height: 1.35; margin-top: .045in; text-align: left; font-weight: 600; }
+hr { border: 0; border-top: .5px solid #aaa; margin: .08in 0; }
+#source { display: none; }
+@page { size: Letter; margin: 0; }
+@media print {
+  body { background: white; }
+  .reader-note { display: none; }
+  .paper-page { margin: 0; box-shadow: none; break-after: page; }
+  .paper-page:last-child { break-after: auto; }
+}
+@media screen and (max-width: 840px) {
+  .reader-note { padding: 0 12px; }
+  .paper-page { margin-left: 8px; margin-right: 8px; }
+}
+
+</style></head><body>
+<div class="reader-note">Generated from <a href="ONCHAIN_ROSCA_VSLAS_WHITEPAPER.md">ONCHAIN_ROSCA_VSLAS_WHITEPAPER.md</a>. The Markdown source is authoritative. Print at 100% scale on US Letter.</div>
+<main id="source">
+<h1>Onchain RoSCA/VSLAs</h1>
+<p><strong>A rotating savings and credit protocol on Stellar</strong><br />
+RoSCA Protocol Project · Technical whitepaper · Version 1.0<br />
+November 10, 2026</p>
+<h2>ABSTRACT</h2>
+<p>Onchain RoSCA/VSLAs specifies a USDC-denominated rotating savings and credit
+protocol implemented with Stellar smart contracts. Members select payout
+positions in six-, ten-, or twelve-month circles and commit to immutable,
+position-dependent contribution schedules. Earlier positions pay service fees;
+later positions receive discounts funded by a contingency pool. Minimal
+assessor-authorized claims constrain combined monthly commitments without
+publishing the financial documents used for assessment. Three immutable
+contracts separate circle policy, controlled USDC custody, and loan accounting.
+Shared-deadline funding groups prevent selective settlement while a group's
+liabilities remain underfunded. Deterministic rules govern partial payments,
+arrears, default refunds, and noncompounding loan interest. The design makes
+obligations and cash movements auditable while retaining explicit dependencies
+on assessment quality, transaction submission, and actual pool liquidity.
+This paper describes the confirmed specification and identifies the limits of
+local and public-Testnet evidence as of its publication date. Conventional VSLA
+share purchasing and proportional end-cycle share-out are outside the current
+product.</p>
+<h2>1 INTRODUCTION</h2>
+<p>A rotating savings and credit association (RoSCA) turns repeated contributions
+into a sequence of lump-sum payments. Its allocation rule determines who
+receives liquidity early and who waits. Economic and algorithmic research
+examines this timing problem, including the incentives created when members
+have already received their payout. Those results depend on their models;
+they do not establish the safety or welfare effects of this implementation.
+<a href="https://www.jstor.org/stable/2117579">[1]</a>
+<a href="https://arxiv.org/abs/2203.12486">[2]</a></p>
+<p>This protocol uses member-selected positions and a published pricing schedule.
+Members pay in Circle-issued native USDC on Stellar, with one scheduled payout
+per round. The contingency pool funds promised discounts, permitted vacant
+positions, and missed contribution funding when cash is available. It records
+those uses separately from service-fee income and member debt.
+<a href="https://www.circle.com/multi-chain-usdc/stellar">[7]</a>
+<a href="ROSCA_PROTOCOL_PLAN.md">[11]</a></p>
+<p>The protocol's principal design choices are:</p>
+<ul>
+<li><strong>Immutable circle economics.</strong> Duration, payout, positions, contribution
+components, and calendar dates are fixed for each recorded circle.</li>
+<li><strong>Capacity across commitments.</strong> Enrollment reserves a member's entire
+scheduled contribution calendar, including fees and discounts, against one
+assessed monthly capacity.</li>
+<li><strong>Separated custody and debt.</strong> The core coordinates financial policy, the
+reserve holds controlled USDC, and the loan manager calculates debt without
+holding tokens.</li>
+<li><strong>Complete-group funding.</strong> Payouts and assigned default refunds wait until
+their entire funding group is backed; operational delays preserve liabilities
+and original financial clocks.</li>
+<li><strong>Deterministic default accounting.</strong> Actual member cash, principal, service
+fees, discounts, advances, refunds, penalties, and interest retain distinct
+identities through payment and recovery.</li>
+</ul>
+<p>The objective is verifiable coordination of a savings-and-credit arrangement.
+An onchain obligation does not ensure that a member will pay, that an assessor
+will make a sound judgment, or that a top-up will arrive. No protocol rule
+converts an unpaid receivable into spendable USDC.</p>
+<h3>1.1 Relationship to VSLAs</h3>
+<p>Village Savings and Loan Associations commonly accumulate savings through
+share purchases, lend from those accumulated funds, and distribute savings and
+earnings proportionally at cycle end. CARE's methodology also distinguishes a
+separate social fund for emergencies from the savings-and-loan fund. Rotating
+and accumulating associations therefore require different accounting and
+allocation rules. <a href="https://www.care.org/resources/vsla-training-manual/">[3]</a>
+<a href="https://www.care.org/our-work/economic-growth/savings-groups/vsla-101/">[4]</a>
+<a href="https://www.vsla.net/the-vsla-methodology/">[5]</a>
+<a href="https://www.sciencedirect.com/science/article/abs/pii/0305750X9400141K">[6]</a></p>
+<p>The title recognizes this broader savings-group context. The present release
+implements fixed rotating payouts with contingency support and conversion of
+unresolved obligations. It does not implement variable savings shares,
+proportional annual share-out, independently requested productive loans,
+member-voted emergency grants, or a member-voting constitution. Its contingency
+pool is not an implementation of a conventional VSLA social fund. These
+distinctions prevent a familiar savings-group name from implying financial or
+governance features absent from the specification.</p>
+<h3>1.2 Scope and source hierarchy</h3>
+<p>The repository's <a href="ROSCA_PROTOCOL_PLAN.md">protocol plan</a> is the governing product
+specification. Its <a href="decisions/README.md">decision records</a> explain confirmed
+choices; <a href="status.md">status</a> and <a href="evidence/README.md">evidence</a> establish what has
+actually been implemented or exercised. Older phase descriptions are historical.
+This paper consolidates those sources without changing product rules. External
+research supplies background, and Stellar documentation explains platform
+mechanisms. Neither substitutes for the project's financial specification.
+<a href="ROSCA_PROTOCOL_PLAN.md">[11]</a> <a href="status.md">[12]</a></p>
+<p>The paper follows the academic presentation of the Uniswap v4 whitepaper:
+an abstract, numbered technical sections, explicit mechanisms, figures, and
+numbered references. Its protocol content and illustrations are original to
+this project; the format reference implies no affiliation or endorsement.
+<a href="https://app.uniswap.org/whitepaper-v4.pdf">[10]</a></p>
+<h2>2 CIRCLE MODEL AND ECONOMICS</h2>
+<h3>2.1 Circle parameters</h3>
+<p>A circle has a duration <em>n</em>, <em>n</em> payout positions, and <em>n</em> monthly rounds. Each
+position receives the same fixed payout <em>P</em>, subject to its entitlement and the
+funding rules. Supported durations are six, ten, and twelve months. Vacancies
+and defaults do not shrink the circle or reprice other members' schedules.
+<a href="ROSCA_PROTOCOL_PLAN.md">[11]</a></p>
+<table>
+<thead>
+<tr>
+<th style="text-align:right">Duration</th>
+<th style="text-align:right">Positions</th>
+<th style="text-align:right">Payout rounds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right">6 months</td>
+<td style="text-align:right">6</td>
+<td style="text-align:right">6</td>
+</tr>
+<tr>
+<td style="text-align:right">10 months</td>
+<td style="text-align:right">10</td>
+<td style="text-align:right">10</td>
+</tr>
+<tr>
+<td style="text-align:right">12 months</td>
+<td style="text-align:right">12</td>
+<td style="text-align:right">12</td>
+</tr>
+</tbody>
+</table>
+<p>Standard payout amounts are multiples of 60 USDC from 180 through 24,000 USDC,
+inclusive: 398 choices. The intended opening catalog contains nine
+configurations: 180, 240, and 300 USDC for each duration. These are product
+templates, not a claim that nine ordinary circles are currently live.
+The operator may create additional circles and demand-driven successors;
+different circle identities may share an amount, duration, and cohort.
+An identical creation retry returns the original record, while conflicting
+reuse of its request identity fails. Terms are stored immutably at creation.</p>
+<h3>2.2 Position pricing</h3>
+<p>Let <em>r</em> be the position's signed, full-circle rate. Positive rates are service
+fees; negative rates are pool-funded discounts. The rates apply to the payout
+amount over the whole circle, rather than being charged afresh each month.
+<a href="ROSCA_PROTOCOL_PLAN.md">[11]</a></p>
+<table>
+<thead>
+<tr>
+<th style="text-align:right">Position</th>
+<th style="text-align:right">6 months</th>
+<th style="text-align:right">10 months</th>
+<th style="text-align:right">12 months</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right">1</td>
+<td style="text-align:right">14%</td>
+<td style="text-align:right">15%</td>
+<td style="text-align:right">16%</td>
+</tr>
+<tr>
+<td style="text-align:right">2</td>
+<td style="text-align:right">10%</td>
+<td style="text-align:right">12%</td>
+<td style="text-align:right">14%</td>
+</tr>
+<tr>
+<td style="text-align:right">3</td>
+<td style="text-align:right">7%</td>
+<td style="text-align:right">9%</td>
+<td style="text-align:right">11%</td>
+</tr>
+<tr>
+<td style="text-align:right">4</td>
+<td style="text-align:right">0%</td>
+<td style="text-align:right">6%</td>
+<td style="text-align:right">7%</td>
+</tr>
+<tr>
+<td style="text-align:right">5</td>
+<td style="text-align:right">−2%</td>
+<td style="text-align:right">3%</td>
+<td style="text-align:right">4%</td>
+</tr>
+<tr>
+<td style="text-align:right">6</td>
+<td style="text-align:right">−4%</td>
+<td style="text-align:right">0%</td>
+<td style="text-align:right">1%</td>
+</tr>
+<tr>
+<td style="text-align:right">7</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">0%</td>
+<td style="text-align:right">0%</td>
+</tr>
+<tr>
+<td style="text-align:right">8</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">−2%</td>
+<td style="text-align:right">0%</td>
+</tr>
+<tr>
+<td style="text-align:right">9</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">−4%</td>
+<td style="text-align:right">−2%</td>
+</tr>
+<tr>
+<td style="text-align:right">10</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">−6%</td>
+<td style="text-align:right">−4%</td>
+</tr>
+<tr>
+<td style="text-align:right">11</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">−6%</td>
+</tr>
+<tr>
+<td style="text-align:right">12</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">−8%</td>
+</tr>
+</tbody>
+</table>
+<p>In exact arithmetic, the full-circle components are:</p>
+<pre><code class="language-text">Base payout funding:             B = P
+Service fee:                    F = P × max(r, 0)
+Promised discount:              W = P × max(−r, 0)
+Member's scheduled cash:        M = B + F − W        (1)
+</code></pre>
+<p>Each component is allocated independently across the contribution periods.
+The member's contribution-principal component is <em>B − W</em>; fees do not reduce
+that principal. A discount reduces the member's pay-in and is supplied by the
+pool toward payout funding. It is not an additional token payment to the member
+and never becomes borrower principal.</p>
+<p>With every position occupied and every scheduled amount collected, aggregate
+fees less discounts equal 25% of one payout for a six-month circle and 33% for
+the ten- and twelve-month circles. These are schedule identities before
+defaults, pool funding, and operating costs. They are neither member investment
+yields nor predictions of pool profit.</p>
+<h3>2.3 Atomic-unit allocation</h3>
+<p>One USDC is represented by 10,000,000 atomic units. Amounts use integer
+arithmetic without floating point or cents-only rounding. For a nonnegative
+component total <em>X</em> allocated across <em>n</em> periods, period <em>i</em>, counted from one,
+receives:</p>
+<pre><code class="language-text">q = floor(X / n);  s = X mod n
+allocation(i) = q + 1 if i ≤ s, otherwise q          (2)
+</code></pre>
+<p>Apply this to base, service-fee, and discount totals separately, then calculate
+each installment as allocated base plus fee minus discount. This gives
+deterministic earliest-period remainders and exact component reconciliation.
+The current standard payout grid and rates divide evenly, but the rule remains
+explicit. Charge accrual uses cumulative fractional carry, described in
+Section 7, rather than discarding a fraction on every call.
+<a href="decisions/0021-payment-allocation-charge-boundaries.md">[13]</a></p>
+<h3>2.4 Worked six-month schedule</h3>
+<p>For a 180-USDC circle, the base installment is 30 USDC. The following amounts
+assume ordinary on-time participation and preserve all published rates:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:right">Position</th>
+<th style="text-align:right">Full-circle member cash</th>
+<th style="text-align:right">Each installment</th>
+<th style="text-align:right">Pool discount per period</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right">1</td>
+<td style="text-align:right">205.20</td>
+<td style="text-align:right">34.20</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td style="text-align:right">2</td>
+<td style="text-align:right">198.00</td>
+<td style="text-align:right">33.00</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td style="text-align:right">3</td>
+<td style="text-align:right">192.60</td>
+<td style="text-align:right">32.10</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td style="text-align:right">4</td>
+<td style="text-align:right">180.00</td>
+<td style="text-align:right">30.00</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td style="text-align:right">5</td>
+<td style="text-align:right">176.40</td>
+<td style="text-align:right">29.40</td>
+<td style="text-align:right">0.60</td>
+</tr>
+<tr>
+<td style="text-align:right">6</td>
+<td style="text-align:right">172.80</td>
+<td style="text-align:right">28.80</td>
+<td style="text-align:right">1.20</td>
+</tr>
+</tbody>
+</table>
+<p>Position 1's 34.20 installment consists of 30 contribution principal and 4.20
+service fee. Position 6 contributes 28.80, with the pool supplying 1.20 toward
+that period's 30 of base payout funding. Across all six positions, scheduled
+cash totals 1,125 USDC for 1,080 USDC of payouts. The 45-USDC difference matches
+25% of the 180-USDC payout, subject to the full-collection assumptions above.</p>
+<h2>3 CALENDAR, ENROLLMENT, AND CAPACITY</h2>
+<h3>3.1 Explicit UTC schedules</h3>
+<p>Circles use cohorts on the 1st or 15th. Opening occurs one calendar month before
+the cohort, preserving its day. Every named date is at 00:00 UTC, equivalent
+to 03:00 in Africa/Nairobi. Recurring dates are stored explicitly as Unix-second
+timestamps alongside their nominal year and month.
+<a href="ROSCA_PROTOCOL_PLAN.md">[11]</a></p>
+<table>
+<thead>
+<tr>
+<th>Cohort</th>
+<th>Join cutoff</th>
+<th>First payout</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1st</td>
+<td>15th of start month</td>
+<td>30th of start month</td>
+</tr>
+<tr>
+<td>15th</td>
+<td>1st of next month</td>
+<td>15th of next month</td>
+</tr>
+</tbody>
+</table>
+<p>Each contribution deadline is exactly 172,800 seconds before its payout.
+The 1st cohort continues to pay on the 30th in 31-day months. A nominal February
+30th becomes March 1, with a deadline of February 27 ordinarily or February 28
+in a leap year. The following nominal March round pays March 30. February's
+capacity reservation remains in February despite the actual March 1 payout.
+The <a href="calendar/2027.md">2027 calendar</a> provides concrete examples.</p>
+<p>For example, a November 1, 2026 circle opens October 1, closes joining
+November 15, has its first contribution deadline November 28, and first payout
+November 30. A November 15 circle opens October 15, closes joining December 1,
+and has its first deadline December 13 and payout December 15.</p>
+<h3>3.2 Boundary rules and exits</h3>
+<p>Joining is permitted from opening inclusive until cutoff exclusive. Contributions
+may begin at the cohort timestamp inclusive, including the overlap with open
+enrollment. A contribution at its deadline is on time; a miss exists strictly
+afterward. A voluntary enrollment exit is allowed through <code>cutoff − 172800</code>
+inclusive. Joining after that exit deadline but before cutoff is binding, and
+the member must be told so before authorization.
+<a href="ROSCA_PROTOCOL_PLAN.md">[11]</a></p>
+<p>Allowed exits and mandatory cancellation refund actual refundable member-paid
+cash, including collected installment service fees. Discounts, advances, and
+other pool-funded amounts are excluded. These enrollment refunds remain fully
+backed and protected; they are not the reserve-dependent default refunds
+described in Section 8. Settlement is member-authorized to the recorded
+recipient, with persistent receipts that survive position reuse and prevent
+duplicate payment. Allowed exits and cancellation release their corresponding
+capacity reservations without deleting history.</p>
+<h3>3.3 Minimum enrollment and pool-owned positions</h3>
+<p>At cutoff, evaluate actual enrolled members before assigning vacancies to the
+pool. Zero, one, or two empty positions permit activation. Three or more require
+cancellation, with no operator override. An enrolled member or the operator may
+finalize that cancellation. Delayed processing cannot allow a failed circle to
+activate, accept further contributions, or pay out. This cutoff threshold does
+not apply to later defaults.
+<a href="ROSCA_PROTOCOL_PLAN.md">[11]</a></p>
+<p>The operator may finalize an eligible circle at or after cutoff without a
+reserve buffer or full-lifetime prefunding. The activation snapshot fixes its
+members and pool-owned vacancies. A vacancy retains the original position and
+rounds: the pool supplies its base contributions and receives its payout as an
+internal pool recovery. There is no fictional member, borrower, service-fee
+self-payment, or completion credit. Promised discounts to actual members remain
+separate funding requirements. Activation establishes the roster; it does not
+establish cash readiness for any payout.</p>
+<h3>3.4 Minimal assessment claims</h3>
+<p>An authorized assessor reviews bank and/or mobile-money information offchain
+and submits a compact claim onchain through native account authorization.
+This release does not require members to carry portable signed certificates.
+The claim records eligibility, sustainable total monthly contribution capacity,
+issuance and expiry, policy/version identity, issuer provenance, and limited
+audit metadata. Raw statements, identity documents, transaction histories, and
+detailed assessment reasons are excluded.
+<a href="ROSCA_PROTOCOL_PLAN.md">[11]</a></p>
+<p>Assessments permit new joins for at most 90 days from issuance and require a
+new authorized assessment to renew. Expiry blocks new enrollment without
+changing existing commitments. An assessor's removal prevents further issuance
+but preserves claims issued while authorized until expiry unless individually
+revoked. The administrator, or the issuing assessor while still authorized,
+may revoke an individual assessment. A replacement permanently supersedes the
+previous current version; expiration or revocation never falls back to an
+older claim.</p>
+<p>Public eligibility and capacity claims still reveal financial information
+linked to an account. Minimizing their fields reduces disclosure; it does not
+make the arrangement confidential or anonymous.</p>
+<h3>3.5 Combined nominal-month capacity</h3>
+<p>Let <em>C</em> be the current assessed monthly contribution capacity. For each
+remaining nominal month <em>m</em>, let <em>R(m)</em> be existing reservations and <em>A(m)</em>
+the proposed enrollment's scheduled member cash. Admission requires:</p>
+<pre><code class="language-text">R(m) + A(m) ≤ C  for every affected month m          (3)
+</code></pre>
+<p>A join also fails if existing reservations already exceed <em>C</em> in any remaining
+scheduled month, even outside the proposed circle's months. Arrears block new
+joins as well. Admission also requires a current eligible, unrevoked assessment,
+an available position, no second active position in the same circle, no guardian
+enrollment pause, and no disqualifying unresolved managed debt. Reserve the
+complete calendar on joining, including service fees
+and discounts. Paying early does not release that month's reserved capacity
+or move the obligation to the payment month. Elapsed nominal-month totals may
+be pruned; unpaid obligations remain independently enforceable.
+<a href="ROSCA_PROTOCOL_PLAN.md">[11]</a></p>
+<p>For example, a 60-USDC monthly capacity cannot support overlapping schedules
+of 40 and 30 USDC. Paying the 40 early does not make room for the 30 in the same
+scheduled month. Assessors set capacity rather than separate payout caps by
+duration; affordability is derived from the proposed position's actual schedule.
+Existing obligations remain payable after reassessment. Position 1 additionally
+requires two fully paid circles; position 2 has no completion-count restriction.
+Late payment does not prevent eventual completion if all required obligations
+are cleared, although subsequent assessment may reduce capacity.</p>
+<h2>4 THREE-CONTRACT ARCHITECTURE</h2>
+<h3>4.1 Responsibilities and trust boundaries</h3>
+<p>The fresh-deployment architecture consists of three immutable contracts bound
+to one another at construction. It separates financial responsibilities while
+keeping original obligations and cash reconciliation under the core's policy.
+<a href="decisions/0037-loan-manager-contract.md">[15]</a></p>
+<table>
+<thead>
+<tr>
+<th>Contract</th>
+<th>Responsibility</th>
+<th>Authority boundary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rosca</code></td>
+<td>Circles, roles, assessments, obligations, groups, default snapshots</td>
+<td>Authorizes member and operational actions</td>
+</tr>
+<tr>
+<td><code>reserve</code></td>
+<td>All controlled USDC custody and cash-ledger commits</td>
+<td>Accepts financial instructions only from its bound core</td>
+</tr>
+<tr>
+<td><code>loans</code></td>
+<td>Canonical loans, interest, debt indexes, repayment allocations</td>
+<td>Only bound core may originate, process, or repay</td>
+</tr>
+</tbody>
+</table>
+<figure><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NjAiIGhlaWdodD0iNDM4IiB2aWV3Qm94PSIwIDAgNjYwIDQzOCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2MiPgogIDx0aXRsZSBpZD0idGl0bGUiPlRocmVlLWNvbnRyYWN0IHByb3RvY29sIGFyY2hpdGVjdHVyZTwvdGl0bGU+CiAgPGRlc2MgaWQ9ImRlc2MiPk1lbWJlcnMgYW5kIGF1dGhvcml6ZWQgcm9sZXMgZW50ZXIgdGhyb3VnaCBjb3JlLiBPbmx5IGNvcmUgYXV0aG9yaXplcyByZXNlcnZlIGFuZCBsb2FuIGZpbmFuY2lhbCBtdXRhdGlvbnMuIFJlc2VydmUgY29udHJvbHMgVVNEQyB0cmFuc2ZlcnMuIExvYW5zIGhhcyBubyB0b2tlbiBjdXN0b2R5IG9yIGNhbGxiYWNrcy48L2Rlc2M+CiAgPGRlZnM+CiAgICA8bWFya2VyIGlkPSJhcnJvdyIgbWFya2VyV2lkdGg9IjciIG1hcmtlckhlaWdodD0iNyIgcmVmWD0iNiIgcmVmWT0iMy41IiBvcmllbnQ9ImF1dG8iPjxwYXRoIGQ9Ik0wIDAgTDcgMy41IEwwIDcgWiIgZmlsbD0iIzIyMiIvPjwvbWFya2VyPgogICAgPHN0eWxlPnRleHR7Zm9udC1mYW1pbHk6RGVqYVZ1IFNhbnMsQXJpYWwsc2Fucy1zZXJpZjtmaWxsOiMxMTF9LmxhYmVse2ZvbnQtc2l6ZToyMHB4O2ZvbnQtd2VpZ2h0OjcwMH0uZGV0YWlse2ZvbnQtc2l6ZToxN3B4fS5ub3Rle2ZvbnQtc2l6ZToxNXB4fS5ib3h7ZmlsbDojZmZmO3N0cm9rZTojMjIyO3N0cm9rZS13aWR0aDoxLjd9LmxpbmV7c3Ryb2tlOiMyMjI7c3Ryb2tlLXdpZHRoOjEuNztmaWxsOm5vbmU7bWFya2VyLWVuZDp1cmwoI2Fycm93KX08L3N0eWxlPgogIDwvZGVmcz4KICA8dGV4dCB4PSIzMzAiIHk9IjI0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBjbGFzcz0iZGV0YWlsIj5NZW1iZXJzIMK3IGFkbWluaXN0cmF0b3IgLyBvcGVyYXRvciDCtyBhc3Nlc3NvciDCtyBndWFyZGlhbjwvdGV4dD4KICA8cGF0aCBkPSJNMzMwIDM2IFY2NiIgY2xhc3M9ImxpbmUiLz4KICA8cmVjdCB4PSIxMjUiIHk9IjcwIiB3aWR0aD0iNDEwIiBoZWlnaHQ9IjEwMiIgcng9IjUiIGNsYXNzPSJib3giLz4KICA8dGV4dCB4PSIzMzAiIHk9Ijk2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBjbGFzcz0ibGFiZWwiPkNPUkUgwrcgY29udHJhY3RzL3Jvc2NhPC90ZXh0PgogIDx0ZXh0IHg9IjMzMCIgeT0iMTIwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBjbGFzcz0iZGV0YWlsIj5DaXJjbGUgcG9saWN5IGFuZCBhdXRob3JpemF0aW9uPC90ZXh0PgogIDx0ZXh0IHg9IjMzMCIgeT0iMTQzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBjbGFzcz0iZGV0YWlsIj5PcmlnaW5hbCBjb250cmlidXRpb24gb2JsaWdhdGlvbnM8L3RleHQ+CiAgPHBhdGggZD0iTTI0NSAxNzIgVjIwMSBIMTU4IFYyMzEiIGNsYXNzPSJsaW5lIi8+CiAgPHBhdGggZD0iTTQxNSAxNzIgVjIwMSBINTAxIFYyMzEiIGNsYXNzPSJsaW5lIi8+CiAgPHRleHQgeD0iMzMwIiB5PSIyMjEiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGNsYXNzPSJub3RlIj5jb3JlLW9ubHkgZmluYW5jaWFsIGluc3RydWN0aW9uczwvdGV4dD4KICA8cmVjdCB4PSIxNiIgeT0iMjM1IiB3aWR0aD0iMjg1IiBoZWlnaHQ9IjEwOCIgcng9IjUiIGNsYXNzPSJib3giLz4KICA8dGV4dCB4PSIxNTgiIHk9IjI2MiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgY2xhc3M9ImxhYmVsIj5SRVNFUlZFPC90ZXh0PgogIDx0ZXh0IHg9IjE1OCIgeT0iMjg3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBjbGFzcz0iZGV0YWlsIj5VU0RDIGN1c3RvZHk8L3RleHQ+CiAgPHRleHQgeD0iMTU4IiB5PSIzMTIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGNsYXNzPSJkZXRhaWwiPkNvbnRyb2xsZWQgbGVkZ2VyIGNvbW1pdHM8L3RleHQ+CiAgPHJlY3QgeD0iMzU5IiB5PSIyMzUiIHdpZHRoPSIyODUiIGhlaWdodD0iMTA4IiByeD0iNSIgY2xhc3M9ImJveCIvPgogIDx0ZXh0IHg9IjUwMSIgeT0iMjYyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBjbGFzcz0ibGFiZWwiPkxPQU5TPC90ZXh0PgogIDx0ZXh0IHg9IjUwMSIgeT0iMjg3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBjbGFzcz0iZGV0YWlsIj5QcmluY2lwYWwgwrcgaW50ZXJlc3QgwrcgYWxsb2NhdGlvbnM8L3RleHQ+CiAgPHRleHQgeD0iNTAxIiB5PSIzMTIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGNsYXNzPSJkZXRhaWwiPk5vIGN1c3RvZHkgb3IgY2FsbGJhY2tzPC90ZXh0PgogIDxwYXRoIGQ9Ik0xNTggMzQzIFYzNzQiIGNsYXNzPSJsaW5lIi8+CiAgPHJlY3QgeD0iMTYiIHk9IjM3OCIgd2lkdGg9IjI4NSIgaGVpZ2h0PSI0MyIgcng9IjUiIGNsYXNzPSJib3giLz4KICA8dGV4dCB4PSIxNTgiIHk9IjQwNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgY2xhc3M9ImRldGFpbCI+VVNEQyB0b2tlbiDihpQgbWVtYmVyIGFjY291bnRzPC90ZXh0PgogIDx0ZXh0IHg9IjUwMSIgeT0iMzg3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBjbGFzcz0ibm90ZSI+SW1tdXRhYmxlIGNvcmUgYmluZGluZ3M8L3RleHQ+CiAgPHRleHQgeD0iNTAxIiB5PSI0MDgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGNsYXNzPSJub3RlIj5ObyByb2xlIHdpdGhkcmF3cyBmcm9tIHJlc2VydmU8L3RleHQ+Cjwvc3ZnPgo=" alt="Figure 1. Core-mediated policy, custody, and loan accounting." /><figcaption>Figure 1: Members and authorized operational roles act through the core.
+The reserve holds controlled USDC. The loan manager holds no tokens and makes
+no callbacks into the core or reserve.</figcaption></figure>
+<p>For a managed repayment, the core authorizes the member and requests a
+deterministic allocation from the loan manager. It applies that result to
+original obligations, distinguishes actual advance recovery from cash needed
+for unfunded original contributions, and instructs the reserve to receive USDC.
+These operations share one atomic invocation: failure must roll back loan state,
+receipts, original postings, and token movement together. Stellar's invocation
+authorization supplies the platform mechanism; the protocol supplies the role,
+binding, amount, and accounting checks.
+<a href="https://docs.rs/soroban-sdk/28.0.0/soroban_sdk/auth/index.html">[8]</a>
+<a href="decisions/0037-loan-manager-contract.md">[15]</a></p>
+<h3>4.2 Asset binding and release identity</h3>
+<p>The initial asset is Circle-issued native USDC on Stellar through the Stellar
+Asset Contract (SAC), which exposes a Stellar asset to smart-contract token
+interfaces. The reviewed configuration binds network passphrase, issuer/asset,
+derived SAC identity, and seven-decimal precision. The compiled release is
+Testnet-only; Mainnet and other networks are rejected. Testnet assets and
+contract identities must never be reused as Mainnet configuration.
+<a href="https://www.circle.com/multi-chain-usdc/stellar">[7]</a>
+<a href="https://developers.stellar.org/docs/tokens/stellar-asset-contract">[9]</a>
+<a href="ROSCA_PROTOCOL_PLAN.md">[11]</a></p>
+<p>Derive the future core identity from the public deployer and reviewed salt.
+Deploy the reserve and loan manager bound to that identity before constructing
+the core against both. Maintain all three WASM hashes, compact ABI/schema
+sidecars, constructor parameters, and network/asset configuration as one release
+inventory. Deployment uses fresh state; no storage migration or upgrade path is
+provided. Source edits after a release do not silently change previously hashed
+or deployed artifacts. <a href="decisions/0037-loan-manager-contract.md">[15]</a></p>
+<p>The contracts directly use pinned <code>soroban-sdk</code> 28.0.0. OpenZeppelin Stellar
+crate options are pinned at workspace level, but the production contract
+manifests do not currently link those modules. This paper therefore makes no
+claim that an OpenZeppelin vault, access-control module, or fee forwarder is
+part of the deployed implementation.</p>
+<h3>4.3 Receipts, bounded work, and storage lifetime</h3>
+<p>Financial retries use persistent request/operation identities. An exact
+authenticated retry returns its recorded result without another transfer;
+conflicting reuse fails. Circle identities, original period attribution,
+recipient identities, group assignments, and loan receipts preserve the meaning
+of the operation beyond its first call.</p>
+<p>Large lifecycle work is bounded and may require several transactions. A partial
+discovery or processing pass cannot waive a final completeness or funding guard.
+Oversized loan allocations fail before cash is received and can be split into
+smaller exact operations without a rounding advantage.
+<a href="decisions/0037-loan-manager-contract.md">[15]</a></p>
+<p>Stellar contract data has a time to live. Persistent and instance entries can
+be archived and require restoration; temporary entries can be permanently
+deleted. The protocol must maintain or restore accounting and receipt state,
+rather than interpret inaccessible history as permission to initialize a fresh
+balance or repeat a payment. Live archival/restoration remains an evidence gap
+for this release. <a href="https://developers.stellar.org/docs/learn/fundamentals/contract-development/storage/state-archival">[16]</a></p>
+<h2>5 CASH ACCOUNTING AND CONTINGENCY FUNDING</h2>
+<h3>5.1 Cash is distinct from receivables</h3>
+<p>The accounting kernel records the following exact cash identity:</p>
+<pre><code class="language-text">Controlled cash = payout cash + pool cash
+                + reward-reserved cash
+                + refund-reserved cash               (4)
+Actual reserve USDC balance ≥ controlled cash
+</code></pre>
+<p>Every bucket is nonnegative. Advance receivables and unpaid service-fee
+receivables are noncash assets; penalties, daily charges, and loan balances are
+tracked separately. Cumulative fee-collection and reward-funding counters are
+historical totals, not additional cash. Unsolicited token transfers are not
+automatically credited to the pool or recognized as revenue. A recorded cash
+backing deficit blocks financial transitions rather than being hidden by a new
+accounting credit. <a href="../contracts/rosca/src/accounting.rs">[17]</a></p>
+<p>Ordinary member principal funds its original payout obligations. Collected
+service fees flow to the pool once their cash is available for that purpose.
+Before enrollment funds become nonrefundable, the entire refundable member
+payment, including fees, remains encumbered. Activation releases only active
+members' escrow; exited or cancelled enrollments retain protected refund cash.
+Pending discounts are recorded without pretending the pool has funded them.
+<a href="ROSCA_PROTOCOL_PLAN.md">[11]</a></p>
+<h3>5.2 Discounts, vacancies, and advances</h3>
+<p>These three pool uses have different economic meanings:</p>
+<ul>
+<li>A <strong>discount subsidy</strong> supplies promised payout funding the member never owes.</li>
+<li>A <strong>pool-owned vacancy</strong> supplies an empty position's base funding and returns
+that position's payout to the pool, without a borrower.</li>
+<li>A <strong>contribution advance</strong> supplies funding for an unpaid member obligation
+and records the actual recoverable amount once.</li>
+</ul>
+<p>For a missed 34.20-USDC installment containing 30 principal and 4.20 fee, a
+30-USDC pool transfer can fund its contribution component. The 4.20 remains
+an unpaid fee receivable; pool coverage does not collect the fee. A later member
+payment recovers the actual advance and settles the retained fee. It cannot
+fund the same payout twice. A discounted installment's subsidy remains outside
+the member's debt and refund credit.
+<a href="ROSCA_PROTOCOL_PLAN.md">[11]</a></p>
+<h3>5.3 Aggregate deadline funding groups</h3>
+<p>Circles sharing a contribution deadline enter an aggregate funding process.
+After the deadline, processing determines required payout cash, unpaid member
+funding, discounts, vacancies, and assigned matured default refunds. It counts
+each requirement once and deducts only cash genuinely available for that group.
+Protected enrollment refunds, unrelated commitments, and receivables cannot
+fill the gap. Processing emits the aggregate shortfall so offchain monitoring
+can request a top-up. <a href="decisions/0021-payment-allocation-charge-boundaries.md">[13]</a></p>
+<p>A group must finish discovery and become fully funded before outgoing
+settlement. Every payout and queued default refund assigned to it ranks equally
+under this guard. Equal ranking means an underfunded group cannot selectively
+pay a preferred circle or claimant; it does not require all transfers to fit
+inside one transaction. Bounded settlements must preserve the backing of
+remaining group liabilities.</p>
+<p>The 48 hours between deadline and payout is an operational funding window,
+not guaranteed liquidity. If funding is insufficient at payout time, retain
+liabilities, emit an overdue alert, and allow an authorized retry once funded.
+Keep original nominal payout dates alongside actual settlement times.
+Neither activation nor administrator intervention permits a reduced payout,
+an underfunded settlement, or use of protected enrollment refund cash.</p>
+<h3>5.4 Standalone default-refund groups</h3>
+<p>When no subsequent ordinary payout group is available, a standalone group
+captures all currently eligible, unassigned, matured default refunds in a
+deterministic fixed snapshot. Membership freezes before settlement. Later
+claims enter a later group; an older blocked group's assigned claims remain
+with it. <a href="decisions/0024-standalone-refund-only-funding-groups.md">[14]</a></p>
+<p>Compute and report the total requirement immediately, excluding protected cash
+and existing commitments. Settlement waits for full group funding, with no new
+circle, artificial payout date, or extra 48-hour waiting period. A claim retains
+its fixed day-90 amount and settles once. This route does not turn already-backed
+enrollment refunds into pool-dependent liabilities.</p>
+<h2>6 CONTRIBUTIONS, ARREARS, AND CURE</h2>
+<h3>6.1 Payment allocation before conversion</h3>
+<p>Members may make partial or full payments. Deadlines are inclusive: <code>now ≤ deadline</code> is on time, with lateness strictly afterward. A late payment must
+first account for scheduled misses already crossed; keeper delay cannot erase
+charges. Within an enrollment, a future-period payment cannot bypass unresolved
+earlier arrears. Arrears elsewhere block a new join but do not block an otherwise
+permitted payment toward an existing commitment.
+<a href="decisions/0021-payment-allocation-charge-boundaries.md">[13]</a></p>
+<p>Before loan conversion, apply cash to oldest overdue installments first. Split
+a partial installment proportionally between its contribution and embedded
+service-fee components, preserving cumulative atomic totals. Half of a
+34.20-USDC installment credits 15 principal and 2.10 fee. After overdue
+installments, settle assessed penalties and accrued daily fees in economic
+oldest-due order. Cleared contribution balances alone do not cure an episode
+while required charges remain.</p>
+<h3>6.2 First and second missed deadlines</h3>
+<p>The first missed deadline starts an arrears episode anchored to that scheduled
+deadline. The first and second missed deadlines each assess 3% of all then-unpaid
+overdue scheduled installment balances, including embedded service fees and
+excluding previous penalties, daily fees, and interest. Each episode permits
+at most two such assessments. The second base can include both overdue
+installments; it is not limited to the newly missed one.
+<a href="decisions/0021-payment-allocation-charge-boundaries.md">[13]</a></p>
+<p>Two consecutive missed installment deadlines with unpaid balances trigger
+suspension, including when partial payments were made. After suspension the
+pool is responsible for supporting remaining circle funding, subject to actual
+cash and the full-group gate. Suspension and advances preserve existing
+payment paths. They do not grant an outgoing-payment freeze or waive fees
+before formal default.</p>
+<h3>6.3 Capped simple daily fee</h3>
+<p>At the second miss, freeze the installment-arrears base <em>A₂</em>. Let <em>t₂</em> be that
+round's payout time. While the episode remains uncured, the daily charge is
+based on completed 86,400-second periods from <em>t₂</em>, capped at thirty:</p>
+<pre><code class="language-text">d(t) = min(30, max(0, floor((t − t₂) / 86400)))
+Daily charge through t = 0.01 × A₂ × d(t)            (5)
+</code></pre>
+<p>Atomic-unit cumulative rounding applies. No charge accrues for a merely
+started day. Partial payment does not increase or reset the frozen base and
+does not stop accrual; full cure stops it. The cap is 30% of the frozen arrears
+base, separate from the two late penalties and any eventual loan interest.
+For <em>A₂</em> = 68.40 USDC, each completed chargeable day adds 0.684 USDC, up to
+20.52 USDC. <a href="ROSCA_PROTOCOL_PLAN.md">[11]</a></p>
+<h3>6.4 Cure and financial clocks</h3>
+<p>Full cure clears all overdue installments and required accrued charges for
+that enrollment's episode. It resets that episode's clock and suspension;
+it does not override an expired or revoked assessment, other arrears, independent
+eligibility restrictions, or capacity limits. Charges are not spread across
+future installments as a substitute for full cure.</p>
+<p>Let <em>t₀</em> be the earliest uncured missed scheduled deadline. The formal-default
+boundary is:</p>
+<pre><code class="language-text">tD = t₀ + 90 × 86400                                (6)
+</code></pre>
+<p>Partial payments and delayed processing do not move <em>tD</em>. Full cure exactly at
+<em>tD</em> wins before conversion, so default materialization is permitted only when
+<code>now &gt; tD</code>. Its snapshot uses the scheduled boundary after honoring eligible
+cure payments. The second monthly miss is normally about one month after the
+first, rather than at day 60. For a November 28, 2026 first miss, December 28
+is the second deadline, December 30 its payout, and February 26, 2027 day 90.
+<a href="decisions/0021-payment-allocation-charge-boundaries.md">[13]</a></p>
+<h2>7 LOANS AND DETERMINISTIC REPAYMENT</h2>
+<h3>7.1 Default principal and retained charges</h3>
+<p>An unresolved episode converts under the day-90 policy. Contribution principal,
+retained service fees, penalties, daily fees, and incurred loan interest stay
+separate. For a post-payout default, recognize the entire remaining scheduled
+member contribution principal, net of promised discounts, at day 90. Deduct
+contribution principal already paid; do not deduct collected fees from that
+principal or add a second copy of prior advances.
+<a href="decisions/0021-payment-allocation-charge-boundaries.md">[13]</a></p>
+<p>For example, a 180-USDC fee-bearing position with 30 principal and 4.20 fee
+already paid has 150 contribution principal remaining. Later pool coverage of
+30 of that same principal leaves the recognized principal at 150 before
+repayment, rather than increasing it to 180. For discounted positions, use
+the member's remaining discounted contribution schedule. Pre-payout replacement
+uses the separate refund/offset rules in Section 8 and does not create an
+automatic whole-circle borrower loan for a pool-owned position.</p>
+<h3>7.2 Future unpaid service-fee waiver</h3>
+<p>Formal default forgoes unpaid service fees whose original due timestamps are
+strictly after <em>tD</em>, for both pre-payout and post-payout cases. Fees already due
+at or before that boundary remain owed, subject to any refund offset. Processing
+delay does not change the cutoff, and exact-boundary full cure prevents that
+episode's default waiver. <a href="decisions/0022-foregone-service-fees-after-default.md">[18]</a></p>
+<p>A future unpaid installment comprising 30 contribution and 4.20 fee therefore
+requires only 30 of payout funding after the waiver. The foregone 4.20 is
+neither debt nor pool self-payment, fee income, interest principal, or a funding
+shortfall. Waiving unpaid future fees does not refund previously collected fees,
+alter discounts, release capacity reservations, or change other members'
+economics. Waived fees are excluded from completion obligations without being
+counted as member payments.</p>
+<h3>7.3 Started-period simple interest</h3>
+<p>Loans use fixed 30-day periods from <em>tD</em>. A started period incurs 4% simple
+interest on its period-start contribution principal. The first base is the
+day-90 principal snapshot; subsequent bases are remaining principal at their
+scheduled starts. Prior interest and other charges never enter principal.
+<a href="decisions/0037-loan-manager-contract.md">[15]</a></p>
+<pre><code class="language-text">Period k starts at tD + k × 30 × 86400
+Interest for a started period k = 0.04 × Lk          (7)
+Lk = contribution principal at that period's start
+</code></pre>
+<p>The first charge applies to an unresolved converted episode after the inclusive
+cure boundary. Delaying processing does not shift period starts or avoid
+already-started charges. Repaying principal during a period preserves that
+period's incurred charge and reduces the next period's base. With 100 USDC
+at a period start, the charge is 4; repaying 80 midway through retains that 4
+and makes the following period's charge 0.80 if 20 remains then. This is
+noncompounding started-period pricing, rather than daily pro-rata interest.</p>
+<h3>7.4 Repayment order and backing</h3>
+<p>After conversion, apply repayment first to remaining contribution principal,
+crediting original contribution obligations oldest first. Then settle all
+retained service fees, penalties, daily fees, and incurred interest in economic
+oldest-due order across categories. This is not a fixed category ranking.
+Stable ties use recorded category, episode, and ordinal ordering; administrators
+cannot choose a preferred allocation. <a href="decisions/0023-charge-loan-repayment-allocation.md">[19]</a>
+<a href="decisions/0037-loan-manager-contract.md">[15]</a></p>
+<p>For 150 principal, 6 incurred interest, and 14 other retained charges, a
+50-USDC payment leaves 100 principal and 20 charges. It does not reduce the
+already-incurred 6. A later 4% period starting with 100 principal adds 4.
+Principal clearance alone cannot establish completion or restored eligibility
+while required charges remain.</p>
+<p>The core reconciles these allocations against original circle records. Recovery
+of a real pool advance credits that advance once. Cash repaying an original
+contribution not yet pool-funded remains committed to that original funding
+need. Recognizing debt, repaying debt, and funding a payout are distinct events;
+one payment cannot both free pool cash and independently fund the same obligation
+a second time.</p>
+<h3>7.5 Fractional charge carry</h3>
+<p>The 3% penalties, 1% daily fees, and 4% interest retain fractional atomic-unit
+remainders. Each cumulative charge category rounds down separately to whole
+atomic units, with the remainder retained for later calculation. The amount
+newly recognized is the change in that rounded cumulative entitlement.
+Calling processing more frequently, or splitting payments without changing
+their economic timing, must not alter charges solely through rounding.
+Carry preserves charge identities and cannot combine unrelated members'
+fractions or authorize compounding. Economic payment timing can still change
+a later interest base as explicitly specified.
+<a href="decisions/0021-payment-allocation-charge-boundaries.md">[13]</a></p>
+<h2>8 DEFAULT REFUNDS AND ENTITLEMENTS</h2>
+<h3>8.1 Default before payout</h3>
+<p>For a member defaulting before receiving the position payout, the pool replaces
+the member's remaining contribution obligation and receives that position's
+payout. Fix the member's refund at day 90 using actual cash credited to scheduled
+contribution principal and service fees, including paid embedded fees. Cash
+already applied to penalties or daily charges does not become a new refundable
+installment credit. Deduct only unpaid service fees already due and unpaid
+penalties/daily fees once. Exclude discounts and pool advances from the cash
+credit, and exclude future undued fees from deductions.
+<a href="decisions/0021-payment-allocation-charge-boundaries.md">[13]</a></p>
+<pre><code class="language-text">C = actual installment cash credited by day 90
+O = unpaid due service fees + penalties + daily fees
+Refund = max(0, C − O)                              (8)
+</code></pre>
+<p>Each offset extinguishes the corresponding retained charge once. Charges
+exceeding available credit remain debt under the loan policy, separately from
+contribution principal. Fees already collected are included in <em>C</em> and are not
+deducted again. The slot replacement is not an additional refund credit.
+Pool replacement and extinguishment of original obligations do not earn the
+replaced member a completed-circle credit.</p>
+<p>For instance, the recorded six-month, 180-USDC February 2028 scenario has a
+position-5 member pay 29.40 once, then miss the remaining installments.
+Its 2.646 penalty offset and 17.64 capped daily-charge offset leave a
+9.114-USDC refund. These figures follow that scenario's payment history and
+dates; they are not a universal default quotation.
+<a href="evidence/0040-vacancy-default-lifecycle-audits.md">[20]</a></p>
+<p>A positive refund remains a liability if pool cash is insufficient. It joins
+the appropriate fully funded group under Section 5, without recalculation for
+settlement delay. Original scheduled dates, group assignment, fixed amount,
+and eventual payment receipt remain auditable.</p>
+<h3>8.2 Default after payout</h3>
+<p>A member who has already received the payout has no pre-payout default refund
+or payout to redirect. The pool supports remaining funding while the member's
+whole remaining contribution principal and retained charges follow Section 7.
+Later cash coverage adds neither duplicate principal nor another interest
+clock for an already-recognized obligation.</p>
+<p>In the recorded position-2 adverse scenario, the member paid 60 contribution
+principal and 6 fees before default. Remaining principal was 120; retained
+service fees were 9, with 3 future unpaid fees waived. Penalties of 2.97,
+daily charges of 19.80, and first-period interest of 4.80 produced 36.57 of
+charges. A 156.57-USDC repayment cleared principal and required charges, recovered
+the recorded advances once, and allowed completion. Again, this is evidence
+for one specified scenario. <a href="evidence/0040-vacancy-default-lifecycle-audits.md">[20]</a></p>
+<h3>8.3 Restoration and no duplicate benefits</h3>
+<p>Exact-day-90 full cure is supported. Policy permits considering restoration
+only while the relevant payout entitlement remains unexecuted and without
+duplicating a settled refund or pool recovery. A circle still running is not
+proof that a particular position's payout remains unexecuted.</p>
+<p>Formal-default entitlement restoration is not implemented in this release.
+This paper does not promise that repaying a converted debt automatically
+restores a replaced payout position. Any future implementation must reconcile
+existing payout/refund receipts and preserve one settlement of each entitlement.
+<a href="status.md">[12]</a> <a href="evidence/0040-vacancy-default-lifecycle-audits.md">[20]</a></p>
+<h2>9 AUTHORITY AND OPERATIONS</h2>
+<h3>9.1 Three distinct role accounts</h3>
+<p>Four logical roles use three distinct accounts, all distinct from the contract:
+<a href="ROSCA_PROTOCOL_PLAN.md">[11]</a></p>
+<table>
+<thead>
+<tr>
+<th>Account</th>
+<th>Authority</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Administrator/operator</td>
+<td>Circle operations, authorized top-ups and lifecycle processing, role management</td>
+</tr>
+<tr>
+<td>Assessor</td>
+<td>Minimal authorized assessment issuance and permitted issuer revocation</td>
+</tr>
+<tr>
+<td>Guardian</td>
+<td>Pause and resume new enrollment</td>
+</tr>
+</tbody>
+</table>
+<p>Administrator handover transfers both combined roles only after incoming
+acceptance. The current administrator may cancel or replace a pending proposal;
+proposals have no automatic expiry. The administrator may immediately replace
+the single assessor or guardian while preserving account separation. Guardian
+rotation preserves the enrollment-pause state. Native account authorization is
+used without a separate contract-level multisignature requirement.</p>
+<p>The guardian's pause leaves existing payments, repayments, top-ups, and allowed
+exits/refunds available. No role can directly withdraw reserve funds, change
+existing circle pricing, select an arbitrary payout recipient, or upgrade the
+contracts. Treasury withdrawals, additional outgoing-payment emergency powers,
+and relayer/USDC transaction-fee collection are unavailable. Role compromise
+still threatens the actions that role legitimately controls, including assessment
+quality and timely lifecycle processing.</p>
+<h3>9.2 External processing and monitoring</h3>
+<p>Contracts require submitted transactions; they do not wake up at a deadline.
+The operating design uses an external scheduled keeper with authorized
+administrator/operator fallback. Automation and manual processing must enforce
+identical timing, authorization, funding, recipient, and retry guards. Wider
+caller permissions are not inferred from the existence of a keeper design.
+No scheduler is installed in the current public rehearsal.
+<a href="ROSCA_PROTOCOL_PLAN.md">[11]</a> <a href="status.md">[12]</a></p>
+<p>Monitoring should reconstruct circle dates, nominal-month reservations,
+payment components, arrears episodes, group discovery/funding, protected cash,
+advance recovery, default snapshots, loan interest, receipts, and role changes
+from events plus authoritative state. Index all three contracts: loan-manager
+events no longer originate at the core. Alerts identify aggregate shortfalls
+and overdue processing; they do not supply funds. Record scheduled and actual
+settlement times separately. The repository's <a href="OPERATIONS.md">operations guide</a>
+describes the current preparation and journal workflow.</p>
+<p>XLM network costs are distinct from USDC circle obligations. Members still
+need appropriate accounts, authorization, and asset/trustline readiness.
+Transaction sponsorship and bounded USDC fee forwarding are potential future
+integrations, not enabled features or implicit additions to position pricing.</p>
+<h2>10 SECURITY PROPERTIES AND LIMITS</h2>
+<h3>10.1 Required invariants</h3>
+<p>The following properties define the intended financial boundary, rather than
+constituting a formal proof of every execution:</p>
+<ol>
+<li><strong>Cash conservation.</strong> Controlled cash reconciles to nonnegative buckets
+backed by actual reserve USDC; noncash receivables never fund a transfer.</li>
+<li><strong>Immutable obligations.</strong> Assessment changes, role actions, processing
+delays, and defaults preserve other members' agreed amounts and dates.</li>
+<li><strong>Unique entitlements.</strong> Each position, refund, payment identity, and group
+assignment settles according to its recorded identity without duplication.</li>
+<li><strong>Complete-group backing.</strong> All assigned payouts and default refunds wait
+for full group funding, excluding protected cash and other commitments.</li>
+<li><strong>Single principal recognition.</strong> Coverage, conversion, and repayment refer
+to original obligations once; discounts never become borrower debt.</li>
+<li><strong>Bounded noncompounding charges.</strong> Penalty count, daily-fee base/cap, loan
+period starts, and fractional carry remain deterministic under retries.</li>
+<li><strong>Unshifted boundaries.</strong> Inclusive payment/cure rights and scheduled
+financial clocks survive delayed transaction submission.</li>
+<li><strong>Persistent history.</strong> Payment receipts and archived financial state cannot
+be discarded to recreate balances, reset versions, or repeat settlements.
+<a href="ROSCA_PROTOCOL_PLAN.md">[11]</a></li>
+</ol>
+<h3>10.2 Residual risks</h3>
+<p><strong>Liquidity and credit risk.</strong> A permissible zero-buffer activation can be
+followed by insufficient pool cash. Correlated defaults or unavailable top-ups
+can delay an entire group. Service-fee schedules do not prove pool solvency,
+and loan receivables do not guarantee recovery.</p>
+<p><strong>Assessment and authority risk.</strong> An assessor can submit poor or dishonest
+capacity claims. Administrator control includes role replacement and
+operational discretion within permitted functions. These trust assumptions
+remain despite immutable financial formulas and auditable transactions.</p>
+<p><strong>Asset and access risk.</strong> USDC use depends on its issuer, token behavior,
+account authorization, and access to on/off ramps. Smart-contract accounting
+does not independently guarantee the asset's value or local availability.
+<a href="https://www.circle.com/multi-chain-usdc/stellar">[7]</a>
+<a href="https://developers.stellar.org/docs/tokens/stellar-asset-contract">[9]</a></p>
+<p><strong>Execution and storage risk.</strong> Keeper outages, fee/resource constraints,
+recipient token restrictions, and archived state can delay settlement.
+Immutability limits operational repair options; a new implementation would
+need an explicit migration and obligation-reconciliation design. Local timestamp
+jumps cannot demonstrate months of real network operation.</p>
+<p><strong>Privacy and product understanding.</strong> Public payments and minimal assessments
+can expose participation and capacity. Dollar denomination also changes the
+experience of members earning or spending local currency. The published pricing
+and default charges need clear disclosure; this paper does not establish
+affordability, regulatory classification, or consumer outcomes in any jurisdiction.</p>
+<p>No token-governance system, market-yield strategy, external collateral auction,
+or automatic bank/mobile-money collection is part of the present protocol.</p>
+<h2>11 IMPLEMENTATION AND EVIDENCE</h2>
+<h3>11.1 Source and local execution</h3>
+<p>As of November 10, 2026, phases 07–15 implement and locally exercise the
+financial lifecycle and the three-contract architecture. The latest recorded
+standard-release WASM matrix covers 21 isolated scenarios: eighteen ordinary
+cases spanning the nine launch amount/duration combinations and both cohorts,
+plus three vacancy/default cases for a six-month, 180-USDC February 2028 cohort.
+The matrix reports 1,773 installment payments, 186 settlements, 186 payout
+retries, and 5,167 activities. Settlements comprise 184 external member payouts
+and two internal pool recoveries. <a href="evidence/0040-vacancy-default-lifecycle-audits.md">[20]</a></p>
+<p>These executions use mock USDC, mocked authorization, timestamp jumps, and a
+fixed ledger sequence in fresh SDK states. They provide recorded reconciliation
+and retry evidence for those cases. They do not establish real-signature
+authorization, live archival recovery, exhaustive default combinations,
+independent security-audit approval, or production solvency. The repository
+also records 47 passing native regression cases. A later unused-helper cleanup
+ran its own recorded regressions without rebuilding release WASMs, so artifact
+evidence remains tied to the earlier pinned bytes.
+<a href="evidence/0040-vacancy-default-lifecycle-audits.md">[20]</a>
+<a href="evidence/0041-unused-code-cleanup.md">[22]</a></p>
+<h3>11.2 Isolated public-Testnet rehearsal</h3>
+<p>An explicitly approved, default-off <code>testnet-rehearsal</code> build permits exactly an
+18-USDC payout for a six-month circle. This is an isolated faucet-budget
+exception, not a change to the standard 180–24,000 grid. Five fresh members
+occupy positions 2–6; position 1 remains vacant for assignment to the pool at
+activation. Their lifetime scheduled cash
+is 19.80, 19.26, 18.00, 17.64, and 17.28 USDC respectively. Normal rates,
+atomic precision, financial guards, and real calendar dates remain in effect.
+Its release inventory and deployed contract identities are separate from the standard
+release. <a href="evidence/0038-isolated-testnet-rehearsal.md">[21]</a></p>
+<p>The November 8 immediate run records 59 confirmed signed transactions, including
+six deployment transactions. Five members prepaid thirty installments; payment
+retries and a disposable 0.1-USDC enrollment exit/refund/retry case completed.
+November 10 read-only reconciliation records 111.98 USDC in reserve custody:
+20 pool cash and 91.98 protected refundable enrollment cash. Member wallets hold
+the remaining 8.02 of 120 faucet USDC; core, loans, and operator hold zero.
+<a href="evidence/0038-isolated-testnet-rehearsal.md">[21]</a></p>
+<p>Activation is scheduled for November 15, the first contribution deadline for
+November 28, and first payout for November 30, 2026, all at 00:00 UTC. Those
+future actions are not claimed as completed in this paper. No scheduler is
+installed, and public dates cannot be accelerated to reproduce the local matrix.</p>
+<h3>11.3 Remaining release work</h3>
+<p>Phase 16 remains incomplete. Material gaps include future public lifecycle
+execution, live archival/restoration, formal-default entitlement restoration,
+and broader lifetime-resource evidence. The plan also calls for independent
+security review, operational readiness, and jurisdiction-specific review before
+any staged Mainnet release. Mainnet writes, direct reserve withdrawals,
+upgrades, additional outgoing-payment pause powers, and transaction-fee
+sponsorship remain disabled or unavailable. <a href="ROSCA_PROTOCOL_PLAN.md">[11]</a>
+<a href="status.md">[12]</a></p>
+<p>This documentation task does not rerun contract tests, rebuild release
+artifacts, simulate transactions, or broadcast any transaction. All numerical
+execution claims above refer to the linked, previously recorded evidence.</p>
+<h2>12 CONCLUSION</h2>
+<p>Onchain RoSCA/VSLAs expresses fixed rotating savings commitments as immutable
+schedules, capacity reservations, cash-backed group settlements, and traceable
+default obligations. Its core, reserve, and loan manager separate policy,
+custody, and debt calculations while preserving reconciliation against original
+circle obligations. Deterministic allocation and persistent receipts make the
+handling of payments, advances, refunds, and charges inspectable. Successful
+operation still depends on credible assessments, available USDC, maintained
+state, and timely authorized processing. The current Testnet and local evidence
+support continued evaluation within their stated limits.</p>
+<h2>REFERENCES</h2>
+<p>External sources were consulted on November 10, 2026. Academic background
+informs terminology and mechanism context; it is not validation of this
+implementation. Publication metadata and abstracts were used where publisher
+full text was unavailable. Repository references are relative to this document.</p>
+<p>[1] Timothy Besley, Stephen Coate, and Glenn Loury. 1993.
+<a href="https://www.jstor.org/stable/2117579">The Economics of Rotating Savings and Credit Associations</a>.
+<em>American Economic Review</em> 83(4), 792–810.</p>
+<p>[2] Rediet Abebe, Adam Eck, Christian Ikeokwu, and Samuel Taggart. 2022.
+<a href="https://arxiv.org/abs/2203.12486">An Algorithmic Introduction to Savings Circles</a>.
+<em>Proceedings of the AAAI Conference on Artificial Intelligence</em> 36(5), 4744–4751.
+DOI: 10.1609/aaai.v36i5.20400.</p>
+<p>[3] CARE. 2026.
+<a href="https://www.care.org/resources/vsla-training-manual/">Village Savings and Loan Associations Training Manual</a>.
+Revised December 2025; published January 16, 2026.
+<a href="https://www.care.org/wp-content/uploads/2026/01/CARE-VSLA-Manual.pdf">Manual PDF</a>,
+especially printed pages 42–43 and 93.</p>
+<p>[4] CARE.
+<a href="https://www.care.org/our-work/economic-growth/savings-groups/vsla-101/">FAQs on Village Savings and Loan Associations (VSLAs)</a>.
+Savings, lending, governance, share-out, and social-fund background.</p>
+<p>[5] VSL Associates.
+<a href="https://www.vsla.net/the-vsla-methodology/">The VSLA methodology</a>.
+Accumulating savings, member lending, and end-cycle distribution.</p>
+<p>[6] F. J. A. Bouman. 1995.
+<a href="https://www.sciencedirect.com/science/article/abs/pii/0305750X9400141K">Rotating and accumulating savings and credit associations: A development perspective</a>.
+<em>World Development</em> 23(3), 371–384. DOI: 10.1016/0305-750X(94)00141-K.</p>
+<p>[7] Circle.
+<a href="https://www.circle.com/multi-chain-usdc/stellar">USDC on Stellar</a>.
+Official native-asset and separate Testnet/Mainnet references.</p>
+<p>[8] Stellar Development Foundation.
+<a href="https://docs.rs/soroban-sdk/28.0.0/soroban_sdk/auth/index.html">Soroban SDK 28.0.0: authorization</a>.
+Pinned API reference. Current SDK documentation was also researched through
+Context7's <code>/stellar/rs-soroban-sdk</code> source; the repository's reviewed dependency
+pin remains authoritative for this implementation.</p>
+<p>[9] Stellar Development Foundation.
+<a href="https://developers.stellar.org/docs/tokens/stellar-asset-contract">Stellar Asset Contract</a>.
+Asset bridging, token interface, and authorization semantics.</p>
+<p>[10] Hayden Adams et al. 2024.
+<a href="https://app.uniswap.org/whitepaper-v4.pdf">Uniswap v4 Core</a>.
+Presentation reference for academic structure only.</p>
+<p>[11] RoSCA Protocol Project.
+<a href="ROSCA_PROTOCOL_PLAN.md">Product and Implementation Plan</a>.
+Governing product specification, especially Sections 2–6 and the confirmed
+deployment architecture in Section 8.</p>
+<p>[12] RoSCA Protocol Project.
+<a href="status.md">Implementation status</a> and <a href="OPERATIONS.md">operations guide</a>.
+Use the current-position summary; historical phase entries retain their dates.</p>
+<p>[13] RoSCA Protocol Project. 2026.
+<a href="decisions/0021-payment-allocation-charge-boundaries.md">Decision 0021: Payment allocation and charge boundaries</a>.
+Read with <a href="decisions/0020-deadline-funding-default-policy.md">decision 0020</a>.</p>
+<p>[14] RoSCA Protocol Project. 2026.
+<a href="decisions/0024-standalone-refund-only-funding-groups.md">Decision 0024: Standalone refund-only funding groups</a>.</p>
+<p>[15] RoSCA Protocol Project. 2026.
+<a href="decisions/0037-loan-manager-contract.md">Decision 0037: Immutable core-bound loan management</a>.
+Read with <a href="decisions/0035-phase-15-compact-release.md">decision 0035</a> and the
+<a href="evidence/0036-three-contract-release-preparation.md">three-contract release evidence</a>.</p>
+<p>[16] Stellar Development Foundation.
+<a href="https://developers.stellar.org/docs/learn/fundamentals/contract-development/storage/state-archival">State archival</a>.
+Storage lifetime and restoration mechanisms.</p>
+<p>[17] RoSCA Protocol Project.
+<a href="../contracts/rosca/src/accounting.rs">Accounting kernel</a>,
+<a href="../contracts/reserve/src/lib.rs">reserve contract</a>, and
+<a href="../contracts/loans/src/lib.rs">loan manager</a>.
+Source-level responsibility and cash-bucket definitions.</p>
+<p>[18] RoSCA Protocol Project. 2026.
+<a href="decisions/0022-foregone-service-fees-after-default.md">Decision 0022: Foregone service fees after default</a>.</p>
+<p>[19] RoSCA Protocol Project. 2026.
+<a href="decisions/0023-charge-loan-repayment-allocation.md">Decision 0023: Charge and loan repayment allocation</a>.</p>
+<p>[20] RoSCA Protocol Project. 2026.
+<a href="evidence/0040-vacancy-default-lifecycle-audits.md">Evidence 0040: Vacancy and default lifecycle scenarios</a>.
+Read with <a href="evidence/0039-local-lifecycle-audit.md">evidence 0039</a> and its stated
+mock-token, authorization, clock, and archival limitations.</p>
+<p>[21] RoSCA Protocol Project. 2026.
+<a href="evidence/0038-isolated-testnet-rehearsal.md">Evidence 0038: Isolated Testnet rehearsal</a>.
+Read with <a href="decisions/0040-isolated-testnet-rehearsal.md">decision 0040</a>.</p>
+<p>[22] RoSCA Protocol Project. 2026.
+<a href="evidence/0041-unused-code-cleanup.md">Evidence 0041: Unused-code cleanup</a>.
+Distinguishes subsequent source cleanup from previously hashed release artifacts.</p>
+<h2>APPENDIX A: TERMINOLOGY</h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning in this paper</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Circle</td>
+<td>One immutable rotating contribution and payout schedule</td>
+</tr>
+<tr>
+<td>Position / slot</td>
+<td>Member-selected place in the payout order</td>
+</tr>
+<tr>
+<td>Contribution principal</td>
+<td>Scheduled member contribution, net of promised discount, excluding service fees</td>
+</tr>
+<tr>
+<td>Nominal month</td>
+<td>Calendar month assigned to an original round, independent of actual payout or payment time</td>
+</tr>
+<tr>
+<td>Pool / contingency pool</td>
+<td>Controlled cash used for subsidies, vacancies, and advances under fixed rules</td>
+</tr>
+<tr>
+<td>Advance</td>
+<td>Actual pool funding for an unpaid member contribution, recoverable once</td>
+</tr>
+<tr>
+<td>Enrollment refund</td>
+<td>Protected actual member cash returned after an allowed exit or cancellation</td>
+</tr>
+<tr>
+<td>Default refund</td>
+<td>Day-90 pre-payout net cash claim, subject to its funding group's backing</td>
+</tr>
+<tr>
+<td>Arrears episode</td>
+<td>Uncured sequence anchored to an earliest missed scheduled deadline</td>
+</tr>
+<tr>
+<td>Managed loan</td>
+<td>Converted obligation calculated by <code>loans</code> and paid through core/reserve</td>
+</tr>
+<tr>
+<td>Keeper</td>
+<td>External transaction-submission process; not an autonomous onchain clock</td>
+</tr>
+<tr>
+<td>Atomic unit</td>
+<td>One ten-millionth of one USDC</td>
+</tr>
+</tbody>
+</table>
+<h2>APPENDIX B: READING AND REPRODUCTION</h2>
+<p>The editable source is this Markdown file. The adjacent HTML and PDF are derived
+reading editions with a two-column print layout. The
+<a href="whitepaper/README.md">rendering notes</a> describe generation and source-link
+behavior. For implementation work, consult the protocol plan, individual
+decisions, current status, operations guide, and exact release inventory rather
+than treating this dated paper as an ABI or deployment manifest.</p>
+
+</main>
+<div id="pages" aria-label="Paginated whitepaper"></div>
+<script>
+/* Derived-artifact layout only: original financial prose stays in Markdown. */
+(async () => {
+  await document.fonts.ready;
+  const source = document.getElementById("source");
+  const pages = document.getElementById("pages");
+  const nodes = Array.from(source.children);
+  const masthead = document.createElement("header");
+  masthead.className = "masthead";
+  while (nodes.length && !/^H[2-6]$/.test(nodes[0].tagName)) masthead.append(nodes.shift());
+  const title = masthead.querySelector("h1")?.textContent || document.title;
+  let page, columns, columnIndex = 0;
+  let pageCount = 0;
+  function nextPage() {
+    page = document.createElement("section");
+    page.className = "paper-page";
+    pageCount += 1;
+    if (pageCount === 1) page.append(masthead);
+    else {
+      const header = document.createElement("header");
+      header.className = "running-header";
+      const left = document.createElement("span"), right = document.createElement("span");
+      left.textContent = title;
+      right.textContent = "Protocol whitepaper";
+      header.append(left, right);
+      page.append(header);
+    }
+    const body = document.createElement("div");
+    body.className = "paper-body";
+    columns = [document.createElement("div"), document.createElement("div")];
+    columns.forEach((column) => { column.className = "paper-column"; body.append(column); });
+    const footer = document.createElement("footer");
+    footer.className = "paper-footer";
+    footer.textContent = String(pageCount);
+    page.append(body, footer);
+    pages.append(page);
+    columnIndex = 0;
+  }
+  function column() { return columns[columnIndex]; }
+  function nextColumn() { if (columnIndex === 0) columnIndex = 1; else nextPage(); }
+  function fits() { return column().scrollHeight <= column().clientHeight; }
+  function usedHeight() {
+    const last = column().lastElementChild;
+    if (!last) return 0;
+    return last.getBoundingClientRect().bottom - column().getBoundingClientRect().top;
+  }
+  function trailingHeadings() {
+    const headings = [];
+    while (column().lastElementChild && /^H[2-6]$/.test(column().lastElementChild.tagName)) {
+      const heading = column().lastElementChild;
+      heading.remove();
+      headings.unshift(heading);
+    }
+    return headings;
+  }
+  function boundary(node, offset) {
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    let textNode, last;
+    while ((textNode = walker.nextNode())) {
+      last = textNode;
+      if (offset <= textNode.textContent.length) return [textNode, offset];
+      offset -= textNode.textContent.length;
+    }
+    return last ? [last, last.textContent.length] : [node, 0];
+  }
+  function slice(node, start, end) {
+    const copy = node.cloneNode(false);
+    const range = document.createRange();
+    const [startNode, startOffset] = boundary(node, start);
+    const [endNode, endOffset] = boundary(node, end);
+    range.setStart(startNode, startOffset);
+    range.setEnd(endNode, endOffset);
+    copy.append(range.cloneContents());
+    return copy;
+  }
+  function splitParagraph(node) {
+    const text = node.textContent;
+    const words = Array.from(text.matchAll(/\S+\s*/g), (match) => match.index + match[0].length);
+    if (words.length < 20) return false;
+    let low = 6, high = words.length - 6, best = 0;
+    while (low <= high) {
+      const middle = Math.floor((low + high) / 2);
+      const candidate = slice(node, 0, words[middle - 1]);
+      column().append(candidate);
+      const okay = fits();
+      candidate.remove();
+      if (okay) { best = middle; low = middle + 1; }
+      else high = middle - 1;
+    }
+    if (!best) return false;
+    column().append(slice(node, 0, words[best - 1]));
+    const remainder = slice(node, words[best - 1], text.length);
+    nextColumn();
+    place(remainder);
+    return true;
+  }
+  function splitList(node) {
+    const items = Array.from(node.children, (item) => item.cloneNode(true));
+    if (items.length < 2) return false;
+    const first = node.cloneNode(false);
+    column().append(first);
+    let count = 0;
+    while (items.length) {
+      const item = items.shift();
+      first.append(item);
+      if (!fits()) { item.remove(); items.unshift(item); break; }
+      count += 1;
+    }
+    if (!count) { first.remove(); return false; }
+    if (items.length) {
+      const rest = node.cloneNode(false);
+      if (node.tagName === "OL") rest.start = (node.start || 1) + count;
+      rest.append(...items);
+      nextColumn();
+      place(rest);
+    }
+    return true;
+  }
+  function splitTable(node) {
+    const rows = Array.from(node.querySelectorAll("tbody > tr"), (row) => row.cloneNode(true));
+    if (rows.length < 2) return false;
+    const first = node.cloneNode(true);
+    const body = first.querySelector("tbody");
+    body.replaceChildren();
+    column().append(first);
+    let count = 0;
+    while (rows.length) {
+      const row = rows.shift();
+      body.append(row);
+      if (!fits()) { row.remove(); rows.unshift(row); break; }
+      count += 1;
+    }
+    if (!count) { first.remove(); return false; }
+    if (rows.length) {
+      const rest = node.cloneNode(true);
+      rest.querySelector("tbody").replaceChildren(...rows);
+      rest.querySelector("thead")?.setAttribute("data-repeated-header", "true");
+      nextColumn();
+      place(rest);
+    }
+    return true;
+  }
+  function place(node) {
+    column().append(node);
+    if (fits()) return;
+    const nodeHeight = node.getBoundingClientRect().height;
+    node.remove();
+    if (node.tagName === "P" && splitParagraph(node)) return;
+    if (/^(OL|UL)$/.test(node.tagName) && splitList(node)) return;
+    const last = column().lastElementChild;
+    const headingHeight = last && /^H[2-6]$/.test(last.tagName) ? last.getBoundingClientRect().height + 20 : 0;
+    if (node.tagName === "TABLE" && nodeHeight < column().clientHeight - headingHeight && column().children.length) {
+      const headings = trailingHeadings();
+      nextColumn();
+      column().append(...headings);
+      place(node);
+      return;
+    }
+    if (node.tagName === "TABLE" && splitTable(node)) return;
+    if (column().children.length) {
+      const previous = column().lastElementChild;
+      if (column().children.length === 1 && previous && /^H[2-6]$/.test(previous.tagName)) {
+        column().append(node);
+        node.dataset.layoutOverflow = "true";
+        return;
+      }
+      if (previous && /^H[2-6]$/.test(previous.tagName)) {
+        const headings = trailingHeadings();
+        nextColumn();
+        column().append(...headings);
+      } else nextColumn();
+      place(node);
+      return;
+    }
+    // A single oversized indivisible block should remain visibly marked.
+    column().append(node);
+    node.dataset.layoutOverflow = "true";
+  }
+  nextPage();
+  while (nodes.length) {
+    const node = nodes.shift();
+    if (/^H[2-6]$/.test(node.tagName)) {
+      column().append(node);
+      const next = nodes[0];
+      if (next) {
+        // Keep successive headings and at least three text lines together.
+        const remaining = column().clientHeight - usedHeight();
+        const minimum = /^H[2-6]$/.test(next.tagName) ? 105 : 50;
+        if (remaining < minimum && column().children.length > 1) {
+          const headings = trailingHeadings();
+          nextColumn();
+          column().append(...headings);
+        }
+      }
+    } else place(node);
+  }
+  source.remove();
+  document.documentElement.dataset.pageCount = String(pageCount);
+  document.documentElement.dataset.layoutOverflow = String(document.querySelectorAll("[data-layout-overflow]").length);
+  document.documentElement.dataset.rendered = "true";
+})();
+
+</script>
+</body></html>
