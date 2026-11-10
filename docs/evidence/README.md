@@ -52,3 +52,7 @@ Keep capability and acceptance evidence separate from sensitive operational logs
 - [0035: Loan-manager extraction verification](0035-loan-manager-contract.md)
 
 - [0036: Final three-contract Testnet preparation](0036-three-contract-release-preparation.md)
+
+- [0037: Testnet faucet rehearsal and account preparation](0037-testnet-faucet-rehearsal.md)
+
+- [0038: Isolated $18 Testnet immediate checks and final reconciliation](0038-isolated-testnet-rehearsal.md)

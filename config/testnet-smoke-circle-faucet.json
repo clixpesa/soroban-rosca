@@ -1,0 +1,153 @@
+{
+  "network": "testnet",
+  "faucet": "https://faucet.circle.com/",
+  "observed_at_utc": "2026-11-08T06:36:16.971954+00:00",
+  "mode": "normal browser form; isolated disposable Brave profile",
+  "trial": {
+    "kind": "member",
+    "proposed_slot": 2,
+    "public_address": "GBIV762G4SER3G7FYGSLOPWOWQJWH5UJPZUXN5ENWCN7HIUAYURYDO5E",
+    "requested_asset": "USDC",
+    "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "requested_amount": "20.0000000",
+    "submitted_once": true,
+    "ui_result": "We detect unusual traffic from your request. Please verify that you are not a bot and submit again.",
+    "status": "human verification required; no token funding confirmed",
+    "human_challenge_interacted": false,
+    "automatic_retry_performed": false,
+    "verified_horizon_url": "https://horizon-testnet.stellar.org/accounts/GBIV762G4SER3G7FYGSLOPWOWQJWH5UJPZUXN5ENWCN7HIUAYURYDO5E",
+    "verified_usdc_balances": [
+      {
+        "asset_type": "credit_alphanum4",
+        "asset_code": "USDC",
+        "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+        "balance": "0.0000000",
+        "limit": "922337203685.4775807"
+      }
+    ],
+    "transaction_hash": null
+  },
+  "remaining_claims": [],
+  "manual_action": "All six authorized recipients have confirmed Circle Testnet USDC grants; no further faucet action required.",
+  "service_limit_observed": "20 USDC every 2 hours per address per blockchain, as stated in normal faucet UI",
+  "last_verified_at_utc": "2026-11-08T06:47:42.604302+00:00",
+  "claims": [
+    {
+      "kind": "administrator_operator",
+      "proposed_slot": null,
+      "public_address": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "balance_usdc": "20.0000000",
+      "incoming_usdc_payments": [
+        {
+          "type": "payment",
+          "from": "GAYF33NNNMI2Z6VNRFXQ64D4E4SF77PM46NW3ZUZEEU5X7FCHAZCMHKU",
+          "to": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+          "amount": "20.0000000",
+          "transaction_hash": "03a7b01a3314363282ee4a821401aa3e2d8e3d7af31e70443a334c7c1c343f28",
+          "created_at": "2026-11-08T06:47:32Z",
+          "id": "24134976014405633"
+        }
+      ],
+      "verified_horizon_url": "https://horizon-testnet.stellar.org/accounts/GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "status": "funded and verified"
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 2,
+      "public_address": "GBIV762G4SER3G7FYGSLOPWOWQJWH5UJPZUXN5ENWCN7HIUAYURYDO5E",
+      "balance_usdc": "20.0000000",
+      "incoming_usdc_payments": [
+        {
+          "type": "payment",
+          "from": "GAYF33NNNMI2Z6VNRFXQ64D4E4SF77PM46NW3ZUZEEU5X7FCHAZCMHKU",
+          "to": "GBIV762G4SER3G7FYGSLOPWOWQJWH5UJPZUXN5ENWCN7HIUAYURYDO5E",
+          "amount": "20.0000000",
+          "transaction_hash": "a151d1f579429238d27341f7538d65453fc1acd2621f119ea1a52ab410f44d68",
+          "created_at": "2026-11-08T06:38:47Z",
+          "id": "24134525042831361"
+        }
+      ],
+      "verified_horizon_url": "https://horizon-testnet.stellar.org/accounts/GBIV762G4SER3G7FYGSLOPWOWQJWH5UJPZUXN5ENWCN7HIUAYURYDO5E",
+      "status": "funded and verified"
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 3,
+      "public_address": "GAS55EWKBFE4UERZWLGV4RZLTJVKND6XHH2V5IUE7TY7RQPFRJA2PBEE",
+      "balance_usdc": "20.0000000",
+      "incoming_usdc_payments": [
+        {
+          "type": "payment",
+          "from": "GAYF33NNNMI2Z6VNRFXQ64D4E4SF77PM46NW3ZUZEEU5X7FCHAZCMHKU",
+          "to": "GAS55EWKBFE4UERZWLGV4RZLTJVKND6XHH2V5IUE7TY7RQPFRJA2PBEE",
+          "amount": "20.0000000",
+          "transaction_hash": "7706b730a6118c54407cd291ecb12d975c5d3a55657162fb5f70ca7df39f04ee",
+          "created_at": "2026-11-08T06:41:52Z",
+          "id": "24134683956613121"
+        }
+      ],
+      "verified_horizon_url": "https://horizon-testnet.stellar.org/accounts/GAS55EWKBFE4UERZWLGV4RZLTJVKND6XHH2V5IUE7TY7RQPFRJA2PBEE",
+      "status": "funded and verified"
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 4,
+      "public_address": "GA33MS7WYONRGBFIM2M22TBPU7MXXZGVKTY7G26OPVDDE26PK5I7AZNO",
+      "balance_usdc": "20.0000000",
+      "incoming_usdc_payments": [
+        {
+          "type": "payment",
+          "from": "GAYF33NNNMI2Z6VNRFXQ64D4E4SF77PM46NW3ZUZEEU5X7FCHAZCMHKU",
+          "to": "GA33MS7WYONRGBFIM2M22TBPU7MXXZGVKTY7G26OPVDDE26PK5I7AZNO",
+          "amount": "20.0000000",
+          "transaction_hash": "700f4d4f8920cb92318c9729badce34d7a36c24d7dccbd77d88e484474d36120",
+          "created_at": "2026-11-08T06:43:52Z",
+          "id": "24134787035828225"
+        }
+      ],
+      "verified_horizon_url": "https://horizon-testnet.stellar.org/accounts/GA33MS7WYONRGBFIM2M22TBPU7MXXZGVKTY7G26OPVDDE26PK5I7AZNO",
+      "status": "funded and verified"
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 5,
+      "public_address": "GDWYYVJ264CF7MUJZQLVTNLP7D67BOECWGWOGLMPOR2ITY6KEULJM6W3",
+      "balance_usdc": "20.0000000",
+      "incoming_usdc_payments": [
+        {
+          "type": "payment",
+          "from": "GAYF33NNNMI2Z6VNRFXQ64D4E4SF77PM46NW3ZUZEEU5X7FCHAZCMHKU",
+          "to": "GDWYYVJ264CF7MUJZQLVTNLP7D67BOECWGWOGLMPOR2ITY6KEULJM6W3",
+          "amount": "20.0000000",
+          "transaction_hash": "acc206d689a4e53afbd9e61e522edc0d22984a2ce839956f92d83f54bef2bc8b",
+          "created_at": "2026-11-08T06:44:57Z",
+          "id": "24134842870407169"
+        }
+      ],
+      "verified_horizon_url": "https://horizon-testnet.stellar.org/accounts/GDWYYVJ264CF7MUJZQLVTNLP7D67BOECWGWOGLMPOR2ITY6KEULJM6W3",
+      "status": "funded and verified"
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 6,
+      "public_address": "GAL3VVGCLMXPV5O7II5NK3L4ZTJJACR37CPYTWR7TFQP67XQFZEACYBN",
+      "balance_usdc": "20.0000000",
+      "incoming_usdc_payments": [
+        {
+          "type": "payment",
+          "from": "GAYF33NNNMI2Z6VNRFXQ64D4E4SF77PM46NW3ZUZEEU5X7FCHAZCMHKU",
+          "to": "GAL3VVGCLMXPV5O7II5NK3L4ZTJJACR37CPYTWR7TFQP67XQFZEACYBN",
+          "amount": "20.0000000",
+          "transaction_hash": "6562a48255b209508566486e2271838fb8dab0dd600d39c75c9347c5e90e874d",
+          "created_at": "2026-11-08T06:45:52Z",
+          "id": "24134890115043329"
+        }
+      ],
+      "verified_horizon_url": "https://horizon-testnet.stellar.org/accounts/GAL3VVGCLMXPV5O7II5NK3L4ZTJJACR37CPYTWR7TFQP67XQFZEACYBN",
+      "status": "funded and verified"
+    }
+  ],
+  "user_completed_member02_claim": true,
+  "scope": "Only native Circle Testnet USDC claims; no CAPTCHA interaction or undocumented faucet API used.",
+  "all_six_recipients_funded": true
+}

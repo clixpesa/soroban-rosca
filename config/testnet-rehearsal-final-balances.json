@@ -1,0 +1,99 @@
+{
+  "network": "testnet",
+  "observed_at": "2026-11-10T07:57:26.246676+00:00",
+  "broadcast": false,
+  "execution_completed_at": "2026-11-08T07:20:31.902117+00:00",
+  "accounts": [
+    {
+      "kind": "administrator_operator",
+      "alias": "rosca-testnet-20261107-958e90-operator",
+      "public_address": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "usdc_balance": "0.0000000",
+      "usdc_atomic_units": "0",
+      "expected_atomic_units": "0",
+      "matches": true
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 2,
+      "alias": "rosca-testnet-20261108-member-02",
+      "public_address": "GBIV762G4SER3G7FYGSLOPWOWQJWH5UJPZUXN5ENWCN7HIUAYURYDO5E",
+      "usdc_balance": "0.2000000",
+      "usdc_atomic_units": "2000000",
+      "expected_atomic_units": "2000000",
+      "matches": true
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 3,
+      "alias": "rosca-testnet-20261108-member-03",
+      "public_address": "GAS55EWKBFE4UERZWLGV4RZLTJVKND6XHH2V5IUE7TY7RQPFRJA2PBEE",
+      "usdc_balance": "0.7400000",
+      "usdc_atomic_units": "7400000",
+      "expected_atomic_units": "7400000",
+      "matches": true
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 4,
+      "alias": "rosca-testnet-20261108-member-04",
+      "public_address": "GA33MS7WYONRGBFIM2M22TBPU7MXXZGVKTY7G26OPVDDE26PK5I7AZNO",
+      "usdc_balance": "2.0000000",
+      "usdc_atomic_units": "20000000",
+      "expected_atomic_units": "20000000",
+      "matches": true
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 5,
+      "alias": "rosca-testnet-20261108-member-05",
+      "public_address": "GDWYYVJ264CF7MUJZQLVTNLP7D67BOECWGWOGLMPOR2ITY6KEULJM6W3",
+      "usdc_balance": "2.3600000",
+      "usdc_atomic_units": "23600000",
+      "expected_atomic_units": "23600000",
+      "matches": true
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 6,
+      "alias": "rosca-testnet-20261108-member-06",
+      "public_address": "GAL3VVGCLMXPV5O7II5NK3L4ZTJJACR37CPYTWR7TFQP67XQFZEACYBN",
+      "usdc_balance": "2.7200000",
+      "usdc_atomic_units": "27200000",
+      "expected_atomic_units": "27200000",
+      "matches": true
+    }
+  ],
+  "core_token_balance_atomic_units": "0",
+  "reserve_token_balance_atomic_units": "1119800000",
+  "loans_token_balance_atomic_units": "0",
+  "wallet_total_atomic_units": "80200000",
+  "all_six_grants_total_atomic_units": "1200000000",
+  "all_120_usdc_reconciled": true,
+  "custody": {
+    "accounting": {
+      "advance_receivable": "0",
+      "controlled_cash": "1119800000",
+      "fees_collected": "0",
+      "payout_cash": "0",
+      "pool_cash": "200000000",
+      "refund_reserved_cash": "919800000",
+      "reward_reserved_cash": "0",
+      "rewards_funded": "0",
+      "unpaid_fee_receivable": "0"
+    },
+    "actual_token_balance": "1119800000",
+    "unallocated_cash": "0",
+    "backing_shortfall": "0"
+  },
+  "confirmed_rehearsal_transactions": 59,
+  "regular_installments_confirmed": 30,
+  "assertions_passed": 92,
+  "expected_simulation_rejections": 3,
+  "ledger": {
+    "id": "03590d4a0b6e64dddd83f7dbcc7a6ece27dd7336dc55b3c3a0e4c22cd0d2bce3",
+    "protocolVersion": 30,
+    "sequence": 5654774,
+    "closeTime": "1794297512"
+  }
+}

@@ -1,0 +1,701 @@
+{
+  "network": "testnet",
+  "contract_id": "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+  "mode": "Unsigned future plan only; no scheduler installed and no future transaction submitted.",
+  "calendar_source": "Actual stored main circle creation result in testnet-rehearsal-execution.json.",
+  "authorization_note": "Refresh actual state, reconcile prior receipts and obtain applicable transaction authorization before later broadcasts. Build-only commands use public sources; resolve funding-group indexes from authoritative onchain views at execution time.",
+  "actions": [
+    {
+      "kind": "activate",
+      "function": "activate_circle",
+      "arguments": {
+        "circle_id": "bb9bf9d758ec2422fb3566d62d93e8ddb685f474545964693898ca04869ec1cd"
+      },
+      "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "due_at": 1794700800,
+      "economic_at": 1794700800,
+      "note": "Refresh roster/backing; activate main circle only at or after cutoff.",
+      "unsigned_argv": [
+        "stellar",
+        "contract",
+        "invoke",
+        "--id",
+        "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+        "--rpc-url",
+        "https://soroban-testnet.stellar.org",
+        "--network-passphrase",
+        "Test SDF Network ; September 2015",
+        "--source-account",
+        "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+        "--build-only",
+        "--",
+        "activate_circle",
+        "--circle_id",
+        "bb9bf9d758ec2422fb3566d62d93e8ddb685f474545964693898ca04869ec1cd"
+      ]
+    },
+    {
+      "kind": "cancel_disposable",
+      "function": "cancel_underfilled",
+      "arguments": {
+        "circle_id": "60c7571aed43720605ceaafb7d47865d3b98e5595e15fd6d6062f3027ee28843",
+        "by": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX"
+      },
+      "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "due_at": 1794700800,
+      "economic_at": 1794700800,
+      "note": "After its exit/refund check this circle is empty; finalize mandatory cancellation at cutoff.",
+      "unsigned_argv": [
+        "stellar",
+        "contract",
+        "invoke",
+        "--id",
+        "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+        "--rpc-url",
+        "https://soroban-testnet.stellar.org",
+        "--network-passphrase",
+        "Test SDF Network ; September 2015",
+        "--source-account",
+        "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+        "--build-only",
+        "--",
+        "cancel_underfilled",
+        "--circle_id",
+        "60c7571aed43720605ceaafb7d47865d3b98e5595e15fd6d6062f3027ee28843",
+        "--by",
+        "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX"
+      ]
+    },
+    {
+      "kind": "complete_member",
+      "function": "complete_enrollment",
+      "arguments": {
+        "id": "2aa602226fa3ed832eb50ec72792aa693c831ba2a0f13a9954cb54738fc8d859"
+      },
+      "source": "GBIV762G4SER3G7FYGSLOPWOWQJWH5UJPZUXN5ENWCN7HIUAYURYDO5E",
+      "due_at": 1794700800,
+      "economic_at": 1794700800,
+      "note": "After permitted finalization, record the fully prepaid enrollment completion while retaining scheduled monthly capacity.",
+      "unsigned_argv": [
+        "stellar",
+        "contract",
+        "invoke",
+        "--id",
+        "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+        "--rpc-url",
+        "https://soroban-testnet.stellar.org",
+        "--network-passphrase",
+        "Test SDF Network ; September 2015",
+        "--source-account",
+        "GBIV762G4SER3G7FYGSLOPWOWQJWH5UJPZUXN5ENWCN7HIUAYURYDO5E",
+        "--build-only",
+        "--",
+        "complete_enrollment",
+        "--id",
+        "2aa602226fa3ed832eb50ec72792aa693c831ba2a0f13a9954cb54738fc8d859"
+      ]
+    },
+    {
+      "kind": "complete_member",
+      "function": "complete_enrollment",
+      "arguments": {
+        "id": "58630384e3fc206c65e7f7611466ab2b73ef25b71c727a970c1fe4fdd827133f"
+      },
+      "source": "GAS55EWKBFE4UERZWLGV4RZLTJVKND6XHH2V5IUE7TY7RQPFRJA2PBEE",
+      "due_at": 1794700800,
+      "economic_at": 1794700800,
+      "note": "After permitted finalization, record the fully prepaid enrollment completion while retaining scheduled monthly capacity.",
+      "unsigned_argv": [
+        "stellar",
+        "contract",
+        "invoke",
+        "--id",
+        "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+        "--rpc-url",
+        "https://soroban-testnet.stellar.org",
+        "--network-passphrase",
+        "Test SDF Network ; September 2015",
+        "--source-account",
+        "GAS55EWKBFE4UERZWLGV4RZLTJVKND6XHH2V5IUE7TY7RQPFRJA2PBEE",
+        "--build-only",
+        "--",
+        "complete_enrollment",
+        "--id",
+        "58630384e3fc206c65e7f7611466ab2b73ef25b71c727a970c1fe4fdd827133f"
+      ]
+    },
+    {
+      "kind": "complete_member",
+      "function": "complete_enrollment",
+      "arguments": {
+        "id": "f348ae88fbc86a8090feeaca577369aee61ded3f524b0845df10600f69e4ff57"
+      },
+      "source": "GA33MS7WYONRGBFIM2M22TBPU7MXXZGVKTY7G26OPVDDE26PK5I7AZNO",
+      "due_at": 1794700800,
+      "economic_at": 1794700800,
+      "note": "After permitted finalization, record the fully prepaid enrollment completion while retaining scheduled monthly capacity.",
+      "unsigned_argv": [
+        "stellar",
+        "contract",
+        "invoke",
+        "--id",
+        "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+        "--rpc-url",
+        "https://soroban-testnet.stellar.org",
+        "--network-passphrase",
+        "Test SDF Network ; September 2015",
+        "--source-account",
+        "GA33MS7WYONRGBFIM2M22TBPU7MXXZGVKTY7G26OPVDDE26PK5I7AZNO",
+        "--build-only",
+        "--",
+        "complete_enrollment",
+        "--id",
+        "f348ae88fbc86a8090feeaca577369aee61ded3f524b0845df10600f69e4ff57"
+      ]
+    },
+    {
+      "kind": "complete_member",
+      "function": "complete_enrollment",
+      "arguments": {
+        "id": "af25df7482722bf150722bc62b23a5b5e04138edeec921e8d314536aabd03072"
+      },
+      "source": "GDWYYVJ264CF7MUJZQLVTNLP7D67BOECWGWOGLMPOR2ITY6KEULJM6W3",
+      "due_at": 1794700800,
+      "economic_at": 1794700800,
+      "note": "After permitted finalization, record the fully prepaid enrollment completion while retaining scheduled monthly capacity.",
+      "unsigned_argv": [
+        "stellar",
+        "contract",
+        "invoke",
+        "--id",
+        "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+        "--rpc-url",
+        "https://soroban-testnet.stellar.org",
+        "--network-passphrase",
+        "Test SDF Network ; September 2015",
+        "--source-account",
+        "GDWYYVJ264CF7MUJZQLVTNLP7D67BOECWGWOGLMPOR2ITY6KEULJM6W3",
+        "--build-only",
+        "--",
+        "complete_enrollment",
+        "--id",
+        "af25df7482722bf150722bc62b23a5b5e04138edeec921e8d314536aabd03072"
+      ]
+    },
+    {
+      "kind": "complete_member",
+      "function": "complete_enrollment",
+      "arguments": {
+        "id": "d75f31303136baabbe7c2d2006b5092b4842c936e6311775ceb9d4abaf6373e4"
+      },
+      "source": "GAL3VVGCLMXPV5O7II5NK3L4ZTJJACR37CPYTWR7TFQP67XQFZEACYBN",
+      "due_at": 1794700800,
+      "economic_at": 1794700800,
+      "note": "After permitted finalization, record the fully prepaid enrollment completion while retaining scheduled monthly capacity.",
+      "unsigned_argv": [
+        "stellar",
+        "contract",
+        "invoke",
+        "--id",
+        "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+        "--rpc-url",
+        "https://soroban-testnet.stellar.org",
+        "--network-passphrase",
+        "Test SDF Network ; September 2015",
+        "--source-account",
+        "GAL3VVGCLMXPV5O7II5NK3L4ZTJJACR37CPYTWR7TFQP67XQFZEACYBN",
+        "--build-only",
+        "--",
+        "complete_enrollment",
+        "--id",
+        "d75f31303136baabbe7c2d2006b5092b4842c936e6311775ceb9d4abaf6373e4"
+      ]
+    },
+    {
+      "kind": "discover_group",
+      "function": "discover_group",
+      "arguments": {
+        "deadline": 1795824000,
+        "limit": 100
+      },
+      "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "due_at": 1795824001,
+      "economic_at": 1795824000,
+      "note": "Repeat bounded discovery until complete; inspect all circles at the original shared deadline.",
+      "unsigned_argv": [
+        "stellar",
+        "contract",
+        "invoke",
+        "--id",
+        "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+        "--rpc-url",
+        "https://soroban-testnet.stellar.org",
+        "--network-passphrase",
+        "Test SDF Network ; September 2015",
+        "--source-account",
+        "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+        "--build-only",
+        "--",
+        "discover_group",
+        "--deadline",
+        "1795824000",
+        "--limit",
+        "100"
+      ]
+    },
+    {
+      "kind": "fund_group_circle",
+      "function": "fund_group_circle",
+      "abi_argument_names": [
+        "deadline",
+        "index"
+      ],
+      "known_arguments": {
+        "deadline": 1795824000
+      },
+      "resolve_index_for_circle": "bb9bf9d758ec2422fb3566d62d93e8ddb685f474545964693898ca04869ec1cd",
+      "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "due_at": 1795824001,
+      "economic_at": 1795824000,
+      "unsigned_argv": null,
+      "note": "Read the complete funding_group at this deadline and resolve its index for the main circle. Generate ABI-checked arguments {deadline,index} at that time; no index is guessed here."
+    },
+    {
+      "kind": "execute_payout",
+      "function": "execute_payout",
+      "arguments": {
+        "circle_id": "bb9bf9d758ec2422fb3566d62d93e8ddb685f474545964693898ca04869ec1cd",
+        "period": 1
+      },
+      "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "due_at": 1795996800,
+      "economic_at": 1795996800,
+      "note": "Execute only after full group funding, at or after the original payout timestamp; preserve retry receipts and dates.",
+      "unsigned_argv": [
+        "stellar",
+        "contract",
+        "invoke",
+        "--id",
+        "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+        "--rpc-url",
+        "https://soroban-testnet.stellar.org",
+        "--network-passphrase",
+        "Test SDF Network ; September 2015",
+        "--source-account",
+        "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+        "--build-only",
+        "--",
+        "execute_payout",
+        "--circle_id",
+        "bb9bf9d758ec2422fb3566d62d93e8ddb685f474545964693898ca04869ec1cd",
+        "--period",
+        "1"
+      ]
+    },
+    {
+      "kind": "discover_group",
+      "function": "discover_group",
+      "arguments": {
+        "deadline": 1798416000,
+        "limit": 100
+      },
+      "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "due_at": 1798416001,
+      "economic_at": 1798416000,
+      "note": "Repeat bounded discovery until complete; inspect all circles at the original shared deadline.",
+      "unsigned_argv": [
+        "stellar",
+        "contract",
+        "invoke",
+        "--id",
+        "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+        "--rpc-url",
+        "https://soroban-testnet.stellar.org",
+        "--network-passphrase",
+        "Test SDF Network ; September 2015",
+        "--source-account",
+        "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+        "--build-only",
+        "--",
+        "discover_group",
+        "--deadline",
+        "1798416000",
+        "--limit",
+        "100"
+      ]
+    },
+    {
+      "kind": "fund_group_circle",
+      "function": "fund_group_circle",
+      "abi_argument_names": [
+        "deadline",
+        "index"
+      ],
+      "known_arguments": {
+        "deadline": 1798416000
+      },
+      "resolve_index_for_circle": "bb9bf9d758ec2422fb3566d62d93e8ddb685f474545964693898ca04869ec1cd",
+      "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "due_at": 1798416001,
+      "economic_at": 1798416000,
+      "unsigned_argv": null,
+      "note": "Read the complete funding_group at this deadline and resolve its index for the main circle. Generate ABI-checked arguments {deadline,index} at that time; no index is guessed here."
+    },
+    {
+      "kind": "execute_payout",
+      "function": "execute_payout",
+      "arguments": {
+        "circle_id": "bb9bf9d758ec2422fb3566d62d93e8ddb685f474545964693898ca04869ec1cd",
+        "period": 2
+      },
+      "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "due_at": 1798588800,
+      "economic_at": 1798588800,
+      "note": "Execute only after full group funding, at or after the original payout timestamp; preserve retry receipts and dates.",
+      "unsigned_argv": [
+        "stellar",
+        "contract",
+        "invoke",
+        "--id",
+        "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+        "--rpc-url",
+        "https://soroban-testnet.stellar.org",
+        "--network-passphrase",
+        "Test SDF Network ; September 2015",
+        "--source-account",
+        "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+        "--build-only",
+        "--",
+        "execute_payout",
+        "--circle_id",
+        "bb9bf9d758ec2422fb3566d62d93e8ddb685f474545964693898ca04869ec1cd",
+        "--period",
+        "2"
+      ]
+    },
+    {
+      "kind": "discover_group",
+      "function": "discover_group",
+      "arguments": {
+        "deadline": 1801094400,
+        "limit": 100
+      },
+      "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "due_at": 1801094401,
+      "economic_at": 1801094400,
+      "note": "Repeat bounded discovery until complete; inspect all circles at the original shared deadline.",
+      "unsigned_argv": [
+        "stellar",
+        "contract",
+        "invoke",
+        "--id",
+        "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+        "--rpc-url",
+        "https://soroban-testnet.stellar.org",
+        "--network-passphrase",
+        "Test SDF Network ; September 2015",
+        "--source-account",
+        "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+        "--build-only",
+        "--",
+        "discover_group",
+        "--deadline",
+        "1801094400",
+        "--limit",
+        "100"
+      ]
+    },
+    {
+      "kind": "fund_group_circle",
+      "function": "fund_group_circle",
+      "abi_argument_names": [
+        "deadline",
+        "index"
+      ],
+      "known_arguments": {
+        "deadline": 1801094400
+      },
+      "resolve_index_for_circle": "bb9bf9d758ec2422fb3566d62d93e8ddb685f474545964693898ca04869ec1cd",
+      "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "due_at": 1801094401,
+      "economic_at": 1801094400,
+      "unsigned_argv": null,
+      "note": "Read the complete funding_group at this deadline and resolve its index for the main circle. Generate ABI-checked arguments {deadline,index} at that time; no index is guessed here."
+    },
+    {
+      "kind": "execute_payout",
+      "function": "execute_payout",
+      "arguments": {
+        "circle_id": "bb9bf9d758ec2422fb3566d62d93e8ddb685f474545964693898ca04869ec1cd",
+        "period": 3
+      },
+      "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "due_at": 1801267200,
+      "economic_at": 1801267200,
+      "note": "Execute only after full group funding, at or after the original payout timestamp; preserve retry receipts and dates.",
+      "unsigned_argv": [
+        "stellar",
+        "contract",
+        "invoke",
+        "--id",
+        "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+        "--rpc-url",
+        "https://soroban-testnet.stellar.org",
+        "--network-passphrase",
+        "Test SDF Network ; September 2015",
+        "--source-account",
+        "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+        "--build-only",
+        "--",
+        "execute_payout",
+        "--circle_id",
+        "bb9bf9d758ec2422fb3566d62d93e8ddb685f474545964693898ca04869ec1cd",
+        "--period",
+        "3"
+      ]
+    },
+    {
+      "kind": "discover_group",
+      "function": "discover_group",
+      "arguments": {
+        "deadline": 1803686400,
+        "limit": 100
+      },
+      "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "due_at": 1803686401,
+      "economic_at": 1803686400,
+      "note": "Repeat bounded discovery until complete; inspect all circles at the original shared deadline.",
+      "unsigned_argv": [
+        "stellar",
+        "contract",
+        "invoke",
+        "--id",
+        "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+        "--rpc-url",
+        "https://soroban-testnet.stellar.org",
+        "--network-passphrase",
+        "Test SDF Network ; September 2015",
+        "--source-account",
+        "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+        "--build-only",
+        "--",
+        "discover_group",
+        "--deadline",
+        "1803686400",
+        "--limit",
+        "100"
+      ]
+    },
+    {
+      "kind": "fund_group_circle",
+      "function": "fund_group_circle",
+      "abi_argument_names": [
+        "deadline",
+        "index"
+      ],
+      "known_arguments": {
+        "deadline": 1803686400
+      },
+      "resolve_index_for_circle": "bb9bf9d758ec2422fb3566d62d93e8ddb685f474545964693898ca04869ec1cd",
+      "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "due_at": 1803686401,
+      "economic_at": 1803686400,
+      "unsigned_argv": null,
+      "note": "Read the complete funding_group at this deadline and resolve its index for the main circle. Generate ABI-checked arguments {deadline,index} at that time; no index is guessed here."
+    },
+    {
+      "kind": "execute_payout",
+      "function": "execute_payout",
+      "arguments": {
+        "circle_id": "bb9bf9d758ec2422fb3566d62d93e8ddb685f474545964693898ca04869ec1cd",
+        "period": 4
+      },
+      "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "due_at": 1803859200,
+      "economic_at": 1803859200,
+      "note": "Execute only after full group funding, at or after the original payout timestamp; preserve retry receipts and dates.",
+      "unsigned_argv": [
+        "stellar",
+        "contract",
+        "invoke",
+        "--id",
+        "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+        "--rpc-url",
+        "https://soroban-testnet.stellar.org",
+        "--network-passphrase",
+        "Test SDF Network ; September 2015",
+        "--source-account",
+        "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+        "--build-only",
+        "--",
+        "execute_payout",
+        "--circle_id",
+        "bb9bf9d758ec2422fb3566d62d93e8ddb685f474545964693898ca04869ec1cd",
+        "--period",
+        "4"
+      ]
+    },
+    {
+      "kind": "discover_group",
+      "function": "discover_group",
+      "arguments": {
+        "deadline": 1806192000,
+        "limit": 100
+      },
+      "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "due_at": 1806192001,
+      "economic_at": 1806192000,
+      "note": "Repeat bounded discovery until complete; inspect all circles at the original shared deadline.",
+      "unsigned_argv": [
+        "stellar",
+        "contract",
+        "invoke",
+        "--id",
+        "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+        "--rpc-url",
+        "https://soroban-testnet.stellar.org",
+        "--network-passphrase",
+        "Test SDF Network ; September 2015",
+        "--source-account",
+        "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+        "--build-only",
+        "--",
+        "discover_group",
+        "--deadline",
+        "1806192000",
+        "--limit",
+        "100"
+      ]
+    },
+    {
+      "kind": "fund_group_circle",
+      "function": "fund_group_circle",
+      "abi_argument_names": [
+        "deadline",
+        "index"
+      ],
+      "known_arguments": {
+        "deadline": 1806192000
+      },
+      "resolve_index_for_circle": "bb9bf9d758ec2422fb3566d62d93e8ddb685f474545964693898ca04869ec1cd",
+      "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "due_at": 1806192001,
+      "economic_at": 1806192000,
+      "unsigned_argv": null,
+      "note": "Read the complete funding_group at this deadline and resolve its index for the main circle. Generate ABI-checked arguments {deadline,index} at that time; no index is guessed here."
+    },
+    {
+      "kind": "execute_payout",
+      "function": "execute_payout",
+      "arguments": {
+        "circle_id": "bb9bf9d758ec2422fb3566d62d93e8ddb685f474545964693898ca04869ec1cd",
+        "period": 5
+      },
+      "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "due_at": 1806364800,
+      "economic_at": 1806364800,
+      "note": "Execute only after full group funding, at or after the original payout timestamp; preserve retry receipts and dates.",
+      "unsigned_argv": [
+        "stellar",
+        "contract",
+        "invoke",
+        "--id",
+        "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+        "--rpc-url",
+        "https://soroban-testnet.stellar.org",
+        "--network-passphrase",
+        "Test SDF Network ; September 2015",
+        "--source-account",
+        "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+        "--build-only",
+        "--",
+        "execute_payout",
+        "--circle_id",
+        "bb9bf9d758ec2422fb3566d62d93e8ddb685f474545964693898ca04869ec1cd",
+        "--period",
+        "5"
+      ]
+    },
+    {
+      "kind": "discover_group",
+      "function": "discover_group",
+      "arguments": {
+        "deadline": 1808870400,
+        "limit": 100
+      },
+      "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "due_at": 1808870401,
+      "economic_at": 1808870400,
+      "note": "Repeat bounded discovery until complete; inspect all circles at the original shared deadline.",
+      "unsigned_argv": [
+        "stellar",
+        "contract",
+        "invoke",
+        "--id",
+        "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+        "--rpc-url",
+        "https://soroban-testnet.stellar.org",
+        "--network-passphrase",
+        "Test SDF Network ; September 2015",
+        "--source-account",
+        "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+        "--build-only",
+        "--",
+        "discover_group",
+        "--deadline",
+        "1808870400",
+        "--limit",
+        "100"
+      ]
+    },
+    {
+      "kind": "fund_group_circle",
+      "function": "fund_group_circle",
+      "abi_argument_names": [
+        "deadline",
+        "index"
+      ],
+      "known_arguments": {
+        "deadline": 1808870400
+      },
+      "resolve_index_for_circle": "bb9bf9d758ec2422fb3566d62d93e8ddb685f474545964693898ca04869ec1cd",
+      "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "due_at": 1808870401,
+      "economic_at": 1808870400,
+      "unsigned_argv": null,
+      "note": "Read the complete funding_group at this deadline and resolve its index for the main circle. Generate ABI-checked arguments {deadline,index} at that time; no index is guessed here."
+    },
+    {
+      "kind": "execute_payout",
+      "function": "execute_payout",
+      "arguments": {
+        "circle_id": "bb9bf9d758ec2422fb3566d62d93e8ddb685f474545964693898ca04869ec1cd",
+        "period": 6
+      },
+      "source": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "due_at": 1809043200,
+      "economic_at": 1809043200,
+      "note": "Execute only after full group funding, at or after the original payout timestamp; preserve retry receipts and dates.",
+      "unsigned_argv": [
+        "stellar",
+        "contract",
+        "invoke",
+        "--id",
+        "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+        "--rpc-url",
+        "https://soroban-testnet.stellar.org",
+        "--network-passphrase",
+        "Test SDF Network ; September 2015",
+        "--source-account",
+        "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+        "--build-only",
+        "--",
+        "execute_payout",
+        "--circle_id",
+        "bb9bf9d758ec2422fb3566d62d93e8ddb685f474545964693898ca04869ec1cd",
+        "--period",
+        "6"
+      ]
+    }
+  ]
+}

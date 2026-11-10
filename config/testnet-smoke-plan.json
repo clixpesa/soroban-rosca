@@ -1,0 +1,188 @@
+{
+  "network": "testnet",
+  "status": "Immediate approved Testnet rehearsal passed; future real-date lifecycle steps remain.",
+  "circle": {
+    "payout_amount": "180000000",
+    "duration_months": 6,
+    "calendar": {
+      "cohort": {
+        "year": 2026,
+        "month": 11,
+        "day": 1
+      },
+      "opens_at": 1790812800,
+      "starts_at": 1793491200,
+      "join_cutoff": 1794700800,
+      "exit_deadline": 1794528000,
+      "rounds": [
+        {
+          "period": 1,
+          "nominal_year": 2026,
+          "nominal_month": 11,
+          "contribution_deadline": 1795824000,
+          "payout_at": 1795996800
+        },
+        {
+          "period": 2,
+          "nominal_year": 2026,
+          "nominal_month": 12,
+          "contribution_deadline": 1798416000,
+          "payout_at": 1798588800
+        },
+        {
+          "period": 3,
+          "nominal_year": 2027,
+          "nominal_month": 1,
+          "contribution_deadline": 1801094400,
+          "payout_at": 1801267200
+        },
+        {
+          "period": 4,
+          "nominal_year": 2027,
+          "nominal_month": 2,
+          "contribution_deadline": 1803686400,
+          "payout_at": 1803859200
+        },
+        {
+          "period": 5,
+          "nominal_year": 2027,
+          "nominal_month": 3,
+          "contribution_deadline": 1806192000,
+          "payout_at": 1806364800
+        },
+        {
+          "period": 6,
+          "nominal_year": 2027,
+          "nominal_month": 4,
+          "contribution_deadline": 1808870400,
+          "payout_at": 1809043200
+        }
+      ]
+    }
+  },
+  "financial_rule_exception_requested": "Explicitly approved on 2026-11-08: the default-off testnet-rehearsal feature adds exactly an 18-USDC six-month circle; the standard payout grid remains the default.",
+  "release_artifacts": "config/testnet-rehearsal-release.json records the isolated hashes and new instance IDs; standard release artifacts are preserved.",
+  "member_faucet_grant": "200000000",
+  "member_amounts_exclude": "XLM network fees and unscheduled late/default charges; all contributions must be made on time.",
+  "members": [
+    {
+      "kind": "member",
+      "proposed_slot": 2,
+      "alias": "rosca-testnet-20261108-member-02",
+      "public_address": "GBIV762G4SER3G7FYGSLOPWOWQJWH5UJPZUXN5ENWCN7HIUAYURYDO5E",
+      "fee_total": "18000000",
+      "reward_total": "0",
+      "member_total": "198000000",
+      "per_installment": "33000000",
+      "remaining_from_20": "2000000",
+      "enrollment_id": "2aa602226fa3ed832eb50ec72792aa693c831ba2a0f13a9954cb54738fc8d859",
+      "all_six_installments_paid": true,
+      "final_wallet_balance": "0.2000000"
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 3,
+      "alias": "rosca-testnet-20261108-member-03",
+      "public_address": "GAS55EWKBFE4UERZWLGV4RZLTJVKND6XHH2V5IUE7TY7RQPFRJA2PBEE",
+      "fee_total": "12600000",
+      "reward_total": "0",
+      "member_total": "192600000",
+      "per_installment": "32100000",
+      "remaining_from_20": "7400000",
+      "enrollment_id": "58630384e3fc206c65e7f7611466ab2b73ef25b71c727a970c1fe4fdd827133f",
+      "all_six_installments_paid": true,
+      "final_wallet_balance": "0.7400000"
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 4,
+      "alias": "rosca-testnet-20261108-member-04",
+      "public_address": "GA33MS7WYONRGBFIM2M22TBPU7MXXZGVKTY7G26OPVDDE26PK5I7AZNO",
+      "fee_total": "0",
+      "reward_total": "0",
+      "member_total": "180000000",
+      "per_installment": "30000000",
+      "remaining_from_20": "20000000",
+      "enrollment_id": "f348ae88fbc86a8090feeaca577369aee61ded3f524b0845df10600f69e4ff57",
+      "all_six_installments_paid": true,
+      "final_wallet_balance": "2.0000000"
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 5,
+      "alias": "rosca-testnet-20261108-member-05",
+      "public_address": "GDWYYVJ264CF7MUJZQLVTNLP7D67BOECWGWOGLMPOR2ITY6KEULJM6W3",
+      "fee_total": "0",
+      "reward_total": "3600000",
+      "member_total": "176400000",
+      "per_installment": "29400000",
+      "remaining_from_20": "23600000",
+      "enrollment_id": "af25df7482722bf150722bc62b23a5b5e04138edeec921e8d314536aabd03072",
+      "all_six_installments_paid": true,
+      "final_wallet_balance": "2.3600000"
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 6,
+      "alias": "rosca-testnet-20261108-member-06",
+      "public_address": "GAL3VVGCLMXPV5O7II5NK3L4ZTJJACR37CPYTWR7TFQP67XQFZEACYBN",
+      "fee_total": "0",
+      "reward_total": "7200000",
+      "member_total": "172800000",
+      "per_installment": "28800000",
+      "remaining_from_20": "27200000",
+      "enrollment_id": "d75f31303136baabbe7c2d2006b5092b4842c936e6311775ceb9d4abaf6373e4",
+      "all_six_installments_paid": true,
+      "final_wallet_balance": "2.7200000"
+    }
+  ],
+  "pool": {
+    "owned_slot": 1,
+    "vacancy_principal_total": "180000000",
+    "discount_total": "10800000",
+    "gross_scheduled_funding_total": "190800000",
+    "proposed_operator_faucet_claim": "200000000",
+    "proposed_top_up": "200000000",
+    "top_up_status": "Confirmed on Testnet: 20 USDC transferred and credited once; final pool cash remains 20 USDC.",
+    "top_up_request_id": "8af4874540629dd431d3d21d83fbb3a8d057c81d5d9ff2b8a526314238296fd0"
+  },
+  "immediate_test_scope": [
+    "fresh three-contract deployment and binding/custody checks",
+    "minimal synthetic eligibility claims and five member joins",
+    "all six installments per member paid in period order; verify principal/fee/discount accounting",
+    "exact payment retry with unchanged economic balances",
+    "allowed exit and protected refund/retry on a disposable enrollment if needed"
+  ],
+  "deferred_scope": [
+    "activation at or after original join cutoff",
+    "deadline group formation/funding and original-date payouts",
+    "all six rounds; public ledger clocks cannot be accelerated"
+  ],
+  "pending": [
+    "At/after November 15 00:00 UTC, activate the main circle and explicitly complete prepaid enrollments.",
+    "At/after the same cutoff, finalize mandatory cancellation of the empty disposable refund-test circle.",
+    "Process the six original deadline/funding/payout groups; first payout is November 30 00:00 UTC. No scheduler has been installed."
+  ],
+  "circle_faucet_source": "https://faucet.circle.com/",
+  "circle_faucet_limit_observed": "20 USDC per address per blockchain every 2 hours; never bypass site controls or CAPTCHA",
+  "circle_faucet_status": "All five members and the operator received 20 USDC each; six incoming transactions were verified on official Horizon.",
+  "authorizations": {
+    "financial_exception": "Approved by explicit user reply on 2026-11-08.",
+    "public_simulations": "Approved by explicit user reply on 2026-11-08.",
+    "deployment_and_live_tests": "Approved by explicit user reply on 2026-11-08: six deployment transactions, 20-USDC top-up, five claims/enrollments, 30 installments and 0.10-USDC exit/refund/retry."
+  },
+  "calendar_verification": {
+    "stored_cohort_and_rounds_match": true,
+    "exit_deadline_derived_correctly": true,
+    "live_policy_version": 1
+  },
+  "standard_release_accepts_rehearsal": false,
+  "isolated_release_accepts_rehearsal": true,
+  "execution_completed_at": "2026-11-08T07:20:31.902117+00:00",
+  "finalized_on": "2026-11-10",
+  "final_balance_evidence": "config/testnet-rehearsal-final-balances.json",
+  "execution_journal": "config/testnet-rehearsal-execution.json",
+  "assertions_passed": 92,
+  "signed_transactions_confirmed": 59,
+  "circle_id": "bb9bf9d758ec2422fb3566d62d93e8ddb685f474545964693898ca04869ec1cd"
+}

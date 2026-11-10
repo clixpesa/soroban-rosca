@@ -1,0 +1,127 @@
+{
+  "abi_sidecar_sha256": {
+    "abi-aliases.json": "eac8cc2584baea91ed3819f6755dfd4e50794aae87c888511d0b5943f89b35fa",
+    "abi-results.json": "12b6a2ad162bb4e662a1fa3ab44203e884354840810747ef80f0b5b3a78ad2ea",
+    "error-codes.json": "891521300d3501f35b80e093f64fec32a9cbe38df0770079da3f3297259fb72f",
+    "event-schemas.json": "8a409dee34e0f2e050b3c0bec5175a765a8236589f23c40c441dd98884874c13",
+    "record-schemas.json": "4ec0ac8f31d90119d0ffbcac51edac4efff3e40db475f63001e1a7562cc7018e"
+  },
+  "asset_code": "USDC",
+  "asset_contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+  "asset_reverification": "Circle official issuer confirmed; native USDC SAC decimals read7 on2026-11-08; official Circle grants confirmed for member02/03",
+  "contract_id": "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+  "core_salt": "da7a55f8e528bff54ea884fa83cee767d50fbab1437f5998573f487f468fdfd7",
+  "deployer": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+  "deployment_authorization": "Explicit user approval on 2026-11-08 for all six upload/create broadcasts and the listed top-up, synthetic claims, enrollments, installments, retries and 0.10-USDC exit/refund checks.",
+  "deployment_transactions": [
+    {
+      "component": "reserve",
+      "action": "upload",
+      "hash": "753719621db28008c82483246b1a34ca87e8629c8d58b33d49e6db18b5e1c760"
+    },
+    {
+      "component": "reserve",
+      "action": "create",
+      "hash": "a1ff418617c86b26d55aa778600d86336ec665efd56f1c1a49b126afc7cfe6e9"
+    },
+    {
+      "component": "loans",
+      "action": "upload",
+      "hash": "e8cb21583a9ae067d151770e065375e8e8c88cbcf046c4d34da0895896065952"
+    },
+    {
+      "component": "loans",
+      "action": "create",
+      "hash": "7257e92eeaba9d38628da647c0790056d6fa508e8bed0d402b2b6aa8f17a4d19"
+    },
+    {
+      "component": "core",
+      "action": "upload",
+      "hash": "e87153ba63ef18fe13f0970ac5c000f7dd3ee70d89237d975104d262cfa55d5d"
+    },
+    {
+      "component": "core",
+      "action": "create",
+      "hash": "68478b38a9fdc75fffb516d1c5992726d21e4353ca2e78c585d91135ca6f414d"
+    }
+  ],
+  "loans_id": "CBICVWPQPEWZSYB3LMA23VIH3USFOKX5IT3LGCK5EPJMDXUCQDVCKQMI",
+  "loans_salt": "960f638fff703f51c9807ae37179aea9a7ddf4479444f0d626b9e396d133ed46",
+  "loans_wasm_sha256": "06aa0bcbdda101cc5b13d4c1b4aa2954d2645df284353191df210bb3412bc625",
+  "network": "testnet",
+  "network_passphrase": "Test SDF Network ; September 2015",
+  "release_status": "Immediate isolated Testnet rehearsal passed: 59 confirmed signed transactions and 92 assertions. Activation, completion and payouts await original calendar dates.",
+  "reserve_id": "CBEZYVCBJOO7HAWMH7OQQ7SY5VRUCCIZNUG5EKMQKFIIPYHTX25UNST2",
+  "reserve_salt": "c11bedd43554219073b65a7dce05095c733e873a0e5ef6e4828df5ee8df05918",
+  "reserve_wasm_sha256": "51fec0b3c59ff33598627ecd75a74cf7732413a3b5ce850cd2593200fe71a78e",
+  "roles": {
+    "administrator_operator": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+    "assessor": "GCQR4VMO47GSHWXBENYUSFDXCE4EZDTO2BQFTTUXRQULMF7EIBOXGOSY",
+    "guardian": "GBWBODGX574FO4JRERAL5EATBHQ5WCKYKOHLMHG3CAS3FEOZ4MSU5JRF"
+  },
+  "rpc_url": "https://soroban-testnet.stellar.org",
+  "schema_version": 3,
+  "source_commit": "056c1721cd1640ece2492296b3531743377dcd4d",
+  "wasm_sha256": "fe1c0a85bd4e97f84cb41f52aca78cead9a490e7b8edf31b823f3aa393b86e19",
+  "variant": "isolated-testnet-rehearsal-18-usdc-six-months",
+  "build_feature": "rosca/testnet-rehearsal",
+  "build_command": "CARGO_TARGET_DIR=target/testnet-rehearsal bash scripts/build.sh --package rosca --features testnet-rehearsal --out-dir target/testnet-rehearsal/artifacts",
+  "source_state": "source_commit is the base; the declared modified worktree sources below produced this artifact",
+  "source_file_sha256": {
+    "Cargo.lock": "7c581e4008badac090342a3188b230de84e293add52b2db688edd908f3692288",
+    "Cargo.toml": "fbd9fa5a6dc7ef009246ca0e85f7db97f588cb43a6dc8069b0f016e3a6714275",
+    "config/assets/testnet.rs": "88af1c6521a1d72c67dc5c19a9d02e7a0ebc35f9e0c1baf34c2655fdc60e81bf",
+    "contracts/rosca/Cargo.toml": "82bb189a4d5656b88111085ef2516bd4ea5da08a7e52fc287264baada078dc77",
+    "contracts/rosca/src/access.rs": "67aa37e944dd338ff394a3e7799f1662666f25bb0f962a1daa41331532acb5b9",
+    "contracts/rosca/src/accounting.rs": "8a5437f4bc1b1bf234352abdae597aa32fb331883123b99b9d32ab59ebe39fdf",
+    "contracts/rosca/src/arrears.rs": "bdc230038ae47d71a9907d296b7d16774f68ef0556a49ff9ba19439b7361c5fc",
+    "contracts/rosca/src/arrears_test.rs": "67272e0cf60bd161cb87e206615155a96427411833c45c843dda98979f7ba34d",
+    "contracts/rosca/src/asset.rs": "27b73d84b93c0ebfa961270ec773a797157db7d8f6913e37aee06c8182b58026",
+    "contracts/rosca/src/attestation.rs": "811c2542ea8f86b46d17d31c382a27e67a3d7d1ac8dce3d3e99d4fc66f7189ce",
+    "contracts/rosca/src/calendar.rs": "f642d42bbf40e4166963444fdea3229a01c660c59bda11daf0e97fe226449c14",
+    "contracts/rosca/src/circle.rs": "89843d70c8e3bf5022b868862839430d182e2d3c0a940052504687f222711abe",
+    "contracts/rosca/src/client.rs": "01c37ea926a2f3e3f905d9b08aaa601b9d86900cab8993df536e4729a40840b7",
+    "contracts/rosca/src/compact.rs": "a8e0b12c1fcaf31861c360a74d664eb3a8ab75526142ea0ee9935f54419bd9fa",
+    "contracts/rosca/src/enrollment.rs": "0c3b3131d7d8309ce91e18dee3bcf582015e2443d8b856a5510b2e5c9a5a28a8",
+    "contracts/rosca/src/enrollment_refund.rs": "93cff6a43e615dfc4e73bb7b1e742f6f746f27d939669968ee50d195f09e49ca",
+    "contracts/rosca/src/error.rs": "912e1a14bccc41f36d216578d625302b8d4b8c3ab085a8a12e1c35116632e7bd",
+    "contracts/rosca/src/events.rs": "a978a458e495921fe573cc4d460ee1939b31ded64693e103e8f5ca6f3a1ec6ec",
+    "contracts/rosca/src/formal_default.rs": "47f31223aeda5d06c68744321e08617bff1b4dbf7e26f5f21cbfbce50c98c2b0",
+    "contracts/rosca/src/formal_default_test.rs": "1c366b1e428f25f9dbe01ec977f536f08b0b39122f8e19a2a1b82952c044510d",
+    "contracts/rosca/src/funding.rs": "2158b5acd51d9c9e1b054ecda9acfa9ddcdffe7e841a120aa62162ae9484dd2a",
+    "contracts/rosca/src/group_test.rs": "67d7b2ff46c034be01c72c8675ed3e34f5a674f9c86301e6b7e50cd6d6a2db38",
+    "contracts/rosca/src/groups.rs": "2deabf0c2b035030c91d01385a61bd2e232cbb9100393da0f5c5ccbf24a19ac3",
+    "contracts/rosca/src/lib.rs": "a8d3cc99ac36f40ae5aa5c6d6b6983d2a6e1fb6f02b06e0a54f1bdbdb5444428",
+    "contracts/rosca/src/lifecycle.rs": "5b76fd071d1192f4d5034c0e2fc1e7fbe225fc6e1d38d35477ac91055b6aac93",
+    "contracts/rosca/src/lifecycle_test.rs": "9b7506b24c4fd7dd073c26582b3b3196b352dc9063e8b3eea4411527eed7da35",
+    "contracts/rosca/src/loan.rs": "5af53fdd6e2c9239b69dd24c05dda5dee6b521d4b868e2c41fb7effdb2772a51",
+    "contracts/rosca/src/loan_test.rs": "bc6c67f9a3f411ec5c24851324e0f1c09e46c8d3bbcfe99c573de95ba3c52959",
+    "contracts/rosca/src/loan_types.rs": "60854c2588a9f44e247164b49308e58e0154c82fb131b4a631d07d1f11d963aa",
+    "contracts/rosca/src/obligation.rs": "b071e2439e98ee9e4314792cc293402b46ae89d24ecae841ff43726f3674db51",
+    "contracts/rosca/src/payment.rs": "05c4194a6d1676d05fd4c65b60ae625d9b8cec541fb9008710e619ef0eded648",
+    "contracts/rosca/src/payout.rs": "88681317f353931a06b6e95aa6cca782157293d424d6cf5b54736f2bf32350fb",
+    "contracts/rosca/src/payout_test.rs": "ea077c56ab327366f314a6bd13eb2c9e1544e73ac7172191e228cc1e65721b1b",
+    "contracts/rosca/src/refund.rs": "bd46286034216f305496c520058dc08581bc5d0c440240e6fa7789600a3661da",
+    "contracts/rosca/src/refund_test.rs": "374651e5f321bcd379ffedbe71653a22168715907a2e47d3c7963b2d69d3e1a7",
+    "contracts/rosca/src/refunds.rs": "3af74dd3e7cd0b1b788bb4e28be654bc2244b91b2348e8d5740db683ea42da4e",
+    "contracts/rosca/src/rehearsal_test.rs": "b9ebc4f7c88cc7f82b741d521914a5d535a828d0687437d12ca16015d0a99238",
+    "contracts/rosca/src/reserve.rs": "188fdaf13249626c036f26ff1444d1fd2e6c7458ac252f7e5f83e617b3e8acbf",
+    "contracts/rosca/src/rules.rs": "781fb7ab74f33309a3c1f6effed23b747504540ce19f7469a3b40b6056668d45",
+    "contracts/rosca/src/schedule.rs": "c8a14a0be83665a20d59bfab8b481475cc3b7b7d2446a5852274b4593464d85a",
+    "contracts/rosca/src/test.rs": "de61c3409206c103670649794b436a825f32e154432c822a080a63ae713d7018"
+  },
+  "prepared_on": "2026-11-08",
+  "artifact_paths": {
+    "core": "target/testnet-rehearsal/artifacts/rosca.wasm",
+    "reserve": "target/testnet-rehearsal/artifacts/rosca_reserve.wasm",
+    "loans": "target/testnet-rehearsal/artifacts/rosca_loans.wasm"
+  },
+  "source_inventory_rechecked": true,
+  "source_inventory_note": "All declared Rust source/configuration hashes still match the isolated build inventory. Source commit identifies the base; the declared modified worktree produced this artifact.",
+  "financial_rehearsal_completed_at": "2026-11-08T07:20:31.902117+00:00",
+  "finalized_on": "2026-11-10",
+  "final_balance_evidence": "config/testnet-rehearsal-final-balances.json",
+  "current_balance_observed_at": "2026-11-10T07:57:26.246676+00:00",
+  "execution_evidence": "docs/evidence/0038-isolated-testnet-rehearsal.md"
+}

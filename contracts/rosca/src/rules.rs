@@ -46,7 +46,14 @@ pub fn terms(duration_months: u32, payout_amount: i128, slot: u32) -> Result<Slo
         _ => return Err(Error::InvalidDuration),
     };
 
-    if !(MIN_PAYOUT..=MAX_PAYOUT).contains(&payout_amount) || payout_amount % PAYOUT_STEP != 0 {
+    let regular_payout =
+        (MIN_PAYOUT..=MAX_PAYOUT).contains(&payout_amount) && payout_amount % PAYOUT_STEP == 0;
+    // The separately identified Testnet rehearsal artifact accepts one exact
+    // six-month exception. Default builds retain the ordinary payout grid.
+    let rehearsal_payout = cfg!(feature = "testnet-rehearsal")
+        && duration_months == 6
+        && payout_amount == 18 * USDC_SCALE;
+    if !regular_payout && !rehearsal_payout {
         return Err(Error::InvalidPayout);
     }
     if slot == 0 || slot > duration_months {
@@ -55,8 +62,8 @@ pub fn terms(duration_months: u32, payout_amount: i128, slot: u32) -> Result<Slo
 
     // The duration and slot checks bound this index to the selected schedule.
     let adjustment_bps = rates[(slot - 1) as usize];
-    // Valid payouts are multiples of 600,000,000 atomic units, hence divisible
-    // by 10,000. This full-circle calculation has no fractional atomic remainder.
+    // Ordinary payouts and the exact rehearsal amount are divisible by 10,000.
+    // This full-circle calculation has no fractional atomic remainder.
     // The maximum payout and fixed rates also bound every operation within i128.
     let adjustment = payout_amount * i128::from(adjustment_bps) / BASIS_POINTS;
     let (fee_total, reward_total) = if adjustment >= 0 {
@@ -90,3 +97,7 @@ pub fn launch_templates(env: &Env) -> Vec<CircleTemplate> {
     }
     templates
 }
+
+#[cfg(test)]
+#[path = "rehearsal_test.rs"]
+mod rehearsal_test;

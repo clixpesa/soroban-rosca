@@ -1,0 +1,131 @@
+{
+  "network": "testnet",
+  "observed_at": "2026-11-08T06:29:20.467320+00:00",
+  "accounts": [
+    {
+      "kind": "administrator_operator",
+      "alias": "rosca-testnet-20261107-958e90-operator",
+      "public_address": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "friendbot_transaction": "567a7406363c18bb32094f99f96b328ba2dfbaf7e0a052af335b33e7e8f96d16",
+      "xlm_funding": "Friendbot grant received",
+      "balances": [
+        {
+          "balance": "10000.0000000",
+          "buying_liabilities": "0.0000000",
+          "selling_liabilities": "0.0000000",
+          "asset_type": "native"
+        }
+      ]
+    },
+    {
+      "kind": "assessor",
+      "alias": "rosca-testnet-20261107-958e90-assessor",
+      "public_address": "GCQR4VMO47GSHWXBENYUSFDXCE4EZDTO2BQFTTUXRQULMF7EIBOXGOSY",
+      "friendbot_transaction": "b59bee45ab47df8bf37decb611454766b03576a00b391be0921928558b03f562",
+      "xlm_funding": "Friendbot grant received",
+      "balances": [
+        {
+          "balance": "10000.0000000",
+          "buying_liabilities": "0.0000000",
+          "selling_liabilities": "0.0000000",
+          "asset_type": "native"
+        }
+      ]
+    },
+    {
+      "kind": "guardian",
+      "alias": "rosca-testnet-20261107-958e90-guardian",
+      "public_address": "GBWBODGX574FO4JRERAL5EATBHQ5WCKYKOHLMHG3CAS3FEOZ4MSU5JRF",
+      "friendbot_transaction": "7f6d4d616d824e4e43ff3a7163085bb93ae407d766c0b66729aca2b1d8ab7cfd",
+      "xlm_funding": "Friendbot grant received",
+      "balances": [
+        {
+          "balance": "10000.0000000",
+          "buying_liabilities": "0.0000000",
+          "selling_liabilities": "0.0000000",
+          "asset_type": "native"
+        }
+      ]
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 2,
+      "alias": "rosca-testnet-20261108-member-02",
+      "public_address": "GBIV762G4SER3G7FYGSLOPWOWQJWH5UJPZUXN5ENWCN7HIUAYURYDO5E",
+      "friendbot_transaction": "c1d9c2218bb92df4811b2c687beb6ee46be03fcb255bdc9daf84fddf833846ee",
+      "xlm_funding": "Friendbot grant received",
+      "balances": [
+        {
+          "balance": "10000.0000000",
+          "buying_liabilities": "0.0000000",
+          "selling_liabilities": "0.0000000",
+          "asset_type": "native"
+        }
+      ]
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 3,
+      "alias": "rosca-testnet-20261108-member-03",
+      "public_address": "GAS55EWKBFE4UERZWLGV4RZLTJVKND6XHH2V5IUE7TY7RQPFRJA2PBEE",
+      "friendbot_transaction": "7abbad3ed922188c1911ff97c1dbcdd2358431273961f0ca8c4512024e0cbbd5",
+      "xlm_funding": "Friendbot grant received",
+      "balances": [
+        {
+          "balance": "10000.0000000",
+          "buying_liabilities": "0.0000000",
+          "selling_liabilities": "0.0000000",
+          "asset_type": "native"
+        }
+      ]
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 4,
+      "alias": "rosca-testnet-20261108-member-04",
+      "public_address": "GA33MS7WYONRGBFIM2M22TBPU7MXXZGVKTY7G26OPVDDE26PK5I7AZNO",
+      "friendbot_transaction": "9937413b98ae927077f449bd08ae42e2511f588198080661a3b7e34c90fabdbd",
+      "xlm_funding": "Friendbot grant received",
+      "balances": [
+        {
+          "balance": "10000.0000000",
+          "buying_liabilities": "0.0000000",
+          "selling_liabilities": "0.0000000",
+          "asset_type": "native"
+        }
+      ]
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 5,
+      "alias": "rosca-testnet-20261108-member-05",
+      "public_address": "GDWYYVJ264CF7MUJZQLVTNLP7D67BOECWGWOGLMPOR2ITY6KEULJM6W3",
+      "friendbot_transaction": "6445d41f1a9092b6e34fb06838ef56aa8080d2c547ac3656f0412f0da0764bf5",
+      "xlm_funding": "Friendbot grant received",
+      "balances": [
+        {
+          "balance": "10000.0000000",
+          "buying_liabilities": "0.0000000",
+          "selling_liabilities": "0.0000000",
+          "asset_type": "native"
+        }
+      ]
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 6,
+      "alias": "rosca-testnet-20261108-member-06",
+      "public_address": "GAL3VVGCLMXPV5O7II5NK3L4ZTJJACR37CPYTWR7TFQP67XQFZEACYBN",
+      "friendbot_transaction": "9d268ff2ccac3f85162da1ae3e678f325962e13ab7039a0aadca952c37ba911c",
+      "xlm_funding": "Friendbot grant received",
+      "balances": [
+        {
+          "balance": "10000.0000000",
+          "buying_liabilities": "0.0000000",
+          "selling_liabilities": "0.0000000",
+          "asset_type": "native"
+        }
+      ]
+    }
+  ]
+}

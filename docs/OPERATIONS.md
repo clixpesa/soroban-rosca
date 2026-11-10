@@ -371,3 +371,63 @@ source commit `42a5467`. All three hashes matched a clean offline build of that
 commit. See the [current preparation evidence](evidence/0036-three-contract-release-preparation.md)
 for exact expected IDs, six unsigned steps, validation and pending public gates.
 The former pair's expected IDs/drafts were never deployed and are superseded.
+
+## Approved isolated faucet rehearsal
+
+The user approved a separate 18-USDC six-month Testnet circle and the specific
+deployment/payment/refund broadcasts on 2026-11-08. Its default-off
+`testnet-rehearsal` build feature and separate
+[release manifest](../config/testnet-rehearsal-release.json) preserve the standard
+release inventory. Five members take slots 2–6; slot 1 is reserved for pool
+ownership at activation. See [decision 0040](decisions/0040-isolated-testnet-rehearsal.md).
+
+Build the core in its separate target directory, retain the reviewed reserve and
+loan-manager bytes, and export the isolated core ABI. The dedicated
+[runner](../scripts/testnet/rehearsal.py) requires the reviewed public account
+inventory and local CLI aliases. It never reads private identity files. Its
+`simulate` and `inspect` phases are read-only. The user-authorized execution is:
+
+```sh
+python3 scripts/testnet/rehearsal.py deploy --execute
+python3 scripts/testnet/rehearsal.py inspect
+python3 scripts/testnet/rehearsal.py smoke --execute
+```
+
+The approved immediate run is complete. To verify its current balances without
+repeating any financial request, use:
+
+```sh
+python3 scripts/testnet/rehearsal.py reconcile
+```
+
+This read-only phase writes
+[`testnet-rehearsal-final-balances.json`](../config/testnet-rehearsal-final-balances.json)
+and checks the completed preactivation custody/wallet state against all six
+20-USDC grants. The original signed execution journal remains unchanged.
+Later activation or payout changes that expected state, so switch to the normal
+authoritative lifecycle views once those real-date operations occur.
+
+The smoke phase explicitly covers a 20-USDC pool top-up, minimal synthetic
+capacity claims, five joins, all 30 installments, payment retries, conflicting-ID
+and early-lifecycle rejections, and a disposable 0.10-USDC exit/refund/retry.
+It journals public commands, results and actual transaction confirmations,
+validates local aliases against public signer addresses, and reuses stable
+financial IDs. Uncertain transaction hashes require confirmation before retry;
+a CLI timeout without a recoverable hash requires onchain reconciliation.
+The separately authorized runner does not add signing to the unsigned planner.
+
+The November 1 cohort's next boundary is November 15, 2026 at 00:00 UTC
+(03:00 Nairobi). At/after cutoff, finalize the main circle, explicitly complete
+its fully prepaid enrollments, and finalize mandatory cancellation of the empty
+disposable circle. Its exit refund must already be settled or remain protected.
+Activation does not fund a payout by itself. The first deadline is November 28,
+with lateness strictly afterward; the first payout date is November 30 at
+00:00 UTC. Use the existing unsigned scheduler and authoritative onchain views
+for later full-group funding and payouts. No scheduler is installed by this
+rehearsal; public dates and later transaction authorization still apply.
+
+The [future action inventory](../config/testnet-rehearsal-follow-up.json) contains
+19 ABI-checked unsigned commands and six later funding-index resolution steps.
+It uses the actual stored calendar. Funding calls take a group `index`, which
+must be resolved for the main circle from authoritative views at that deadline;
+the inventory deliberately leaves those calls without an executable command.

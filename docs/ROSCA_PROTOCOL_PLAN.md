@@ -5,6 +5,10 @@
 **Initial asset:** Circle-issued native USDC on Stellar  
 **Networks:** Stellar Testnet first; Mainnet only after review and staged rollout
 
+**Testnet rehearsal exception confirmed:** 2026-11-08 —
+[decision 0040](decisions/0040-isolated-testnet-rehearsal.md). This narrowly scoped
+exception is described in section 2.1; standard product economics remain below.
+
 **Latest policy confirmation:** 2026-11-05 — [decision 0024](decisions/0024-standalone-refund-only-funding-groups.md),
 following [decision 0023](decisions/0023-charge-loan-repayment-allocation.md),
 [decision 0022](decisions/0022-foregone-service-fees-after-default.md),
@@ -39,6 +43,19 @@ cancellation, with no operator override; see section 2.5.1,
 [decision 0013](decisions/0013-mandatory-underfilled-cancellation.md).
 
 The payout amount must be divisible by 6, 10, and 12. Their least common multiple is 60, so valid amounts are multiples of **$60** from **$180 through $24,000**, inclusive: **398 payout amount choices**. The first three are $180, $240, and $300.
+
+For the separately identified Testnet faucet rehearsal only, the user approved
+exactly an **$18 payout for a six-month circle** on 2026-11-08. A default-off
+`testnet-rehearsal` build feature admits that additional configuration. Five
+fresh members take slots 2–6, with full scheduled pay-ins of $19.80, $19.26,
+$18.00, $17.64 and $17.28; slot 1 is a pool-owned vacancy. Each member's six
+on-time installments fit a single 20-USDC faucet grant. Gross vacancy principal
+and member discounts require $19.08 of pool funding before recoveries/fees.
+Rates, token precision, funding guards, original real calendar dates and all
+other financial rules remain applicable. This does not authorize other small
+payouts, a different duration, accelerated clocks, or Mainnet deployment. Keep
+its build output, hashes, manifest and three deployed instances distinct from
+the standard release. See [decision 0040](decisions/0040-isolated-testnet-rehearsal.md).
 
 The base contribution for a member is payout amount divided by duration. Their actual scheduled contribution is adjusted by the slot's total fee/reward percentage, spread evenly over the circle's contribution periods. Positive percentages are fees; negative percentages are discounts/rewards.
 

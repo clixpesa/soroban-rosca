@@ -8,6 +8,10 @@ publish = false
 crate-type = ["lib", "cdylib"]
 doctest = false
 
+[features]
+default = []
+testnet-rehearsal = []
+
 [dependencies]
 soroban-sdk = { workspace = true }
 

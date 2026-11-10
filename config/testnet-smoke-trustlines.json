@@ -1,0 +1,165 @@
+{
+  "network": "testnet",
+  "observed_at": "2026-11-08T06:32:06.794794+00:00",
+  "accounts": [
+    {
+      "kind": "administrator_operator",
+      "alias": "rosca-testnet-20261107-958e90-operator",
+      "public_address": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
+      "trustline": {
+        "balance": "0.0000000",
+        "limit": "922337203685.4775807",
+        "buying_liabilities": "0.0000000",
+        "selling_liabilities": "0.0000000",
+        "last_modified_ledger": 5619165,
+        "is_authorized": true,
+        "is_authorized_to_maintain_liabilities": true,
+        "asset_type": "credit_alphanum4",
+        "asset_code": "USDC",
+        "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+      },
+      "status": "verified authorized on Horizon",
+      "transaction": {
+        "hash": "5c7b47dc0601a7a4aabeabeed7b5e83d51fce8201ebf9ea05e19f83cc36f48ed",
+        "successful": true,
+        "ledger": 5619165,
+        "created_at": "2026-11-08T06:31:07Z"
+      }
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 2,
+      "alias": "rosca-testnet-20261108-member-02",
+      "public_address": "GBIV762G4SER3G7FYGSLOPWOWQJWH5UJPZUXN5ENWCN7HIUAYURYDO5E",
+      "cli_exit_code": 0,
+      "cli_public_output": "\u2139\ufe0f  Signing transaction: e0bce5727886f57431be4a9571c1ee7197de8de05a8e14e9a89fdcf46b2d9ca6\n",
+      "trustline": {
+        "balance": "0.0000000",
+        "limit": "922337203685.4775807",
+        "buying_liabilities": "0.0000000",
+        "selling_liabilities": "0.0000000",
+        "last_modified_ledger": 5619179,
+        "is_authorized": true,
+        "is_authorized_to_maintain_liabilities": true,
+        "asset_type": "credit_alphanum4",
+        "asset_code": "USDC",
+        "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+      },
+      "status": "verified authorized on Horizon",
+      "transaction": {
+        "hash": "e0bce5727886f57431be4a9571c1ee7197de8de05a8e14e9a89fdcf46b2d9ca6",
+        "successful": true,
+        "ledger": 5619179,
+        "created_at": "2026-11-08T06:32:17Z"
+      }
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 3,
+      "alias": "rosca-testnet-20261108-member-03",
+      "public_address": "GAS55EWKBFE4UERZWLGV4RZLTJVKND6XHH2V5IUE7TY7RQPFRJA2PBEE",
+      "cli_exit_code": 0,
+      "cli_public_output": "\u2139\ufe0f  Signing transaction: 6a2dc5a4c3378c608125803b0c34657a18c65f509caae3704d0ebeaf059f9572\n",
+      "trustline": {
+        "balance": "0.0000000",
+        "limit": "922337203685.4775807",
+        "buying_liabilities": "0.0000000",
+        "selling_liabilities": "0.0000000",
+        "last_modified_ledger": 5619182,
+        "is_authorized": true,
+        "is_authorized_to_maintain_liabilities": true,
+        "asset_type": "credit_alphanum4",
+        "asset_code": "USDC",
+        "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+      },
+      "status": "verified authorized on Horizon",
+      "transaction": {
+        "hash": "6a2dc5a4c3378c608125803b0c34657a18c65f509caae3704d0ebeaf059f9572",
+        "successful": true,
+        "ledger": 5619182,
+        "created_at": "2026-11-08T06:32:32Z"
+      }
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 4,
+      "alias": "rosca-testnet-20261108-member-04",
+      "public_address": "GA33MS7WYONRGBFIM2M22TBPU7MXXZGVKTY7G26OPVDDE26PK5I7AZNO",
+      "cli_exit_code": 0,
+      "cli_public_output": "\u2139\ufe0f  Signing transaction: 79ea1e043cd22e919efecb5df23d50c2560485a98b538f4f2ff87e8467a51241\n",
+      "trustline": {
+        "balance": "0.0000000",
+        "limit": "922337203685.4775807",
+        "buying_liabilities": "0.0000000",
+        "selling_liabilities": "0.0000000",
+        "last_modified_ledger": 5619184,
+        "is_authorized": true,
+        "is_authorized_to_maintain_liabilities": true,
+        "asset_type": "credit_alphanum4",
+        "asset_code": "USDC",
+        "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+      },
+      "status": "verified authorized on Horizon",
+      "transaction": {
+        "hash": "79ea1e043cd22e919efecb5df23d50c2560485a98b538f4f2ff87e8467a51241",
+        "successful": true,
+        "ledger": 5619184,
+        "created_at": "2026-11-08T06:32:42Z"
+      }
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 5,
+      "alias": "rosca-testnet-20261108-member-05",
+      "public_address": "GDWYYVJ264CF7MUJZQLVTNLP7D67BOECWGWOGLMPOR2ITY6KEULJM6W3",
+      "cli_exit_code": 0,
+      "cli_public_output": "\u2139\ufe0f  Signing transaction: f9d8d6235aef8046788ac297993aebe4c0e0879856410b2aea45f08ffd83bea8\n",
+      "trustline": {
+        "balance": "0.0000000",
+        "limit": "922337203685.4775807",
+        "buying_liabilities": "0.0000000",
+        "selling_liabilities": "0.0000000",
+        "last_modified_ledger": 5619186,
+        "is_authorized": true,
+        "is_authorized_to_maintain_liabilities": true,
+        "asset_type": "credit_alphanum4",
+        "asset_code": "USDC",
+        "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+      },
+      "status": "verified authorized on Horizon",
+      "transaction": {
+        "hash": "f9d8d6235aef8046788ac297993aebe4c0e0879856410b2aea45f08ffd83bea8",
+        "successful": true,
+        "ledger": 5619186,
+        "created_at": "2026-11-08T06:32:52Z"
+      }
+    },
+    {
+      "kind": "member",
+      "proposed_slot": 6,
+      "alias": "rosca-testnet-20261108-member-06",
+      "public_address": "GAL3VVGCLMXPV5O7II5NK3L4ZTJJACR37CPYTWR7TFQP67XQFZEACYBN",
+      "cli_exit_code": 0,
+      "cli_public_output": "\u2139\ufe0f  Signing transaction: c38d146a7c1ff39e19d8f25a88cde5eeae0ec303899cb1d726be9230bcfeca09\n",
+      "trustline": {
+        "balance": "0.0000000",
+        "limit": "922337203685.4775807",
+        "buying_liabilities": "0.0000000",
+        "selling_liabilities": "0.0000000",
+        "last_modified_ledger": 5619188,
+        "is_authorized": true,
+        "is_authorized_to_maintain_liabilities": true,
+        "asset_type": "credit_alphanum4",
+        "asset_code": "USDC",
+        "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+      },
+      "status": "verified authorized on Horizon",
+      "transaction": {
+        "hash": "c38d146a7c1ff39e19d8f25a88cde5eeae0ec303899cb1d726be9230bcfeca09",
+        "successful": true,
+        "ledger": 5619188,
+        "created_at": "2026-11-08T06:33:02Z"
+      }
+    }
+  ]
+}

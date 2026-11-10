@@ -1,0 +1,54 @@
+{
+  "network": "testnet",
+  "observed_at": "2026-11-08T06:54:00.833410+00:00",
+  "components": [
+    {
+      "component": "core",
+      "contract_id": "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+      "wasm_sha256": "fe1c0a85bd4e97f84cb41f52aca78cead9a490e7b8edf31b823f3aa393b86e19",
+      "matches_reviewed_artifact": true,
+      "argv": [
+        "stellar",
+        "contract",
+        "info",
+        "hash",
+        "--id",
+        "CBBIVE3ME3OUTYXE2KZPZAGJAXPYEATS6Q4RASZRAR4ZB6JNCUC2RTR3",
+        "--network",
+        "testnet"
+      ]
+    },
+    {
+      "component": "reserve",
+      "contract_id": "CBEZYVCBJOO7HAWMH7OQQ7SY5VRUCCIZNUG5EKMQKFIIPYHTX25UNST2",
+      "wasm_sha256": "51fec0b3c59ff33598627ecd75a74cf7732413a3b5ce850cd2593200fe71a78e",
+      "matches_reviewed_artifact": true,
+      "argv": [
+        "stellar",
+        "contract",
+        "info",
+        "hash",
+        "--id",
+        "CBEZYVCBJOO7HAWMH7OQQ7SY5VRUCCIZNUG5EKMQKFIIPYHTX25UNST2",
+        "--network",
+        "testnet"
+      ]
+    },
+    {
+      "component": "loans",
+      "contract_id": "CBICVWPQPEWZSYB3LMA23VIH3USFOKX5IT3LGCK5EPJMDXUCQDVCKQMI",
+      "wasm_sha256": "06aa0bcbdda101cc5b13d4c1b4aa2954d2645df284353191df210bb3412bc625",
+      "matches_reviewed_artifact": true,
+      "argv": [
+        "stellar",
+        "contract",
+        "info",
+        "hash",
+        "--id",
+        "CBICVWPQPEWZSYB3LMA23VIH3USFOKX5IT3LGCK5EPJMDXUCQDVCKQMI",
+        "--network",
+        "testnet"
+      ]
+    }
+  ]
+}

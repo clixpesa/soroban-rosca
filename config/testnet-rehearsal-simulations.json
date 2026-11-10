@@ -1,0 +1,52 @@
+{
+  "network": "testnet",
+  "broadcast": false,
+  "observed_at": "2026-11-08T06:47:21.099903+00:00",
+  "uploads": [
+    {
+      "component": "reserve",
+      "wasm_sha256": "51fec0b3c59ff33598627ecd75a74cf7732413a3b5ce850cd2593200fe71a78e",
+      "simulation": {
+        "transactionData": "AAAAAAAAAAAAAAABAAAAB1H+wLPFn/M1mGJ+zXWnTPdzJBOjtc6FDNJZMgD+caeOAL1kfwAAAAAAADTsAAAAAACwqr8=",
+        "minResourceFee": "11578047",
+        "results": [
+          {
+            "auth": [],
+            "xdr": "AAAADQAAACBR/sCzxZ/zNZhifs11p0z3cyQTo7XOhQzSWTIA/nGnjg=="
+          }
+        ],
+        "latestLedger": 5619361
+      }
+    },
+    {
+      "component": "loans",
+      "wasm_sha256": "06aa0bcbdda101cc5b13d4c1b4aa2954d2645df284353191df210bb3412bc625",
+      "simulation": {
+        "transactionData": "AAAAAAAAAAAAAAABAAAABwaqC8vdoQHMWxPUwbSqKVTSZF3yhDUxkd8hC7NBK8YlAN+SowAAAAAAAD9UAAAAAAEC9Q0=",
+        "minResourceFee": "16971021",
+        "results": [
+          {
+            "auth": [],
+            "xdr": "AAAADQAAACAGqgvL3aEBzFsT1MG0qilU0mRd8oQ1MZHfIQuzQSvGJQ=="
+          }
+        ],
+        "latestLedger": 5619362
+      }
+    },
+    {
+      "component": "core",
+      "wasm_sha256": "fe1c0a85bd4e97f84cb41f52aca78cead9a490e7b8edf31b823f3aa393b86e19",
+      "simulation": {
+        "transactionData": "AAAAAAAAAAAAAAABAAAAB/4cCoW9Tpf4TLQfUqynjOrZpJDnuO3zG4I/OqOTuG4ZBmHiaQAAAAAAAezMAAAAAAcKIAc=",
+        "minResourceFee": "118104071",
+        "results": [
+          {
+            "auth": [],
+            "xdr": "AAAADQAAACD+HAqFvU6X+Ey0H1Ksp4zq2aSQ57jt8xuCPzqjk7huGQ=="
+          }
+        ],
+        "latestLedger": 5619364
+      }
+    }
+  ]
+}

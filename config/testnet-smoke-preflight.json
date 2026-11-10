@@ -1,0 +1,86 @@
+{
+  "network": "testnet",
+  "observed_at": "2026-11-08T06:39:31.528612+00:00",
+  "broadcast": false,
+  "getNetwork": {
+    "friendbotUrl": "https://friendbot.stellar.org/",
+    "passphrase": "Test SDF Network ; September 2015",
+    "protocolVersion": 30
+  },
+  "getHealth": {
+    "status": "healthy",
+    "latestLedger": 5619266,
+    "latestLedgerCloseTime": "1794119972",
+    "oldestLedger": 5498307,
+    "oldestLedgerCloseTime": "1793515175",
+    "ledgerRetentionWindow": 120960
+  },
+  "getVersionInfo": {
+    "version": "30.0.0-13e53516633c3ce1281c7edbacb607107d3a4e55",
+    "commitHash": "13e53516633c3ce1281c7edbacb607107d3a4e55",
+    "buildTimestamp": "2026-10-20T22:36:51",
+    "captiveCoreVersion": "stellar-core 30.0.0 (0e49751aa9ddf892302cca02cea7f3f5d97df9f1)",
+    "protocolVersion": 30
+  },
+  "getLatestLedger": {
+    "id": "4338a66db7fc8842f3dd1ff807b7238d85389ccc673221b0e50cd812a27f0efe",
+    "protocolVersion": 30,
+    "sequence": 5619267,
+    "closeTime": "1794119977"
+  },
+  "upload_simulations": [
+    {
+      "contract": "reserve",
+      "wasm_sha256": "51fec0b3c59ff33598627ecd75a74cf7732413a3b5ce850cd2593200fe71a78e",
+      "unsigned_build_exit_code": 0,
+      "simulation": {
+        "transactionData": "AAAAAAAAAAAAAAABAAAAB1H+wLPFn/M1mGJ+zXWnTPdzJBOjtc6FDNJZMgD+caeOAL1kfwAAAAAAADTsAAAAAACwqr8=",
+        "minResourceFee": "11578047",
+        "results": [
+          {
+            "auth": [],
+            "xdr": "AAAADQAAACBR/sCzxZ/zNZhifs11p0z3cyQTo7XOhQzSWTIA/nGnjg=="
+          }
+        ],
+        "latestLedger": 5619269
+      }
+    },
+    {
+      "contract": "loans",
+      "wasm_sha256": "06aa0bcbdda101cc5b13d4c1b4aa2954d2645df284353191df210bb3412bc625",
+      "unsigned_build_exit_code": 0,
+      "simulation": {
+        "transactionData": "AAAAAAAAAAAAAAABAAAABwaqC8vdoQHMWxPUwbSqKVTSZF3yhDUxkd8hC7NBK8YlAN+SowAAAAAAAD9UAAAAAAEC9Q0=",
+        "minResourceFee": "16971021",
+        "results": [
+          {
+            "auth": [],
+            "xdr": "AAAADQAAACAGqgvL3aEBzFsT1MG0qilU0mRd8oQ1MZHfIQuzQSvGJQ=="
+          }
+        ],
+        "latestLedger": 5619271
+      }
+    },
+    {
+      "contract": "core",
+      "wasm_sha256": "9fa988f94dbfe592ad9a3a8572fb484af6a0aa67252bb6a6da2013450feda362",
+      "unsigned_build_exit_code": 0,
+      "simulation": {
+        "transactionData": "AAAAAAAAAAAAAAABAAAAB5+piPlNv+WSrZo6hXL7SEr2oKpnJSu2ptogE0UP7aNiBmD6kQAAAAAAAeyIAAAAAAcJG6U=",
+        "minResourceFee": "118037413",
+        "results": [
+          {
+            "auth": [],
+            "xdr": "AAAADQAAACCfqYj5Tb/lkq2aOoVy+0hK9qCqZyUrtqbaIBNFD+2jYg=="
+          }
+        ],
+        "latestLedger": 5619273
+      }
+    }
+  ],
+  "approval": {
+    "source": "explicit user reply on 2026-11-08",
+    "scope": "public Testnet simulation of three existing release WASM artifacts",
+    "status": "approved"
+  }
+}

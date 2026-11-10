@@ -1,6 +1,6 @@
 {
   "deployer": "GDSRV5GOWIQ37TTS7YGQKYOECKY6N5UIXEEDL3VXHN2QKUXJ7QODBKEX",
-  "funding_status": "not funded by this step",
+  "funding_status": "All three role accounts are XLM-funded. The operator received 20 official Testnet USDC and has a confirmed trustline. See the rehearsal execution journal for subsequent spending.",
   "generated_on": "2026-11-07",
   "key_custody": "Stellar CLI local identity store; private material was not read into the editor or repository",
   "local_identity_aliases": {

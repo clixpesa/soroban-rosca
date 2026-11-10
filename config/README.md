@@ -99,8 +99,8 @@ hashes, IDs, public salts and three role accounts. The
 [operations runbook](../docs/OPERATIONS.md) covers unsigned deployment preparation,
 ABI-checked requests, scheduling and external signing. The tool emits
 `--build-only` or `--send=no` commands and never executes them. Public keys in
-`testnet-roles.json` are generated development identities, not funded accounts or
-authorization to deploy.
+`testnet-roles.json` are generated development identities, not authorization to
+deploy. Their current funding observations are recorded separately below.
 
 Never add signing keys, RPC credentials, personal assessment data, or private
 identity configurations here. The unsigned deployment planner grants no approval
@@ -121,3 +121,39 @@ from the manager. The journal queries only the three manifest-bound contract IDs
 and binds itself to all three code hashes. Fresh deployments require schema 3
 and a `--loans-wasm` artifact; schema 1/2 manifests remain read-only historical
 inputs and cannot create a fresh deployment draft.
+
+The November 8 faucet rehearsal has its own public
+[account inventory](testnet-smoke-accounts.json),
+[Friendbot receipts](testnet-smoke-funding.json),
+[confirmed USDC trustlines](testnet-smoke-trustlines.json), and
+[live preflight observations](testnet-smoke-preflight.json).
+The three role accounts and five new member accounts received Testnet XLM.
+The [Circle faucet record](testnet-smoke-circle-faucet.json) now confirms six
+20-USDC grants, following the user's human verification of each claim. Earlier
+funding and deployment drafts retain their historical preparation status.
+
+The user approved the [18-USDC six-month scenario](testnet-smoke-plan.json).
+The default-off `rosca/testnet-rehearsal` feature admits that exact additional
+configuration. The [isolated manifest](testnet-rehearsal-release.json) records
+the separate artifact hashes, source provenance and three new instance IDs;
+the [execution journal](testnet-rehearsal-execution.json) records confirmed live
+transactions and checks. Standard release artifacts remain separately pinned.
+See [current rehearsal evidence](../docs/evidence/0038-isolated-testnet-rehearsal.md).
+
+[`scripts/testnet/rehearsal.py`](../scripts/testnet/rehearsal.py) is the dedicated
+Testnet runner. `simulate` and `inspect` perform read-only work; `deploy --execute`
+and `smoke --execute` broadcast only the specifically authorized rehearsal
+through named local Stellar CLI identities. It reads no private key material,
+uses stable financial request IDs, checks the manifest and ABI, verifies
+transaction success, and retains public retry evidence. The unsigned
+`scripts/ops/rosca_ops.py` planner remains unchanged. The runner does not
+accelerate dates or execute activation/payouts before their actual boundaries.
+
+The immediate run finished with all 30 installments paid, 59 confirmed signed
+transactions and 92 passing assertions. Its
+[final balance check](testnet-rehearsal-final-balances.json), refreshed read-only
+on November 10, reconciles all 120 USDC: reserve 111.98 and member wallets 8.02.
+Run `python3 scripts/testnet/rehearsal.py reconcile` for a read-only check of the
+completed preactivation state. This phase does not repeat payments or modify the
+original execution journal. Once the real lifecycle advances, that expected
+preactivation state will change; use the ordinary authoritative views then.

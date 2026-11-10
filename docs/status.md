@@ -1,17 +1,39 @@
 # Implementation status
 
-Updated: 2026-11-08 (Africa/Nairobi)
+Updated: 2026-11-10 (Africa/Nairobi)
 
 ## Current position
 
-Phases 07–14 are committed individually. Phase 15 now fits Testnet's observed
-code-size limit using the user-authorized compact policy core and immutable
-core-bound reserve and separate core-bound loan manager. Native and exact-WASM cases exercise payments, arrears,
-groups, payouts, defaults, loans and refunds. Live protocol-30 simulation,
-archival/restoration, real account signatures and public Testnet deployment
-remain outstanding. Formal-default payout restoration remains unavailable;
-exact-day-90 full cure is supported. Older phase boundaries below are historical.
-Mainnet, withdrawals, upgrades and additional role powers remain disabled.
+Phases 07–14 are committed individually. Phase 15 fits Testnet's observed
+code-size limit using the compact policy core, immutable core-bound reserve and
+separate core-bound loan manager. Native and exact-WASM cases exercise payments,
+arrears, groups, payouts, defaults, loans and refunds. The user approved an
+isolated $18 six-month Testnet rehearsal so all five members' on-time schedules
+fit their 20-USDC grants. Its default-off feature is built separately; ordinary
+release artifacts and payout rules are preserved. All five members and the
+operator received 20 native Circle Testnet USDC each, confirmed on official
+Horizon. Eight accounts also have Friendbot XLM and the six required USDC
+trustlines are authorized.
+
+After explicit public-exposure approval, standard and rehearsal upload
+simulations succeeded against protocol-30 Testnet. All six rehearsal deployment
+transactions are confirmed; public code hashes and initial asset, roles,
+reserve/loan bindings and zero custody matched expectations. The November 8
+immediate live run completed at 07:20:31 UTC: 59 signed transactions confirmed,
+all 92 operational checks passed, five members paid all thirty installments,
+all five payment retries avoided duplicate transfers, and the 0.1-USDC allowed
+exit/refund/retry case passed. Final saved reserve custody is 111.98 USDC,
+comprising 20 pool cash and 91.98 protected member-refund cash, with no backing
+shortfall. November 10 read-only reconciliation confirms that unchanged custody
+plus 8.02 remaining in member wallets accounts for all 120 USDC granted; core,
+loan manager and operator hold zero USDC. No new transaction was broadcast for
+finalization. Activation remains due November 15 and first payout
+November 30. No scheduler is installed and the public calendar cannot be
+accelerated. Phase 16 remains incomplete; live archival/restoration, future
+lifecycle and formal-default entitlement restoration retain their gaps.
+Exact-day-90 full cure is supported. Older phase boundaries below are historical.
+Mainnet, direct reserve withdrawals, upgrades and additional role powers remain
+disabled. See [the current rehearsal evidence](evidence/0038-isolated-testnet-rehearsal.md).
 
 ## Phase 01 — foundation complete
 
@@ -769,3 +791,115 @@ unverified; formal-default entitlement restoration remains unavailable.
 
 Records: [decision 0038](decisions/0038-three-contract-release-preparation.md),
 [evidence 0036](evidence/0036-three-contract-release-preparation.md).
+
+## Phase 16 — funded rehearsal accounts and faucet-budget gate (2026-11-08)
+
+At the user's request, opened the Stellar/Circle faucet pages in Brave, retained
+the three existing role accounts, and generated five proposed six-month member
+accounts for slots 2–6. All eight accounts received 10,000 Testnet XLM each from
+Friendbot. The operator and five members created authorized native Circle USDC
+trustlines; their signed Testnet transactions and Horizon observations are
+recorded. All six observed USDC balances are zero. One ordinary Circle claim
+attempt for member slot 2 stopped at human verification without an automatic
+challenge interaction or retry. No successful Circle claim, reserve top-up,
+circle, enrollment or other RoSCA financial transaction is recorded. Circle's
+displayed limit is 20 USDC per address per blockchain every two hours.
+
+Live read-only preflight confirms the Testnet passphrase, healthy protocol-30 RPC
+and native USDC SAC precision of seven decimals. All three existing artifact
+hashes and five sidecar hashes match the reviewed release inventory. Existing
+local verification passed: 45 Rust cases with 0 failures and 1 intentionally
+ignored exact-WASM lifecycle case, 32 Python operations cases and ABI checks.
+No build or financial source change was made.
+
+The requested entire member schedule cannot fit 20 USDC under the current $180
+minimum payout; the cheapest supported full schedule is $165.60. A proposed
+separate $18 six-month Testnet circle would keep five slot-2–6 member totals
+within $20 while leaving slot 1 pool-owned, but its payout-grid exception remains
+unapproved and unimplemented. Existing protocol rules and release artifacts are
+preserved. Real November-cohort dates cannot be accelerated for a complete live
+test today.
+
+Automatic approval review rejected sending the three internal WASMs to the public
+RPC for upload simulation because specific artifact-exposure approval was
+missing; the requested approval remains pending. No artifact upload simulation,
+upload or deployment succeeded. Contract authorization, protocol compatibility,
+Circle human verification/funding, full live lifecycle and archival evidence
+remain outstanding. Phase 16 is **not complete**.
+
+Records: [decision 0039](decisions/0039-testnet-faucet-budget.md),
+[evidence 0037](evidence/0037-testnet-faucet-rehearsal.md),
+[public accounts](../config/testnet-smoke-accounts.json),
+[XLM funding](../config/testnet-smoke-funding.json),
+[USDC trustlines](../config/testnet-smoke-trustlines.json),
+[read-only preflight](../config/testnet-smoke-preflight.json),
+[conditional scenario](../config/testnet-smoke-plan.json),
+[Circle trial](../config/testnet-smoke-circle-faucet.json).
+
+## Phase 16 — isolated Testnet immediate checks complete (executed 2026-11-08; reviewed 2026-11-10)
+
+The user approved exactly an $18 six-month circle in a separately built,
+default-off `testnet-rehearsal` core. Its five slot-2–6 schedules total 19.80,
+19.26, 18.00, 17.64 and 17.28 USDC. Slot 1 is left vacant for later pool-owned
+activation; first-time member history is not bypassed. Rates, accounting,
+refund/default/loan rules, real dates and ordinary payout configurations remain
+unchanged. The isolated core is 126,056 bytes with SHA-256
+`fe1c0a85bd4e97f84cb41f52aca78cead9a490e7b8edf31b823f3aa393b86e19`.
+All three previous standard artifact hashes are preserved.
+
+All five members and the operator now have confirmed 20-USDC Circle grants,
+120 USDC total. The user completed the visible human verifications and claims;
+no CAPTCHA was automated or bypassed. Explicit artifact-exposure approval
+resolved the previous automatic-review gate. Three standard and three rehearsal
+upload simulations succeeded against public protocol-30 Testnet. Three focused
+feature-enabled and two default-build rules cases passed; earlier 45 native,
+32 operations and ABI results are recorded separately, not represented as a
+fresh full feature regression campaign.
+
+The user separately authorized six deployment transactions, the 20-USDC pool
+top-up, synthetic assessments/enrollments, all thirty scheduled contributions,
+payment retries and a disposable 0.1-USDC exit/refund/retry check. All six
+deployment transactions are now confirmed, with expected constructor IDs,
+independently verified code hashes and initial zero-custody reads. Main circle
+creation, the 20-USDC pool top-up, all five assessments, five main enrollments
+and all thirty installment payments succeeded. Every member's first payment was
+retried with no additional transfer. A disposable enrollment received 0.1 USDC,
+exited within the allowed window and refunded the whole amount, including its
+paid service-fee portion. Refund retry returned the original receipt without a
+second transfer and restored custody exactly; only disposable capacity was
+released.
+
+The run completed on November 8 at 07:20:31 UTC. Its 80 operation records contain
+59 confirmed signed transactions, 17 successful read-only operations, three
+expected simulation rejections (conflicting payment identity, early activation
+and early completion) and one local CLI JSON-number parser rejection before
+broadcast. The corrected assessment simulation and actual issuance succeeded;
+no failed onchain transaction is claimed. All 92 recorded operational checks
+passed. Final saved custody is 111.98 USDC actual/controlled cash: 20 pool cash
+and 91.98 protected refund escrow. Fees collected, payout cash, funded discounts,
+receivables and backing shortfall are zero. Five prepaid main enrollments retain
+their original capacity and remain incomplete before cutoff.
+
+November 10 finalization reviewed that completed run and executed only
+`python3 scripts/testnet/rehearsal.py reconcile`. At 07:57:26 UTC, protocol-30
+ledger 5,654,774, the fresh report confirms 111.98 USDC in the reserve and member
+wallet remainders 0.20/0.74/2.00/2.36/2.72, totaling 8.02. All 120 USDC reconcile;
+the core, loan manager and operator each hold zero. No new transaction, test
+suite or WASM build was performed during finalization. November 8 remains the
+execution date, and original transaction/check counts remain unchanged.
+
+Activation still awaits November 15 at 00:00 UTC, the first deadline November 28
+and first payout November 30; all are 03:00 Nairobi. Six real rounds end April
+30, 2027. The empty disposable circle must be cancelled at cutoff. The future
+action inventory is unsigned; no scheduler was installed and no future action
+was broadcast. Prepayment cannot stand in for activation, funded payouts or a
+complete public lifecycle. Phase 16 remains incomplete.
+
+Records: [decision 0040](decisions/0040-isolated-testnet-rehearsal.md),
+[evidence 0038](evidence/0038-isolated-testnet-rehearsal.md),
+[isolated release](../config/testnet-rehearsal-release.json),
+[simulations](../config/testnet-rehearsal-simulations.json),
+[execution journal](../config/testnet-rehearsal-execution.json),
+[fresh final balances](../config/testnet-rehearsal-final-balances.json),
+[unsigned future actions](../config/testnet-rehearsal-follow-up.json),
+[confirmed Circle grants](../config/testnet-smoke-circle-faucet.json).
