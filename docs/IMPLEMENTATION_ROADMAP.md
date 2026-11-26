@@ -10,11 +10,7 @@ source. It does not yet provide payouts, deadline funding groups, late/default
 processing, or loans. Its latest evidence records no compilation or runtime
 verification. Earlier successful builds do not validate the Phase 06 changes.
 
-This roadmap follows the [protocol plan](ROSCA_PROTOCOL_PLAN.md), particularly
-sections 4–5 and 10–11, and decisions
-[0020](decisions/0020-deadline-funding-default-policy.md) through
-[0025](decisions/0025-phase-06-activation-enrollment-refunds.md).
-It proposes implementation order and acceptance criteria. It does not authorize
+This roadmap follows the [protocol plan](ROSCA_PROTOCOL_PLAN.md),  It does not authorize
 tests, signing, deployment, or live transactions. Those activities below are
 future work, not work performed by this analysis.
 
@@ -24,8 +20,7 @@ Phases 07–14 have separate implementation commits. Phase 15 replaces the overs
 artifact with the user-authorized compact core/reserve/loan-manager trio and records native
 and exact-WASM evidence. Phase 16 preparation supplies public identities and
 unsigned deployment drafts; public signing, deployment, live simulation and real
-calendar soak observations remain pending. See [status](status.md) and the latest
-numbered evidence for actual results. The sections below retain the acceptance
+calendar soak observations remain pending. The sections below retain the acceptance
 criteria; they are not claims that every live release gate has passed.
 
 ## Current capability and important gaps
@@ -366,8 +361,3 @@ rules and records the drift rather than silently changing financial behavior.
 The public Testnet gate is contract/operations testing; a full consumer frontend
 or Mainnet release is separate work.
 
-Each implementation phase should update [status](status.md), add its concrete
-decision/evidence records and identify affected ledger invariants. Tests/builds
-need their actual results recorded; public transactions additionally need their
-network and transaction identities. This analysis performed source/document and
-Git inventory inspection only, plus current official documentation retrieval.

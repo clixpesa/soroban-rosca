@@ -8,8 +8,7 @@ Phases 07–15 implement cumulative partial payments, arrears/cure, complete dea
 funding groups, payouts, scheduled defaults, loans and default refund groups.
 The user-authorized fresh deployment uses a compact core, an immutable reserve and a separate core-authorized loan manager.
 All three WASMs fit the observed Testnet code-size limit. Local
-native and release-WASM evidence is recorded in [status](docs/status.md) and the
-[latest local evidence](docs/evidence/0035-loan-manager-contract.md). Public Testnet
+native. Public Testnet
 simulation/deployment and longer live observations remain pending. Mainnet is
 not enabled.
 

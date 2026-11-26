@@ -5,18 +5,10 @@
 **Initial asset:** Circle-issued native USDC on Stellar  
 **Networks:** Stellar Testnet first; Mainnet only after review and staged rollout
 
-**Testnet rehearsal exception confirmed:** 2026-11-08 —
-[decision 0040](decisions/0040-isolated-testnet-rehearsal.md). This narrowly scoped
+**Testnet rehearsal exception confirmed:**  This narrowly scoped
 exception is described in section 2.1; standard product economics remain below.
 
-**Latest policy confirmation:** 2026-11-05 — [decision 0024](decisions/0024-standalone-refund-only-funding-groups.md),
-following [decision 0023](decisions/0023-charge-loan-repayment-allocation.md),
-[decision 0022](decisions/0022-foregone-service-fees-after-default.md),
-[decision 0021](decisions/0021-payment-allocation-charge-boundaries.md), and
-[decision 0020](decisions/0020-deadline-funding-default-policy.md).
-The financial lifecycle policies below are confirmed directions for subsequent
-implementation. Phases 07–15 now implement and locally exercise the lifecycle;
-see [status](status.md) for actual evidence and remaining release gates.
+
 
 ## 1. Purpose and product model
 
@@ -38,10 +30,7 @@ These participant counts define the full slot capacity and round count. On
 2026-11-04 the user permitted continuation with up to two vacant slots funded
 by the contingency pool, without reducing payout amounts, rounds, or the
 remaining members' terms. Three or more empty slots at cutoff require
-cancellation, with no operator override; see section 2.5.1,
-[decision 0012](decisions/0012-enrollment-exits-pool-vacancies-refunds.md), and
-[decision 0013](decisions/0013-mandatory-underfilled-cancellation.md).
-
+cancellation, with no operator override.
 The payout amount must be divisible by 6, 10, and 12. Their least common multiple is 60, so valid amounts are multiples of **$60** from **$180 through $24,000**, inclusive: **398 payout amount choices**. The first three are $180, $240, and $300.
 
 For the separately identified Testnet faucet rehearsal only, the user approved
@@ -55,7 +44,7 @@ Rates, token precision, funding guards, original real calendar dates and all
 other financial rules remain applicable. This does not authorize other small
 payouts, a different duration, accelerated clocks, or Mainnet deployment. Keep
 its build output, hashes, manifest and three deployed instances distinct from
-the standard release. See [decision 0040](decisions/0040-isolated-testnet-rehearsal.md).
+the standard release.
 
 The base contribution for a member is payout amount divided by duration. Their actual scheduled contribution is adjusted by the slot's total fee/reward percentage, spread evenly over the circle's contribution periods. Positive percentages are fees; negative percentages are discounts/rewards.
 
@@ -90,7 +79,7 @@ The earlier proposed two-month staggering is superseded by the clarified start c
 
 ### 2.4 Start cohorts, join cutoffs, and payouts
 
-A circle opens **one calendar month before its cohort date, on the same day of the month**: the November 1 cohort opens October 1, and the November 15 cohort opens October 15. The user explicitly corrected the 15th-cohort opening on 2026-10-31. The 1st and 15th refer to **circle start cohorts**; recurring payouts are on the 30th or 15th, respectively. The nominal payout month stays attached to the round even when February's actual payout moves into March. See [decision 0005](decisions/0005-phase-03-calendar.md).
+A circle opens **one calendar month before its cohort date, on the same day of the month**: the November 1 cohort opens October 1, and the November 15 cohort opens October 15. The user explicitly corrected the 15th-cohort opening on 2026-10-31. The 1st and 15th refer to **circle start cohorts**; recurring payouts are on the 30th or 15th, respectively. The nominal payout month stays attached to the round even when February's actual payout moves into March.
 
 | Start cohort | Join cutoff | First payout | First contribution deadline |
 |---|---|---|---|
@@ -107,18 +96,17 @@ Thereafter, the 1st cohort pays on the **30th even in 31-day months**, and the 1
 | November 15, 2026 | October 15, 2026 | December 1, 2026 | December 13, 2026 | December 15, 2026 |
 | February 1, 2028 | January 1, 2028 | February 15, 2028 | February 28, 2028 | March 1, 2028 |
 
-From scheduled opening to cutoff, the 1st cohort has 42–45 days for enrollment and the 15th cohort has 45–48 days. For the November examples above those windows are 45 and 47 days. Both cohorts follow the same calendar-month opening rule; month lengths and cutoff dates mean the day counts differ. The cutoff is 14–15 days before first payout. An operator-created circle recorded after its scheduled opening has only the remaining time before cutoff; the record must retain its actual creation time separately. Phase 03 allows creation before cutoff and fixes terms at creation, with no edit or cancellation entry point; see [decision 0006](decisions/0006-phase-03-circle-records.md).
+From scheduled opening to cutoff, the 1st cohort has 42–45 days for enrollment and the 15th cohort has 45–48 days. For the November examples above those windows are 45 and 47 days. Both cohorts follow the same calendar-month opening rule; month lengths and cutoff dates mean the day counts differ. The cutoff is 14–15 days before first payout. An operator-created circle recorded after its scheduled opening has only the remaining time before cutoff; the record must retain its actual creation time separately. Phase 03 allows creation before cutoff and fixes terms at creation, with no edit or cancellation entry point.
 
 ### 2.5 Enrollment and first-time members
 
 - A member selects an open slot in an existing circle and must satisfy the current credit attestation, payout limit, and contribution capacity across overlapping circles.
-- Multiple simultaneous circles are allowed only when their combined scheduled contributions fit the member's assessed capacity. Capacity is not checked independently for each circle: a $60 monthly limit cannot support overlapping scheduled obligations of $40 plus $30. This policy was confirmed on 2026-11-04; see [decision 0008](decisions/0008-roles-attestations-capacity.md).
-- Group combined contributions by their scheduled calendar month, using each stored round's nominal year/month. The user selected this monthly rule on 2026-11-04; see [decision 0009](decisions/0009-guardian-review-capacity-months.md). A nominal February contribution counts in February even when its payout occurs March 1; the March round counts separately in March. This is not a rolling 30-day window.
-- Reserve the member's full scheduled contribution calendar when accepting enrollment. Early payment settles the installment but leaves its original amount counted in its scheduled month when evaluating further joins, including future scheduled months paid in advance. Paying early does not replenish monthly capacity or move the contribution into its actual payment month. Check every affected month of the proposed join. Completion/payment status and monthly capacity reservations are separate. The user selected this rule on 2026-11-04; see [decision 0011](decisions/0011-scheduled-capacity-reservations.md). Enrollment cancellation is addressed in section 2.5.1.
-- On 2026-11-05 the user confirmed that arrears block new joins. A lower reassessment also blocks a new join if any remaining scheduled nominal month already exceeds the current assessed capacity, even when that month does not overlap the proposed circle. Otherwise, check the proposed schedule against combined monthly reservations. Existing commitments, amounts, and payment paths remain unchanged. Paid installments still consume their original scheduled month's capacity. This rule governs new enrollment, without choosing late-charge, cure, or default processing; see [decision 0019](decisions/0019-phase-05-roles-enrollment.md).
-- The assessor supplies monthly contribution capacity, not independent payout caps for each duration. For a requested join, derive payout eligibility by checking the circle's actual scheduled member installments, including its slot fee/discount, against capacity remaining after other circle commitments in each affected month. Preserve the global payout grid and other eligibility rules. The user confirmed this choice on 2026-11-04; see [decision 0010](decisions/0010-assessor-removal-derived-payouts.md).
+- Multiple simultaneous circles are allowed only when their combined scheduled contributions fit the member's assessed capacity. Capacity is not checked independently for each circle: a $60 monthly limit cannot support overlapping scheduled obligations of $40 plus $30. 
+- Group combined contributions by their scheduled calendar month, using each stored round's nominal year/month.  A nominal February contribution counts in February even when its payout occurs March 1; the March round counts separately in March. This is not a rolling 30-day window.
+- Reserve the member's full scheduled contribution calendar when accepting enrollment. Early payment settles the installment but leaves its original amount counted in its scheduled month when evaluating further joins, including future scheduled months paid in advance. Paying early does not replenish monthly capacity or move the contribution into its actual payment month. Check every affected month of the proposed join. Completion/payment status and monthly capacity reservations are separate.  Enrollment cancellation is addressed in section 2.5.1.
+- On 2026-11-05 the user confirmed that arrears block new joins. A lower reassessment also blocks a new join if any remaining scheduled nominal month already exceeds the current assessed capacity, even when that month does not overlap the proposed circle. Otherwise, check the proposed schedule against combined monthly reservations. Existing commitments, amounts, and payment paths remain unchanged. Paid installments still consume their original scheduled month's capacity. This rule governs new enrollment, without choosing late-charge, cure, or default processing.
+- The assessor supplies monthly contribution capacity, not independent payout caps for each duration. For a requested join, derive payout eligibility by checking the circle's actual scheduled member installments, including its slot fee/discount, against capacity remaining after other circle commitments in each affected month. Preserve the global payout grid and other eligibility rules. 
 - Slot 1 is unavailable to a first-time member until the member has completed at least two circles.
-- Slot 2 has no completed-circle restriction; all other eligibility and capacity checks still apply. This rule was confirmed on 2026-10-31; see [decision 0002](decisions/0002-slot-1-experience.md).
 - A circle counts as completed for this purpose when the member has fully paid their obligations. Timely payment is not required for completion, but late payment can reduce the member's future payout limit.
 - The contract must enforce unique membership, slot availability, cutoff, eligibility, payout limit, and any suspension before accepting enrollment.
 - The join cutoff and first contribution schedule above are confirmed.
@@ -132,12 +120,8 @@ month total has elapsed, including when its payout falls on March 1.
 
 ### 2.5.1 Enrollment exits, pool-funded vacancies, and early collections
 
-The user confirmed these policy directions on 2026-11-04; see
-[decision 0012](decisions/0012-enrollment-exits-pool-vacancies-refunds.md):
-
 - A member may leave through `join_cutoff - 172,800 seconds`, inclusive:
-  voluntary exit requires `now <= exit_deadline`. The user confirmed equality
-  in [decision 0014](decisions/0014-enrollment-timing-boundaries.md). Joining
+  voluntary exit requires `now <= exit_deadline`.  Joining
   remains allowed strictly before cutoff; the join cutoff itself does not move.
 - A circle may continue with up to two vacant slots. The contingency pool
   funds those slots using the pool-replacement model and receives their slot
@@ -150,8 +134,7 @@ The user confirmed these policy directions on 2026-11-04; see
   service fees for nonexistent members. Do not count both a pool-owned payout
   recovery and a member payout for the same slot.
 - Three or more empty slots at cutoff **require cancellation**, with no
-  operator override, as confirmed in
-  [decision 0013](decisions/0013-mandatory-underfilled-cancellation.md). Determine
+  operator override. Determine
   the count from actual member enrollment at cutoff before assigning any pool
   positions. At least 4, 8, or 10 members are needed for 6-, 10-, or 12-month
   circles, respectively, for eligibility to continue.
@@ -166,8 +149,7 @@ The user confirmed these policy directions on 2026-11-04; see
   a circle or impose a two-position cap on subsequent default coverage.
 - Member contributions may be collected from the circle's cohort timestamp,
   inclusive: `now >= starts_at`, while enrollment remains open. The start is
-  the 1st or 15th cohort date at 00:00 UTC, not its earlier opening date, as
-  confirmed in [decision 0014](decisions/0014-enrollment-timing-boundaries.md).
+  the 1st or 15th cohort date at 00:00 UTC, not its earlier opening date.
   Do not require final enrollment closure/full enrollment merely to accept
   those permitted early collections. Other authorization and lifecycle checks
   still apply; contribution-deadline equality follows section 5.1, separately
@@ -192,8 +174,7 @@ and November 15 00:00 UTC as the excluded joining cutoff. All are 03:00 Nairobi.
 
 On 2026-11-05 the user accepted enrollment finalization at or after cutoff for
 eligible circles with zero, one, or two actual vacancies, without a reserve
-buffer or a requirement to prefund all future vacant-slot installments. See
-[decision 0020](decisions/0020-deadline-funding-default-policy.md). Release
+buffer or a requirement to prefund all future vacant-slot installments. Release
 pre-cutoff escrow only when the corresponding enrollment refund rights have
 ended; protected exit/cancellation liabilities remain backed until settled.
 Activation does not authorize spending unavailable cash. Funding deficits are
@@ -227,14 +208,11 @@ Users pay RoSCA service fees and obligations in USDC. Network transaction fees a
 
 The assessor reviews bank and/or mobile-money statements offchain, estimates the contribution amount the person can sustain consistently, and signs a compact attestation. Do not store statements, transaction history, identity documents, or detailed reasons onchain.
 
-The confirmed issuance route is an assessor-authorized onchain transaction containing only the minimal claims below. The assessor authenticates that submission through the network's account authorization; the member does not need to carry a separately signed portable certificate for this release. The user selected this route on 2026-11-04; see [decision 0008](decisions/0008-roles-attestations-capacity.md).
+The confirmed issuance route is an assessor-authorized onchain transaction containing only the minimal claims below. The assessor authenticates that submission through the network's account authorization; the member does not need to carry a separately signed portable certificate for this release. 
+Assessments must be reviewed every 90 days. As selected from the new-join validity options on 2026-11-04, an issued assessment may permit new joins for at most 90 days from issuance, subject to its recorded expiry and other eligibility checks;Renewal requires a new assessor-authorized review/submission; expiry does not renew the claim automatically. Expiry blocks new joins but does not cancel existing circle commitments or require renewal merely to continue an existing circle.
 
-Assessments must be reviewed every 90 days. As selected from the new-join validity options on 2026-11-04, an issued assessment may permit new joins for at most 90 days from issuance, subject to its recorded expiry and other eligibility checks; see [decision 0009](decisions/0009-guardian-review-capacity-months.md). Renewal requires a new assessor-authorized review/submission; expiry does not renew the claim automatically. Expiry blocks new joins but does not cancel existing circle commitments or require renewal merely to continue an existing circle.
+Removing an assessor prevents further issuance by that assessor but does not automatically invalidate assessments issued while authorized. Those assessments may still permit new joins until their recorded expiry unless individually revoked, subject to the other claim-validity and eligibility checks. Preserve the assessor's authorization-at-issuance provenance; do not require the issuer to retain the assessor role throughout a valid assessment's lifetime. Role removal does not renew, extend, or restore an individually revoked assessment.
 
-Removing an assessor prevents further issuance by that assessor but does not automatically invalidate assessments issued while authorized. Those assessments may still permit new joins until their recorded expiry unless individually revoked, subject to the other claim-validity and eligibility checks. Preserve the assessor's authorization-at-issuance provenance; do not require the issuer to retain the assessor role throughout a valid assessment's lifetime. The user selected this behavior on 2026-11-04; see [decision 0010](decisions/0010-assessor-removal-derived-payouts.md). Role removal does not renew, extend, or restore an individually revoked assessment.
-
-The user subsequently confirmed both lifecycle choices in
-[decision 0016](decisions/0016-assessment-revocation-replacement.md):
 
 - The administrator may revoke an individual assessment. Its issuing assessor
   may also revoke it while that issuer still holds assessor authority. Another
@@ -326,8 +304,6 @@ refund-only funding route in section 4.1 rather than requiring a new circle.
 
 ### 4.1 Standalone refund-only funding groups
 
-On 2026-11-05 the user confirmed
-[decision 0024](decisions/0024-standalone-refund-only-funding-groups.md).
 If no subsequent normal payout group is available, form a standalone group from
 all currently eligible, unassigned, matured default-refund claims in a
 deterministic fixed snapshot. Each refund retains its amount fixed at day 90;
@@ -368,11 +344,6 @@ change borrower loan repayments, or grant extra callers/discretionary powers.
 - On payout date, pay the designated slot holder the circle payout, subject to the circle's required balance and default/replacement rules.
 - If payment collection or reserve coverage is insufficient, do not make an underfunded payout. Emit an actionable shortfall event/report for the keeper/operator and allow topping up before payout.
 
-The user accepted the following next-lifecycle payment policy on 2026-11-05 in
-[decision 0020](decisions/0020-deadline-funding-default-policy.md), refined by
-[decision 0021](decisions/0021-payment-allocation-charge-boundaries.md) and
-[decision 0023](decisions/0023-charge-loan-repayment-allocation.md):
-
 - Allow partial as well as full member-authorized payments through the exact
   contribution deadline, inclusive. A missed deadline exists only strictly
   afterward; payment at the deadline is on time.
@@ -411,7 +382,7 @@ Pre-cutoff collections, including fees, remain protected for allowed enrollment
 refunds. Timely exits, mandatory underfilled cancellation, and their refund
 liabilities are in scope. Actual refund transfers, activation/vacancy reserve
 gates, payout execution, pool coverage, and default/deadline processing remain
-later-phase work. See [decision 0019](decisions/0019-phase-05-roles-enrollment.md).
+later-phase work. 
 
 Pre-cutoff escrow has no release entry point in Phase 05; implementing the
 confirmed eligible-circle activation and funding policy remains later work. On-time post-cutoff
@@ -448,9 +419,7 @@ groups/execution, default refunds, penalties, cures, and loans remain subsequent
 bounded work. Activation's immutable snapshot is not proof of full payout
 funding. Future grouping must preserve original period attribution and future
 prepaid principal. Stored enrollment/roster encodings changed; no migration or
-live upgrade is supplied. See
-[decision 0025](decisions/0025-phase-06-activation-enrollment-refunds.md).
-
+live upgrade is supplied. 
 Soroban contracts do not wake themselves at a deadline. Use an external scheduled
 keeper service to submit lifecycle transactions, with administrator/operator
 fallback. Both automated and manual calls must enforce the same funding, timing,
@@ -525,8 +494,7 @@ first-period charge. Delayed processing does not move the scheduled periods.
 Use the cumulative integer rounding/carry rule in section 2.6 and keep the
 30-day daily-fee cap separate from loan interest.
 
-**Confirmed repayment allocation:** under
-[decision 0023](decisions/0023-charge-loan-repayment-allocation.md), apply a
+**Confirmed repayment allocation:** apply a
 post-conversion repayment to the target loan's remaining contribution principal
 first, crediting its original scheduled contribution obligations oldest first.
 Only after that principal is cleared, settle retained unpaid service fees,
@@ -570,7 +538,7 @@ requires its own future policy, not inference from a later pool cash transfer.
 
 - The pool replaces the member's contribution obligation through circle end so other members are paid as scheduled.
 - Redirect the defaulting member's future slot payout to the contingency pool, which now carries the slot's funding risk.
-- Determine the member's account credit from actual member-paid USDC contributions, less only unpaid service fees already due and applicable unpaid penalties/daily fees at day 90. Exclude pool-funded discounts/rewards and advances from member credit; a discount only reduces the installment the member pays. Refund any positive balance to the member from the pool; do not take the entire credit merely because the pool assumes the slot. The actual-payment-only basis was confirmed on 2026-10-31 in [decision 0004](decisions/0004-actual-payment-refund-credit.md); [decision 0021](decisions/0021-payment-allocation-charge-boundaries.md) narrows the service-fee deductions and fixes the amount at day 90.
+- Determine the member's account credit from actual member-paid USDC contributions, less only unpaid service fees already due and applicable unpaid penalties/daily fees at day 90. Exclude pool-funded discounts/rewards and advances from member credit; a discount only reduces the installment the member pays. Refund any positive balance to the member from the pool; do not take the entire credit merely because the pool assumes the slot.
 - Track the replaced slot, pool-funded installments, and redirected payout separately to avoid counting the payout as both a member asset and a pool recovery.
 
 Fix the pre-payout default refund as of day 90 for a member who has not received
@@ -637,7 +605,6 @@ check without treating them as member payments.
 
 ### 5.5.1 Foregone service fees at formal default
 
-On 2026-11-05 the user confirmed [decision 0022](decisions/0022-foregone-service-fees-after-default.md):
 once an episode reaches formal default at its scheduled day-90 boundary, forgo
 unpaid service fees whose stored contribution deadlines are strictly after that
 boundary. This applies to both pre-payout and post-payout defaults. Service fees
@@ -691,12 +658,10 @@ Use role-based permissions for operator, assessor, guardian/pauser, treasury, an
 
 The administrator appoints and removes operational role holders, with auditable
 changes. Administrator handover requires the incoming administrator's acceptance;
-proposing a successor alone does not transfer control. These responsibilities
-were confirmed in [decision 0008](decisions/0008-roles-attestations-capacity.md).
+proposing a successor alone does not transfer control. 
 
 The user subsequently approved four logical roles held by three distinct
-accounts for the initial arrangement; see
-[decision 0015](decisions/0015-three-account-role-arrangement.md):
+accounts for the initial arrangement;
 
 | Account | Roles | Responsibilities |
 | --- | --- | --- |
@@ -709,9 +674,6 @@ from one another, with one holder for each role in this initial arrangement.
 Sharing the administrator/operator account replaces the earlier separate-account
 direction in decision 0008. The assessor and guardian retain their separate
 permissions; the administrator retains the power to appoint/remove their holders.
-
-On 2026-11-05 the user confirmed the Phase 05 rotation model in
-[decision 0019](decisions/0019-phase-05-roles-enrollment.md):
 
 - Keep administrator and operator combined through every handover. A proposal
   alone transfers neither role; the incoming account must accept before both
@@ -741,7 +703,7 @@ and no storage migration or live role change is authorized by implementation.
 
 ### 6.2 Confirmed enrollment pause policy
 
-The guardian may both pause and resume new enrollment, as confirmed on 2026-11-04; see [decision 0009](decisions/0009-guardian-review-capacity-months.md). Resuming enrollment does not require a separate administrator approval. The administrator retains the confirmed power to appoint/remove guardians.
+The guardian may both pause and resume new enrollment. Resuming enrollment does not require a separate administrator approval. The administrator retains the confirmed power to appoint/remove guardians.
 
 This enrollment pause leaves contributions, repayments, and reserve top-ups available. It does not change existing installment amounts, schedules, or commitments. Emergency controls over outgoing payments are a separate unresolved policy; this decision does not authorize a guardian to freeze or redirect existing payouts.
 
@@ -808,9 +770,7 @@ administrator discretion is introduced.
 Derive all three IDs from the public deployer and distinct reviewed salts.
 Deploy reserve and loan manager against the future core ID, then construct the
 core against both. All three artifacts and ABI sidecars form one fresh release;
-no migration of previous storage is provided. See
-[decision 0037](decisions/0037-loan-manager-contract.md), refining the earlier
-[reserve split](decisions/0035-phase-15-compact-release.md).
+no migration of previous storage is provided. 
 
 ## 9. Testnet and Mainnet release plan
 
@@ -853,9 +813,6 @@ The implementation must preserve these invariants:
 15. A queued default refund remains settleable without a future circle or normal payout group. Standalone refund-only groups snapshot all currently eligible unassigned claims, preserve fixed amounts and existing assignments, exclude protected/committed cash, and wait for full group funding. Keeper/admin settlement needs no extra 48-hour wait and never changes ordinary circle payout dates.
 
 ## 11. Decisions to finalize before implementation
-
-The user accepted [decision 0020](decisions/0020-deadline-funding-default-policy.md)
-and refined it in [decision 0021](decisions/0021-payment-allocation-charge-boundaries.md).
 The latter confirms proportional partial installments, cumulative charge
 rounding/carry, completed 24-hour daily-fee periods, exact day-90 cure priority,
 a maximum of two 3% assessments per uncured episode, day-90/period-start principal
@@ -864,17 +821,11 @@ due service fees only, and equally ranked fully funded deadline groups.
 The user's $150 clarification also fixes post-payout contribution principal:
 recognize the whole remaining member-funded contribution obligation at day 90,
 with fees/charges separate and no duplicated later advance.
-In [decision 0022](decisions/0022-foregone-service-fees-after-default.md), the user
-also confirmed that unpaid service fees scheduled after formal day-90 default
+Unpaid service fees scheduled after formal day-90 default
 are foregone, closing the later-service-fee recognition/interest question for
 the current lifecycle. Fees already due, contribution principal, and the agreed
 loan interest remain unchanged.
-In [decision 0023](decisions/0023-charge-loan-repayment-allocation.md), the user
-confirmed the pre-conversion installment-first and post-conversion
-contribution-principal-first repayment order, followed by oldest-due charges.
-The charge/loan repayment-allocation question is resolved.
-In [decision 0024](decisions/0024-standalone-refund-only-funding-groups.md), the
-user confirmed standalone refund-only funding groups when no subsequent normal
+Standalone refund-only funding groups when no subsequent normal
 payout group is available. Those groups use fixed eligible/unassigned claim
 snapshots and immediate shortfall reporting, with full funding before settlement
 and no additional 48-hour wait. Existing blocked-group assignments and protected
